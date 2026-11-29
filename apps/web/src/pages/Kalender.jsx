@@ -1453,9 +1453,9 @@ function MonthGrid({ beginnMin, extColor, range, cursor, byDay, extByDay, todoBy
                     </div>
                     {/* Siehe WeekView: frei blendet nur den Stundenplan aus. */}
                     {f && <FreiMarker label={f.label} t={t} />}
-                    <TagesChips d={d} byDay={byDay} extByDay={extByDay} slots={!f && slotsFor ? slotsFor(d) : []} beginnMin={beginnMin} className={className} kursName={kursName} slotName={slotName} topicName={topicName} classColor={classColor} onOpen={onOpen} onExt={onExt} onSlot={onSlot} extColor={extColor} imRaster t={t} />
-                    {/* To-dos zeigen auch an freien Tagen (Ferien/Feiertag). */}
+                    {/* To-dos zuerst, ueber den ganztaegigen Terminen (Wunsch des Nutzers, 29.11.2026) — auch an freien Tagen. */}
                     <TodoChips list={todoByDay && todoByDay(d)} onOpen={onTodo} />
+                    <TagesChips d={d} byDay={byDay} extByDay={extByDay} slots={!f && slotsFor ? slotsFor(d) : []} beginnMin={beginnMin} className={className} kursName={kursName} slotName={slotName} topicName={topicName} classColor={classColor} onOpen={onOpen} onExt={onExt} onSlot={onSlot} extColor={extColor} imRaster t={t} />
                     </>)}
                   </td>
                 );
@@ -1516,9 +1516,9 @@ function WeekView({ beginnMin, extColor, range, byDay, extByDay, todoByDay, onTo
           {/* In der Woche stehen die Tage als eigene Karten mit Abstand — ein
               durchgehender Streifen ginge dort ins Leere. Also dieselbe
               Information mit Pfeilen (imRaster=false). */}
-          <TagesChips d={d} byDay={byDay} extByDay={extByDay} slots={f ? [] : slotsFor(d)} beginnMin={beginnMin} className={className} kursName={kursName} slotName={slotName} topicName={topicName} classColor={classColor} onOpen={onOpen} onExt={onExt} onSlot={onSlot} extColor={extColor} imRaster={false} t={t} />
-          {/* To-dos auch an freien Tagen. */}
+          {/* To-dos zuerst, ueber den ganztaegigen Terminen — auch an freien Tagen. */}
           <TodoChips list={todoByDay && todoByDay(d)} onOpen={onTodo} />
+          <TagesChips d={d} byDay={byDay} extByDay={extByDay} slots={f ? [] : slotsFor(d)} beginnMin={beginnMin} className={className} kursName={kursName} slotName={slotName} topicName={topicName} classColor={classColor} onOpen={onOpen} onExt={onExt} onSlot={onSlot} extColor={extColor} imRaster={false} t={t} />
         </div>
         );
       })}
@@ -1715,6 +1715,13 @@ function DayView({ extColor, day, tt = { times: [], periods: 0 }, byDay, extByDa
           <Icon d={ICONS.sun} size={14} color={C.warning} /> {f.label ? `${f.label} — ${t("kalender.free")}` : t("kalender.free")}
         </div>
       )}
+      {/* Datierte To-dos dieses Tages (Modul To-do) — ueber den ganztaegigen. */}
+      {todoByDay && todoByDay(day).length > 0 && (
+        <div style={{ marginBottom: 12 }}>
+          <div style={{ ...sectionLabel, marginBottom: 6 }}>{t("todo.title")}</div>
+          <TodoChips list={todoByDay(day)} onOpen={onTodo} />
+        </div>
+      )}
       {hasBanner && (
         <div style={{ marginBottom: 16 }}>
           <div style={{ ...sectionLabel, marginBottom: 6 }}>{t("kalender.allDay")}</div>
@@ -1725,13 +1732,6 @@ function DayView({ extColor, day, tt = { times: [], periods: 0 }, byDay, extByDa
         </div>
       )}
 
-      {/* Datierte To-dos dieses Tages (Modul To-do). */}
-      {todoByDay && todoByDay(day).length > 0 && (
-        <div style={{ marginBottom: 12 }}>
-          <div style={{ ...sectionLabel, marginBottom: 6 }}>{t("todo.title")}</div>
-          <TodoChips list={todoByDay(day)} onOpen={onTodo} />
-        </div>
-      )}
 
       {/* Zeitleiste 0–24 Uhr: scrollbar, Start bei der ersten Stunde des Tages.
           Sie steht IMMER da, auch an einem Tag ohne Termin. Vorher stand dort
