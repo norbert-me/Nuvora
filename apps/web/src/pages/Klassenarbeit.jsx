@@ -717,6 +717,9 @@ export default function Klassenarbeit() {
   const [scaleOpen, setScaleOpen] = useState(false); // Notenschlüssel-Editor auf/zu
   const [expandedTasks, setExpandedTasks] = useState(() => new Set()); // aufgeklappte Teilaufgaben-Auswertung
   const [infoOpen, setInfoOpen] = useState(false); // „Auswertung verstehen"
+  // Kennzahlen (Ø, Median, Streuung) in Noten oder Prozent — ein Klick auf eine Kachel schaltet alle drei um.
+  const [inProzent, setInProzent] = useState(() => { try { return localStorage.getItem("ka_kennzahl") === "pct"; } catch { return false; } });
+  const einheitWechseln = () => setInProzent((v) => { try { localStorage.setItem("ka_kennzahl", v ? "note" : "pct"); } catch { /* egal */ } return !v; });
   // Note-Anzeige NUR aus der Profil-Präferenz (eine Person, eine Präferenz —
   // kein Umschalter je Seite mehr). "note" = Symbol 2+, "wert" = Dezimal 2,3.
   const gradeMode = (() => { try { const u = JSON.parse(localStorage.getItem("user")); return u && u.grade_tendency === false ? "wert" : "note"; } catch { return "note"; } })();
@@ -1398,11 +1401,22 @@ export default function Klassenarbeit() {
                     if (schluessel === "G") return <StatCard label={t("klassenarbeit.egAnzahlG")} value={String(nG)} />;
                     return <StatCard label={t("klassenarbeit.egAnzahl")} value={`${nE} / ${nG}`} />;
                   })()}
-                  <StatCard label={t("klassenarbeit.avgGrade")} value={komma(A.noten.avg)} />
-                  {A.noten.avgPct != null && <StatCard label={t("klassenarbeit.avgPct")} value={`${A.noten.avgPct}%`} />}
-                  {A.noten.medPct != null && <StatCard label={t("klassenarbeit.median")} value={`${A.noten.medPct}%`} />}
-                  {A.noten.sdPct != null && <StatCard label={t("klassenarbeit.stdev")} value={`${komma(A.noten.sdPct)}%`} />}
-                  {A.noten.ciLow != null && <StatCard label={t("klassenarbeit.ci")} value={`${A.noten.ciLow}–${A.noten.ciHigh}%`} />}
+                  {/* Ø, Median und Streuung je einmal — per Klick in Note oder Prozent (vorher standen Ø Note
+                      und Ø Prozent nebeneinander, dazu ein 95%-KI, das niemand braucht). */}
+                  {(() => {
+                    const pct = inProzent && A.noten.avgPct != null;
+                    const st = A.noten.stats;
+                    const kachel = (label, wert) => wert == null ? null : (
+                      <button key={label} onClick={einheitWechseln} title={t(pct ? "klassenarbeit.inNote" : "klassenarbeit.inProzent")}
+                        style={{ border: "none", padding: 0, background: "none", cursor: "pointer", font: "inherit" }}>
+                        <StatCard label={`${label} · ${pct ? "%" : t("klassenarbeit.grade")}`} value={wert} />
+                      </button>);
+                    return [
+                      kachel(t("klassenarbeit.avg"), pct ? `${A.noten.avgPct}%` : komma(A.noten.avg)),
+                      kachel(t("klassenarbeit.median"), pct ? (A.noten.medPct != null ? `${A.noten.medPct}%` : null) : (st ? komma(st.med) : null)),
+                      kachel(t("klassenarbeit.stdev"), pct ? (A.noten.sdPct != null ? `±${komma(A.noten.sdPct)}%` : null) : (st ? `±${komma(st.sd)}` : null)),
+                    ];
+                  })()}
                 </div>
                 {/* „Auswertung verstehen": Kennzahlen erklärt + konkrete Handlungshinweise. */}
                 <button onClick={() => setInfoOpen((v) => !v)} style={{ ...btnSecondary, padding: "5px 12px", fontSize: 13, marginBottom: 12, display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -1429,7 +1443,6 @@ export default function Klassenarbeit() {
                             </b>
                           </Item>
                         )}
-                        {A.noten.ciLow != null && <Item term={t("klassenarbeit.ci")}>{t("klassenarbeit.explainCi")}</Item>}
                         <Item term={t("klassenarbeit.disc")}>{t("klassenarbeit.explainDisc")}</Item>
                       </ul>
                       {(weak.length > 0 || lowDisc.length > 0) && (
@@ -1632,14 +1645,7 @@ export default function Klassenarbeit() {
           {/* Die Gewichtung je Aufgabe steht jetzt in der Zeile „Gewicht" unter dem Punkte-Raster; die
               Aufschluesselung nach THEMEN bleibt, aber eingeklappt — sie war ein weiterer Kasten, der die
               Seite fuellte, bevor man ueberhaupt Punkte eingetragen hatte. */}
-          {themenGewichte(work.tasks).some((x) => x.topic != null && x.topic !== "form") && (
-            <details style={{ marginBottom: 12 }}>
-              <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 600, color: "var(--text2)" }}>{t("klassenarbeit.gewichtTitel")}</summary>
-              <div style={{ marginTop: 8 }}>
-                <ThemenGewichte gw={themenGewichte(work.tasks)} titel={t("klassenarbeit.gewichtTitel")} hint={t("klassenarbeit.gewichtHint")} themen={themen} t={t} />
-              </div>
-            </details>
-          )}
+          {/* Die Gewichtung der Themen steht im Reiter „Auswertung" (Wunsch des Nutzers, 29.11.2026). */}
           </>)}
 
           {/* 2) Punkte-Raster: Zeilen = Schüler, Spalten = Aufgaben (0..max). */}
@@ -1902,6 +1908,11 @@ export default function Klassenarbeit() {
               <AlleBlaetter blaetter={[work, partner]} alleStudents={alleStudents} scale={scale} t={t} teil={alleTeil} />
             </>)}
           </>) : nurAuswertung ? (<>
+            {themenGewichte(work.tasks).some((x) => x.topic != null && x.topic !== "form") && (
+              <div style={{ marginTop: 16 }}>
+                <ThemenGewichte rand={0} gw={themenGewichte(work.tasks, { mitDarstellung: true })}
+                  titel={t("klassenarbeit.gewichtTitel")} hint={t("klassenarbeit.gewichtNoteHint")} themen={themen} t={t} />
+              </div>)}
             {zeigeAuswertung(analyse)}
             {/* Auch ohne zweites Blatt: die Noten aller Kinder stehen in der Auswertung. */}
             {!hideIndividual && (<>
