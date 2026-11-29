@@ -92,3 +92,28 @@ async def test_vergleich_nimmt_nur_klassen_derselben_stufe(s):
     erg = await vergleich(ids["7.5"], user=u, db=s)
     klassen = sorted(a["class_name"] for a in erg["arbeiten"])
     assert klassen == ["7.4", "7.5", "Blanko"], klassen        # 6.1 fehlt; „Blanko" hat keine lesbare Stufe und bleibt
+
+
+@pytest.mark.asyncio
+async def test_vergleich_stellt_e_und_g_blatt_nicht_nebeneinander(s):
+    """Gemeldet 29.11.2026: E- und G-Blatt derselben Klasse standen als zweimal „7.5" im Vergleich."""
+    from app import models as m
+    from app.routers.klassenarbeit import vergleich
+    u = m.User(email="veg@s.de", password_hash="x", name="L", email_verified=True)
+    s.add(u)
+    await s.flush()
+    c1 = m.SchoolClass(owner_id=u.id, name="7.5")
+    c2 = m.SchoolClass(owner_id=u.id, name="7.4")
+    s.add_all([c1, c2])
+    await s.flush()
+    e = m.WorkAnalysis(owner_id=u.id, class_id=c1.id, name="Rationale Zahlen", niveau="E", results={})
+    s.add(e)
+    await s.flush()
+    g = m.WorkAnalysis(owner_id=u.id, class_id=c1.id, name="Rationale Zahlen", niveau="G", partner_id=e.id, results={})
+    e2 = m.WorkAnalysis(owner_id=u.id, class_id=c2.id, name="Rationale Zahlen", niveau="E", results={})
+    s.add_all([g, e2])
+    await s.flush()
+    e.partner_id = g.id
+    await s.commit()
+    erg = await vergleich(e.id, user=u, db=s)
+    assert sorted(a["id"] for a in erg["arbeiten"]) == sorted([e.id, e2.id])

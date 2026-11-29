@@ -865,6 +865,10 @@ async def vergleich(work_id: int, user: User = Depends(require_module), db: Asyn
                   # der Vergleich fuer alles blind, was vor dem Kopier-Knopf
                   # entstanden ist — also fuer alles Vorhandene.
                   or (name and (x.name or "").strip().lower() == name))]
+    # Nur Blaetter DESSELBEN Niveaus: E- und G-Blatt einer Arbeit sind zwei verschiedene Aufgabenblaetter, kein
+    # Vergleich zweier Klassen (stand als zweimal „7.5" untereinander, gemeldet 29.11.2026). Das E-Blatt wird mit
+    # den E-Blaettern der Parallelklassen verglichen, eine Arbeit ohne Niveau mit Arbeiten ohne Niveau.
+    gruppe = [x for x in gruppe if x.id == w.id or (x.niveau or "") == (w.niveau or "")]
     # Sortierschluessel muss zeitzonenbewusst sein — created_at ist es.
     frueh = datetime(1970, 1, 1, tzinfo=timezone.utc)
     gruppe.sort(key=lambda x: (x.created_at or frueh, x.id))
