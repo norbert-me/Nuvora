@@ -1893,7 +1893,10 @@ export default function Klassenarbeit() {
                     ))}
                 </div>
                 {zeigeAuswertung(A, alleTeil === "alle" ? t("klassenarbeit.auswertungGesamt") : t("klassenarbeit.auswertungBlatt", { n: alleTeil }), alleTeil,
-                  { nurArbeit: true, aufgaben: aufgabenDerArbeit(alleAnalysen.aufgaben, alleTeil) })}
+                  // Mit Themen, schwachen Gruppen und Fehlerarten: seit die Auswertung nur noch in diesem Reiter steht,
+                  // gab es die Auswertung nach Thema sonst nirgends (Wunsch des Nutzers, 29.11.2026). „Alle" zaehlt
+                  // die Themen ueber die Punkte beider Blaetter zusammen (vereineAnalysen).
+                  { aufgaben: aufgabenDerArbeit(alleAnalysen.aufgaben, alleTeil) })}
                 <div style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap" }}>
                   {druckBogen.length > 0 && (
                     <button onClick={bogenOeffnen} style={{ ...btnSecondary, display: "inline-flex", alignItems: "center", gap: 6 }}
