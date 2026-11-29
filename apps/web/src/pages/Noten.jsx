@@ -642,7 +642,9 @@ export default function Noten() {
     const stat = statusVon(sid, c);
     return stat !== "fehlt" && stat !== "entsch";
   };
-  const notenFehlen = (sid) => allCats.some((c) => noteFehltIn(sid, c));
+  // Dieselbe Regel wie an den Zellen: ein LE-Kind wird nirgends als „Note fehlt" markiert — sonst war der
+  // Name braun hinterlegt, ohne dass eine einzige Zelle es war.
+  const notenFehlen = (sid) => !leKinder.has(sid) && allCats.some((c) => noteFehltIn(sid, c));
 
   const gewichtSumme = sections.reduce((n, s) => n + (s.weight || 0), 0);
   const notenVon = (sid, cid) => notenIndex.get(`${sid}:${cid}`) || LEER;
