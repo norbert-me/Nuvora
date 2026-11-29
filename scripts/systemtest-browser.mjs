@@ -149,7 +149,8 @@ const verbindungen = (td) => [
     vorbereiten: async (seite) => {
       await seite.locator("th").filter({ hasText: `${MARKE}-Abschnitt` }).first()
         .waitFor({ state: "visible", timeout: 10000 });
-      await seite.locator("[title='Mehr']").first().click({ timeout: 8000 }).catch(() => {});
+      // Im Notenbuch heisst das Menue „Import & Export" (das „⋯" gehoert dort der Ansicht).
+      await seite.locator("[title='Import & Export']").first().click({ timeout: 8000 }).catch(() => {});
       await seite.waitForTimeout(300);
     },
     allein: ["auswertung"],

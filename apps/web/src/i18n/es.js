@@ -1083,6 +1083,7 @@ export default {
   "noten.noColumns": "Aún sin columna",
   "noten.colName": "Nombre, p. ej. Examen 1",
   "noten.delSection": "¿Eliminar la sección «{{name}}»? Sus columnas y notas se eliminan también.",
+  "noten.importExport": "Importar y exportar",
   "noten.total": "Total",
   "noten.unweighted": "sin ponderar",
   "noten.noSections": "Aún no hay secciones. Crea una (p. ej. «Exámenes», «Participación») y dale un peso.",

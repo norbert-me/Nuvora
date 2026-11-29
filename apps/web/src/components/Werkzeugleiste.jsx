@@ -33,7 +33,8 @@ import { useLanguage } from "../i18n/index.jsx";
 // neben den Ansichts-Schaltern, die je Kurs gelten, waehrend sie selbst fuer
 // das ganze Konto gelten; und wer sie im Profil umlegte, fand sie hier ein
 // zweites Mal.
-export default function Werkzeugleiste({ links, children, ansicht, mehr = [], style }) {
+// mehrIcon/mehrTitel: das Menue traegt sonst „⋯" — im Notenbuch ist es Import & Export, und „⋯" gehoert dort der Ansicht.
+export default function Werkzeugleiste({ links, children, ansicht, mehr = [], mehrIcon, mehrTitel, style }) {
   const eintraege = mehr.filter(Boolean);
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 12, ...style }}>
@@ -42,13 +43,13 @@ export default function Werkzeugleiste({ links, children, ansicht, mehr = [], st
       {/* Alles Weitere rechts — dort greift niemand versehentlich hin. */}
       <span style={{ flex: 1, minWidth: 0 }} />
       {ansicht}
-      {eintraege.length > 0 && <MehrMenu eintraege={eintraege} />}
+      {eintraege.length > 0 && <MehrMenu eintraege={eintraege} icon={mehrIcon} titel={mehrTitel} />}
     </div>
   );
 }
 
 /** Kebab-Menü mit den selteneren Aktionen. Gefährliches steht unten und rot. */
-export function MehrMenu({ eintraege = [], titel }) {
+export function MehrMenu({ eintraege = [], titel, icon }) {
   const { t } = useLanguage();
   const [offen, setOffen] = useState(false);
   const name = titel || t("common.more");
@@ -60,7 +61,7 @@ export function MehrMenu({ eintraege = [], titel }) {
     <span style={{ position: "relative", display: "inline-flex" }}>
       <button onClick={() => setOffen((o) => !o)} className="icon-btn" title={name} aria-label={name}
         style={{ ...toolbarIconBtn, color: offen ? "var(--accent)" : "var(--text3)" }}>
-        <Icon d={ICONS.more} size={17} />
+        <Icon d={icon || ICONS.more} size={17} />
       </button>
       {offen && (
         <>

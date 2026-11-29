@@ -12,14 +12,14 @@ import { Icon, ICONS, toolbarIconBtn, Toggle, Popover, sectionLabel, selectStyle
 // Die zweite Form gibt es, weil nicht jede Ansichts-Frage ja/nein ist: „wonach
 // faerben?" hat vier Antworten und waere als vier Schalter ein Zustand, in dem
 // zwei gleichzeitig an sein koennen. Ein Auswahlfeld kann das nicht.
-export default function ViewMenu({ items = [], title = "Ansicht" }) {
+export default function ViewMenu({ items = [], title = "Ansicht", icon }) {
   const [open, setOpen] = useState(false);
   const anyOn = items.some((i) => (i.art === "titel" ? false : i.art === "wahl" ? !!i.value : i.value));
   return (
     <span style={{ position: "relative", display: "inline-flex" }}>
       <button onClick={() => setOpen((o) => !o)} className="icon-btn" title={title} aria-label={title}
         style={{ ...toolbarIconBtn, border: (open || anyOn) ? "1px solid var(--accent)" : "1px solid var(--border2)", color: (open || anyOn) ? "var(--accent)" : "var(--text3)" }}>
-        <Icon d={ICONS.settings} size={17} />
+        <Icon d={icon || ICONS.settings} size={17} />
       </button>
       {open && (
         <>

@@ -733,7 +733,7 @@ export default function Noten() {
           </span>
         </>}
         ansicht={
-          <ViewMenu title={t("noten.ansicht")} items={[{
+          <ViewMenu title={t("noten.ansicht")} icon={ICONS.more} items={[{
             key: "sus", label: t("noten.susModus"), hint: t("noten.susModusHint"),
             value: susModus, onChange: setSusModus,
           }, {
@@ -769,6 +769,9 @@ export default function Noten() {
             optionen: [{ wert: "", label: t("noten.stufenGanz") }, { wert: "halb", label: t("noten.stufenHalb") }, { wert: "teil", label: t("noten.stufenTeil") }],
           }]} />
         }
+        /* Ansicht hinter „⋯", das bisherige Mehr-Menue (Export, Zeugnis, Import) hinter einem eigenen Symbol
+           (Wunsch des Nutzers, 29.11.2026): es sind Ein- und Ausgaenge, keine weiteren Einstellungen. */
+        mehrIcon={ICONS.swap} mehrTitel={t("noten.importExport")}
         mehr={term !== "year" && classId ? [
           { key: "bundle", label: t("noten.exportBundle"), icon: ICONS.export, onClick: doExport },
           { key: "daten", label: t("noten.exportData"), icon: ICONS.export, onClick: doExportJson },

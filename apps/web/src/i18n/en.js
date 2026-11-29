@@ -1082,6 +1082,7 @@ export default {
   "noten.noColumns": "No column yet",
   "noten.colName": "Column name, e.g. Test 1",
   "noten.delSection": "Delete section “{{name}}”? All its columns and grades go with it.",
+  "noten.importExport": "Import & export",
   "noten.total": "Total",
   "noten.unweighted": "unweighted",
   "noten.noSections": "No sections yet. Create one (e.g. “Class tests”, “Participation”) and give it a weight.",

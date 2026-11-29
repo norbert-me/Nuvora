@@ -1073,6 +1073,7 @@ export default {
   "noten.noColumns": "Noch keine Spalte",
   "noten.colName": "Spaltenname, z. B. 1. Klassenarbeit",
   "noten.delSection": "Abschnitt „{{name}}“ löschen? Alle Spalten und Noten darin verschwinden mit.",
+  "noten.importExport": "Import & Export",
   "noten.total": "Gesamt",
   "noten.unweighted": "ungewichtet",
   "noten.noSections": "Noch keine Abschnitte. Lege einen an (z. B. „Klassenarbeiten“, „Sonstige Mitarbeit“) und gib ihm ein Gewicht.",
