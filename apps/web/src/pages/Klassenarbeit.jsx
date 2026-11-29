@@ -9,7 +9,6 @@ import { ANTWORT_COLORS, Boxplot, FOKUS_TON, FOKUS_TON_DECKEND, Segment, segment
 import Werkzeugleiste from "../components/Werkzeugleiste.jsx";
 import { DialogFuss, nurGeaendertIn, useAutoSpeichern, useEntwurf } from "../components/Speichern.jsx";
 import SpeicherBalken from "../components/SpeicherBalken.jsx";
-import FruehwarnPanel from "../components/Fruehwarnung.jsx";
 import MaterialPanel from "../components/MaterialPanel.jsx";
 import Rueckmeldebogen, { BogenWahl } from "../components/Rueckmeldebogen.jsx";
 import { mitNummer, themenFuerKurs, themenIndex, useThemen } from "../core/topics.js";
@@ -1478,10 +1477,9 @@ export default function Klassenarbeit() {
         <span data-tour="ka-class" style={{ display: "inline-flex" }}><KursKlasseSelect value={classId} kursValue={kursId} onChange={(id, kid) => wechseln(() => { setClassId(id); setKursId(kid); })} onKurs={setKursId} /></span>
       </div>
 
-      {/* Frühwarnung: eine einzelne Arbeit zeigt den Stand, nicht die Richtung.
-          Dieselbe Auswertung wie auf der Startseite — sie rechnet über alle
-          Arbeiten dieser Klasse und, falls CardVote läuft, über die Quizze mit. */}
-      {classId && <FruehwarnPanel classId={classId} />}
+      {/* „Genau hinschauen" (Fruehwarnung) steht hier nicht mehr: es fragt nach der Richtung ueber viele
+          Erhebungen, die Seite zeigt EINE Arbeit (Wunsch des Nutzers, 29.11.2026). Es bleibt in der
+          CardVote-Klassenauswertung und auf der Schuelerseite. */}
 
       {/* Auswahlzeile nur, wenn es schon Arbeiten gibt — sonst führt allein die
           Leerzustand-Karte zum Anlegen (kein doppeltes „keine Arbeit"). */}
