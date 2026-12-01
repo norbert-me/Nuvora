@@ -673,7 +673,15 @@ export const modalPanel = {
 let _ovDown = false;
 export function overlayGuard(onClose) {
   return {
-    onMouseDown: (e) => { _ovDown = e.target === e.currentTarget; },
+    // Nur der INNERSTE Dialog entscheidet: bei verschachtelten Dialogen (QR-Bild
+    // im Abo-Dialog) blubberte das mousedown weiter zum äußeren Overlay, dort ist
+    // target ≠ currentTarget — und das setzte die Marke wieder auf false. Der
+    // innere Dialog ließ sich dann per Klick daneben nie schließen.
+    onMouseDown: (e) => {
+      if (e.nativeEvent.__ovGuard) return;
+      e.nativeEvent.__ovGuard = true;
+      _ovDown = e.target === e.currentTarget;
+    },
     onClick: (e) => { if (e.target === e.currentTarget && _ovDown) onClose(); },
   };
 }

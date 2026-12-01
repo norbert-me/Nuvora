@@ -19,6 +19,10 @@ export default function QrKnopf({ url, titel = "" }) {
             <AuthImage src={`/api/qr?text=${encodeURIComponent(url)}`} alt="QR" zoomable={false} style={{ width: 280, height: 280, imageRendering: "pixelated" }} />
           </div>
           <p style={{ fontSize: 12, color: "var(--text3)", margin: "10px 0 0", overflowWrap: "anywhere", textAlign: "center" }}>{url}</p>
+          {/* Sichtbarer Ausweg: auf dem Tablet gibt es kein Escape, und der Dialog liegt oft über einem anderen. */}
+          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
+            <button onClick={() => setOffen(false)} style={btnSecondary}>{t("common.close")}</button>
+          </div>
         </Modal>
       )}
     </>
