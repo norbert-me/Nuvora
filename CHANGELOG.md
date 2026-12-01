@@ -14,6 +14,20 @@ dünner ausfällt als die der Zwischenschritte. Das war falsch: „Neu in 4.3.0"
 muss aufzählen, was in 4.3.0 neu ist. Wer 4.1.x übersprungen hat, findet die
 Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweimal.
 
+## 4.7.7 — 01.12.2026
+
+- **Klassenarbeit:** Rückmeldung für den QR-Zugang freigeben — die Kinder sehen Punkte, Note, was saß und was fehlt.
+- **Klassenarbeit:** Verknüpfung ins Notenbuch nimmt immer beide Blätter (E und G) mit.
+- **Klassenarbeit:** Notenform (Tendenz / Zahl / ganze Note) im ⋯-Menü wählbar, am Konto gemerkt.
+- **Klassenarbeit:** Auswertungsreiter mit Themen, schwachen Gruppen und Fehlerarten auch bei E/G-Arbeiten; Kennzahlen entschlackt; „Genau hinschauen“ entfernt.
+- **Klassenarbeit:** Vergleich stellt nur Blätter desselben Niveaus nebeneinander.
+- **Noten:** Notenzahl folgt der Tendenz — 5+ = 4,7, 5 = 5,0, 5− = 5,3 (vorher 5+ als 5,1).
+- **Notenbuch:** Ansicht hinter ⋯, Export/Zeugnis/Import hinter eigenem Symbol; LE-Kinder nicht mehr fälschlich als „Note fehlt“ markiert.
+- **CardVote-Auswertung:** Exporte hinter eigenem Export-Symbol.
+- **Kalender:** Aufgaben stehen über den ganztägigen Terminen; QR-Code des Abos lässt sich wieder schließen.
+- **Dialoge:** Auswahlfragen schließen über das Kreuz oben rechts.
+- **Sicherheit:** cross-spawn aktualisiert (nur Entwicklungswerkzeuge).
+
 ## 4.7.6 — 28.11.2026
 
 - **Karteikarten:** archivierte, gelöschte und Vorjahres-Kurse geben keine Stapel mehr an die Kinder aus.
