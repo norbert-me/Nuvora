@@ -42,6 +42,7 @@ Schlüsselstärke auf 128 Bit); gefährdet ist der asymmetrische Teil (TLS).
 from __future__ import annotations
 
 import base64
+import functools
 import hashlib
 import hmac
 import json
@@ -89,9 +90,6 @@ def _lade() -> tuple[AESGCM, bytes]:
     return _gecacht[1], _gecacht[2]
 
 
-_alt_gecacht: tuple[str, list] | None = None
-
-
 def _schluessel_bytes(roh: str, name: str) -> bytes:
     try:
         key = base64.urlsafe_b64decode(roh + "=" * (-len(roh) % 4))
@@ -102,15 +100,14 @@ def _schluessel_bytes(roh: str, name: str) -> bytes:
     return key
 
 
+@functools.lru_cache(maxsize=8)
+def _alte_aus(roh: str) -> tuple:
+    return tuple(AESGCM(_schluessel_bytes(x.strip(), ENV_ALT)) for x in roh.split(",") if x.strip())
+
+
 def alte_schluessel() -> list:
     """Frühere Schlüssel (AESGCM) aus NUVORA_DATENSCHLUESSEL_ALT — nur zum Lesen."""
-    global _alt_gecacht
-    roh = os.environ.get(ENV_ALT, "").strip()
-    if _alt_gecacht is not None and _alt_gecacht[0] == roh:
-        return _alt_gecacht[1]
-    liste = [AESGCM(_schluessel_bytes(x.strip(), ENV_ALT)) for x in roh.split(",") if x.strip()]
-    _alt_gecacht = (roh, liste)
-    return liste
+    return list(_alte_aus(os.environ.get(ENV_ALT, "").strip()))
 
 
 def _lokaler_schluessel() -> str:

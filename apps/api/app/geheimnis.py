@@ -13,7 +13,6 @@ import base64
 import hashlib
 import hmac
 import os
-import secrets
 
 ALT_PRAEFIX = _VERSION = "v1."
 
