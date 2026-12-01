@@ -1816,6 +1816,59 @@ async def student_results(token: str, db: AsyncSession = Depends(get_db)):
     return out
 
 
+@router.get("/lernen/{token}/arbeiten")
+async def student_arbeiten(token: str, db: AsyncSession = Depends(get_db)):
+    """Oeffentlich (Token): die Rueckmeldung zu Klassenarbeiten, die die Lehrkraft
+    FREIGEGEBEN hat (`work_analyses.freigegeben_at`). Dasselbe Blatt wie der
+    gedruckte Rueckmeldebogen — Punkte, Note, was sass, was fehlt, haeufigste
+    Fehlerart —, gerechnet in app/arbeitswertung.py. Kein Vergleich mit der
+    Klasse. Haengt am Modul Auswertung: ohne es ist der Weg dicht (Regel 3)."""
+    from .. import arbeitswertung as aw
+    from ..models import Person, Topic, WorkAnalysis
+    from ..schueler import le_ids
+    # Wie bei PAP/Waage: gilt der Zugang, ist nur Auswertung aus, kommt eine leere
+    # Liste statt 401 (jede 401 stand als roter Fehler in der Konsole).
+    try:
+        st = await _student_by_token(db, token, modul=("auswertung",))
+    except HTTPException:
+        await _student_by_token(db, token, modul=ZUGANG_MODULE)
+        return []
+    owner_id = (await db.execute(select(SchoolClass.owner_id).where(SchoolClass.id == st.class_id))).scalar()
+    # Alle Zeilen DIESER Person beim selben Konto: die Arbeit kann an der Zeile
+    # einer anderen Fach-Klasse haengen (kanonische Zeile des Kurses).
+    zeilen = [st]
+    if st.person_id:
+        zeilen = (await db.execute(select(Student).join(SchoolClass, Student.class_id == SchoolClass.id).where(
+            Student.person_id == st.person_id, SchoolClass.owner_id == owner_id))).scalars().all() or [st]
+    ids = {str(z.id): z for z in zeilen}
+    le = await le_ids(db, zeilen)
+    owner = await db.get(User, owner_id)
+    works = (await db.execute(select(WorkAnalysis).where(
+        WorkAnalysis.owner_id == owner_id, WorkAnalysis.freigegeben_at.is_not(None)))).scalars().all()
+    treffer = []
+    for w in works:
+        sid = next((k for k in ids if aw.erfasst(w, k)), None)
+        if sid is not None:
+            treffer.append((w, sid))
+    if not treffer:
+        return []
+    namen = {t.id: t.name for t in (await db.execute(select(Topic).where(Topic.owner_id == owner_id))).scalars().all()}
+    termine = dict((await db.execute(select(ExamDate.work_id, ExamDate.date).where(
+        ExamDate.owner_id == owner_id, ExamDate.work_id.in_([w.id for w, _ in treffer])))).all())
+    out = []
+    for w, sid in treffer:
+        await aw.partner_laden(db, w)
+        ohne_note = int(sid) in le or sid in {str(x) for x in (w.unbewertet or [])}
+        r = aw.rueckmeldung_kind(w, sid, w.scale or owner.grade_scale,
+                                 label=lambda tid: namen.get(int(tid), "") if str(tid).isdigit() else "",
+                                 ohne_note=ohne_note)
+        tag = termine.get(w.id) or w.created_at
+        out.append({"name": w.name or "Klassenarbeit", "date": tag.isoformat() if tag else None,
+                    "unbenotet": ohne_note, **r})
+    out.sort(key=lambda x: x["date"] or "", reverse=True)
+    return out
+
+
 def _kurs_ohne_klasse(kurs, klassenname: str = "") -> str:
     """„7.5 Mathematik" -> „Mathematik": die Klasse kennen die Kinder selbst.
 

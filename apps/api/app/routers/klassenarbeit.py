@@ -107,6 +107,8 @@ class WorkOut(BaseModel):
     # Tag der Arbeit: der Termin aus dem Kalender (wenn verknuepft), sonst der
     # Tag, an dem sie angelegt wurde. Nur zur Anzeige in der Auswahl.
     datum: Optional[str] = None
+    # Rueckmeldung fuer den QR-Zugang freigegeben (siehe PUT …/freigabe).
+    freigegeben: bool = False
     model_config = {"from_attributes": True}
 
 
@@ -157,7 +159,7 @@ async def list_works(class_id: int, kurs_id: Optional[int] = None, user: User = 
         return d.date().isoformat() if d else None
     # Nach Datum der Arbeit, neueste zuerst; gleicher Tag nach Anlage (E/G-Paare bleiben beieinander).
     rows = sorted(rows, key=lambda w: (_tag(w) or "", w.id), reverse=True)
-    return [WorkOut(id=w.id, partner_id=w.partner_id, source_id=w.source_id, class_id=w.class_id, kurs_id=w.kurs_id, name=w.name, tasks=w.tasks or [], results=w.results or {}, scale=w.scale, absent=w.absent or [], unbewertet=w.unbewertet or [], fehler=w.fehler or {}, wechsel=w.wechsel or {}, niveau=w.niveau or "", datum=_tag(w)) for w in rows]
+    return [WorkOut(id=w.id, partner_id=w.partner_id, source_id=w.source_id, class_id=w.class_id, kurs_id=w.kurs_id, name=w.name, tasks=w.tasks or [], results=w.results or {}, scale=w.scale, absent=w.absent or [], unbewertet=w.unbewertet or [], fehler=w.fehler or {}, wechsel=w.wechsel or {}, niveau=w.niveau or "", datum=_tag(w), freigegeben=w.freigegeben_at is not None) for w in rows]
 
 
 @router.post("/works", response_model=WorkOut, status_code=201)
@@ -410,7 +412,7 @@ async def update_work(work_id: int, body: WorkPut, user: User = Depends(require_
         w.unbewertet = list({str(x)[:40] for x in body.unbewertet[:400]}) or None
     await db.commit()
     await db.refresh(w)
-    return WorkOut(id=w.id, partner_id=w.partner_id, source_id=w.source_id, class_id=w.class_id, kurs_id=w.kurs_id, name=w.name, tasks=w.tasks or [], results=w.results or {}, scale=w.scale, absent=w.absent or [], unbewertet=w.unbewertet or [], fehler=w.fehler or {}, wechsel=w.wechsel or {}, niveau=w.niveau or "")
+    return WorkOut(id=w.id, partner_id=w.partner_id, source_id=w.source_id, class_id=w.class_id, kurs_id=w.kurs_id, name=w.name, tasks=w.tasks or [], results=w.results or {}, scale=w.scale, absent=w.absent or [], unbewertet=w.unbewertet or [], fehler=w.fehler or {}, wechsel=w.wechsel or {}, niveau=w.niveau or "", freigegeben=w.freigegeben_at is not None)
 
 
 @router.post("/works/{work_id}/teilen", response_model=List[WorkOut])
@@ -442,7 +444,8 @@ async def split_work(work_id: int, user: User = Depends(require_module), db: Asy
                      niveau="G", tasks=_copy.deepcopy(w.tasks or []),
                      scale=_copy.deepcopy(w.scale) if w.scale else None,
                      results=res_g, fehler=feh_g or None,
-                     absent=[x for x in abw if x in g_ids] or None)
+                     absent=[x for x in abw if x in g_ids] or None,
+                     freigegeben_at=w.freigegeben_at)
     db.add(g)
     await db.flush()
     w.niveau = "E"
@@ -455,7 +458,33 @@ async def split_work(work_id: int, user: User = Depends(require_module), db: Asy
     await db.refresh(g)
     return [WorkOut(id=x.id, partner_id=x.partner_id, source_id=x.source_id, class_id=x.class_id, kurs_id=x.kurs_id,
                     name=x.name, tasks=x.tasks or [], results=x.results or {}, scale=x.scale,
-                    absent=x.absent or [], fehler=x.fehler or {}, wechsel=x.wechsel or {}, niveau=x.niveau or "") for x in (w, g)]
+                    absent=x.absent or [], fehler=x.fehler or {}, wechsel=x.wechsel or {}, niveau=x.niveau or "",
+                    freigegeben=x.freigegeben_at is not None) for x in (w, g)]
+
+
+class FreigabeIn(BaseModel):
+    an: bool
+
+
+@router.put("/works/{work_id}/freigabe")
+async def freigabe(work_id: int, body: FreigabeIn, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    """Rueckmeldung dieser Arbeit hinter dem QR-Code des Kindes zeigen (oder nicht mehr).
+
+    Eine Handlung, kein Formularfeld (wie Archivieren): wirkt sofort. Gilt der
+    ARBEIT, also beiden Blaettern einer E/G-Arbeit — sonst saehe die halbe Klasse
+    ihre Rueckmeldung und die andere Haelfte nicht."""
+    from ..zeit import jetzt
+    w = await _owned_work(db, user, work_id)
+    blaetter = [w]
+    if w.partner_id:
+        p = await db.get(WorkAnalysis, w.partner_id)
+        if p is not None and p.owner_id == user.id:
+            blaetter.append(p)
+    stempel = jetzt() if body.an else None
+    for b in blaetter:
+        b.freigegeben_at = stempel
+    await db.commit()
+    return {"freigegeben": body.an}
 
 
 @router.delete("/works/{work_id}", status_code=204)

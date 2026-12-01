@@ -1225,6 +1225,24 @@ export default function Klassenarbeit() {
     });
     return karte;
   };
+  // Rueckmeldung hinter dem QR-Code des Kindes: eine Handlung (wirkt sofort, wie
+  // Archivieren), gilt der ganzen Arbeit — der Server setzt beide Blaetter.
+  // Der Stand kommt aus der Liste, nicht aus dem Entwurf: sonst stuende die
+  // Maske nach dem Klick auf „nicht gespeichert".
+  const qrFrei = !!(work && works.find((x) => x.id === work.id)?.freigegeben);
+  const qrUmschalten = async () => {
+    const an = !qrFrei;
+    const r = await fetch(`${API}/works/${work.id}/freigabe`, alsJson("PUT", { an })).catch(() => null);
+    if (!r || !r.ok) { showAlert(t("klassenarbeit.qrFehler")); return; }
+    const ids = new Set([work.id, work.partner_id].filter(Boolean));
+    setWorks((ws) => ws.map((x) => (ids.has(x.id) ? { ...x, freigegeben: an } : x)));
+  };
+  const qrKnopf = (
+    <button onClick={qrUmschalten} aria-pressed={qrFrei} title={t(qrFrei ? "klassenarbeit.qrAusHint" : "klassenarbeit.qrAnHint")}
+      style={{ ...btnSecondary, display: "inline-flex", alignItems: "center", gap: 6, ...(qrFrei ? { color: C.success, borderColor: C.success } : {}) }}>
+      <Icon d={qrFrei ? ICONS.check : ICONS.eye} size={15} /> {t(qrFrei ? "klassenarbeit.qrAn" : "klassenarbeit.qrAus")}
+    </button>
+  );
   const bogenDrucken = async (teile, max, notenform) => {
     setBogenWahl(false);
     setBogenNotenform(notenform || "tendenz");
@@ -1900,6 +1918,7 @@ export default function Klassenarbeit() {
                     <button onClick={bogenOeffnen} style={{ ...btnSecondary, display: "inline-flex", alignItems: "center", gap: 6 }}
                       title={t("bogen.printHint")}><Icon d={ICONS.print} size={15} /> {t("bogen.print")}</button>
                   )}
+                  {druckBogen.length > 0 && qrKnopf}
                 </div>
               </>);
             })()}
@@ -1926,6 +1945,7 @@ export default function Klassenarbeit() {
               <div style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap" }}>
                 <button onClick={bogenOeffnen} style={{ ...btnSecondary, display: "inline-flex", alignItems: "center", gap: 6 }}
                   title={t("bogen.printHint")}><Icon d={ICONS.print} size={15} /> {t("bogen.print")}</button>
+                {qrKnopf}
               </div>)}
           </>) : null}
         </>

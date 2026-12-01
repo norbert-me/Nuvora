@@ -148,3 +148,57 @@ def wertung(work, sid, scale=None) -> dict:
             "base_pct": kaufmaennisch(base_pct, 2),
             "bonus_pct": kaufmaennisch(bonus_pct, 2),
             "pct": min(100.0, base_pct + bonus_pct)}
+
+
+# ── Rueckmeldung fuer das Kind (QR-Zugang) ──
+#
+# Dasselbe Blatt wie der gedruckte Rueckmeldebogen (`analyse.bogen` in
+# Klassenarbeit.jsx): Punkte, Note, was sass (>= 75 %), was fehlt (< 50 %), die
+# haeufigste Fehlerart. KEIN Vergleich mit der Klasse — kein Schnitt, kein Rang,
+# kein fremder Name. Wiederholungsaufgaben fehlen bewusst: sie werden je Druck
+# aus dem Lernpfad gezogen und waeren bei jedem Aufruf andere.
+
+SASS, OFFEN = 75, 50
+
+
+def erfasst(work, sid) -> bool:
+    """Hat das Kind mitgeschrieben und steht etwas da? Abwesende und leere Zeilen nicht."""
+    if str(sid) in {str(x) for x in (work.absent or [])}:
+        return False
+    r = (work.results or {}).get(str(sid))
+    if not r or r == "abwesend":
+        return False
+    if isinstance(r, list):
+        return True
+    return isinstance(r, dict) and any(v is not None and v != "" for v in r.values())
+
+
+def rueckmeldung_kind(work, sid, scale=None, label=None, ohne_note=False) -> dict:
+    """Je Kind das Blatt: {punkte, max, pct, note, sass, offen, haupt}."""
+    from .scoring import note_mit_tendenz
+    label = label or (lambda tid: str(tid))
+    eintrag = (work.results or {}).get(str(sid))
+    w = wertung(work, sid, scale)
+    themen: dict = {}
+    for t in (work.tasks or []):
+        for uid, mx, tid in einheiten_fuer(work, sid, t):
+            if tid:
+                x = themen.setdefault(tid, [0.0, 0.0])
+                x[0] += punkte(eintrag, uid, mx)
+                x[1] += mx
+    # Ohne Namen (geloeschtes Thema) sagt eine Zeile dem Kind nichts.
+    liste = sorted(({"label": label(tid), "pct": round(e / m * 100)}
+                    for tid, (e, m) in themen.items() if m and label(tid)), key=lambda x: x["pct"])
+    meine = {uid: mx for t in (work.tasks or []) for uid, mx, _ in einheiten_fuer(work, sid, t)}
+    arten: dict = {}
+    for uid, art in ((work.fehler or {}).get(str(sid)) or {}).items():
+        if uid in meine and punkte(eintrag, uid, meine[uid]) < meine[uid]:
+            arten[art] = arten.get(art, 0) + 1
+    haupt = sorted(arten.items(), key=lambda kv: (-kv[1], kv[0]))[0][0] if arten else None
+    return {
+        "punkte": kaufmaennisch(w["erreicht"], 2), "max": w["basis"], "pct": round(w["pct"]),
+        "note": None if ohne_note or not w["basis"] else note_mit_tendenz(w["pct"], scale),
+        "sass": [x for x in liste if x["pct"] >= SASS],
+        "offen": [x for x in liste if x["pct"] < OFFEN],
+        "haupt": haupt,
+    }

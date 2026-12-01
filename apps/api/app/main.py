@@ -443,6 +443,7 @@ def _ensure_columns(sync_conn):
         ("sessions", "kurs_id", "INTEGER"),
         ("sessions", "question_layout", "JSON"),
         ("work_analyses", "unbewertet", "JSON"),
+        ("work_analyses", "freigegeben_at", "TIMESTAMP WITH TIME ZONE"),  # Rueckmeldung im QR-Zugang
         ("zufall_draws", "kurs_id", "INTEGER"),
         ("quartal_dividers", "kurs_id", "INTEGER"),
         ("plan_weeks", "kurs_id", "INTEGER"),

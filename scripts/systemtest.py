@@ -2615,6 +2615,38 @@ def teste_bruecken(api, b, u, sch, spuren, cv):
 
     b.pruefe("Bruecken", "Klassenarbeit -> Wiederholung (Karten/Lernpfad)", wiederholung)
 
+    # ── Klassenarbeit -> Rueckmeldung hinter dem QR-Code ──
+    def ka_im_qr_zugang():
+        """Erst nach Freigabe sieht das Kind seine Arbeit — ohne Anmeldung, mit
+        denselben Punkten wie die Auswertung, und nach dem Zuruecknehmen nicht mehr."""
+        sch.setze({"auswertung", "karten"})
+        anonym = Api(api.basis, debug=api.debug)
+        token = _finde(api.call("POST", f"/api/karten/classes/{u.class_id}/tokens",
+                                erwartet=(200, 201)), student_id=u.students[0])["token"]
+        arbeit = api.call("POST", "/api/klassenarbeit/works",
+                          {"class_id": u.class_id, "name": f"{PRAEFIX} QR-Arbeit"}, erwartet=(201,))
+        spuren.append(("QR-Klassenarbeit", lambda: api.call(
+            "DELETE", f"/api/klassenarbeit/works/{arbeit['id']}", erwartet=(204, 404))))
+        api.call("PUT", f"/api/klassenarbeit/works/{arbeit['id']}", {
+            "tasks": [{"id": "a1", "label": "Aufgabe 1", "topic_id": u.topic_id, "max": 4}],
+            "results": {str(u.students[0]): {"a1": 1}},
+        }, erwartet=(200,))
+        def meine():
+            return [a for a in anonym.call("GET", f"/api/karten/lernen/{token}/arbeiten", erwartet=(200,))
+                    if a.get("name") == f"{PRAEFIX} QR-Arbeit"]
+        if meine():
+            raise AssertionError("Arbeit im QR-Zugang sichtbar, bevor sie freigegeben ist")
+        api.call("PUT", f"/api/klassenarbeit/works/{arbeit['id']}/freigabe", {"an": True}, erwartet=(200,))
+        da = meine()
+        if len(da) != 1 or not gleich(da[0].get("punkte"), 1) or not gleich(da[0].get("max"), 4):
+            raise AssertionError(f"Rueckmeldung im QR-Zugang falsch: {da}")
+        api.call("PUT", f"/api/klassenarbeit/works/{arbeit['id']}/freigabe", {"an": False}, erwartet=(200,))
+        if meine():
+            raise AssertionError("Arbeit nach Zuruecknehmen weiter im QR-Zugang")
+        return "erst nach Freigabe sichtbar, 1 von 4 Punkten, danach wieder weg"
+
+    b.pruefe("Bruecken", "Klassenarbeit -> Rueckmeldung im QR-Zugang", ka_im_qr_zugang)
+
     def wiederholung_ohne_auswertung():
         sch.setze({"karten", "lernpfad"})
         status, _ = api.call("POST", "/api/klassenarbeit/works/999999/remediate",

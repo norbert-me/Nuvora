@@ -27,6 +27,7 @@ export default function Lernen() {
   const [done, setDone] = useState(false);
   const [results, setResults] = useState(null); // CardVote-Ergebnisse (Token-öffentlich)
   const [noten, setNoten] = useState([]);       // aktuelle Note(n) aus dem Notenbuch
+  const [arbeiten, setArbeiten] = useState([]); // freigegebene Klassenarbeiten (Rueckmeldung)
   const [tab, setTab] = useState(null);         // "karten" | "ergebnisse" | "pap"
   // PAP-Aufgaben dieses Kindes. Leer, wenn das Modul aus ist oder es keine
   // gibt — dann erscheint der Reiter gar nicht erst.
@@ -46,6 +47,11 @@ export default function Lernen() {
   useEffect(() => {
     fetch(`${API}/lernen/${token}/aktuelle-note`).then((r) => (r.ok ? r.json() : []))
       .then((d) => setNoten(Array.isArray(d) ? d : [])).catch(() => setNoten([]));
+  }, [token]);
+
+  useEffect(() => {
+    fetch(`${API}/lernen/${token}/arbeiten`).then((r) => (r.ok ? r.json() : []))
+      .then((d) => setArbeiten(Array.isArray(d) ? d : [])).catch(() => setArbeiten([]));
   }, [token]);
 
   useEffect(() => {
@@ -130,7 +136,7 @@ export default function Lernen() {
   }
 
   if (aktiverTab === "ergebnisse") {
-    return <Center hinweis={t("lernen.footerHint")}><div style={{ width: "100%", maxWidth: 780 }}>{tabBar}<Ergebnisse t={t} results={results} noten={noten} /></div></Center>;
+    return <Center hinweis={t("lernen.footerHint")}><div style={{ width: "100%", maxWidth: 780 }}>{tabBar}<Ergebnisse t={t} results={results} noten={noten} arbeiten={arbeiten} /></div></Center>;
   }
 
   if (done) {
@@ -243,9 +249,9 @@ function MeinFortschritt({ data, t }) {
 }
 
 // CardVote-Testergebnisse des Schülers (öffentlich über den Token).
-function Ergebnisse({ results, noten = [], t }) {
+function Ergebnisse({ results, noten = [], arbeiten = [], t }) {
   if (results === null) return <p style={{ color: "var(--text3)", textAlign: "center" }}>{t("common.loading")}</p>;
-  if (!results.length && !noten.length) return (
+  if (!results.length && !noten.length && !arbeiten.length) return (
     <div style={{ textAlign: "center", padding: "40px 0" }}>
       <div style={{ marginBottom: 8 }}><Icon d={ICONS.chart} size={42} color="var(--text3)" /></div>
       <h2 style={{ fontSize: 22, fontWeight: 700, marginBottom: 8 }}>{t("lernen.noResultTitle")}</h2>
@@ -305,6 +311,7 @@ function Ergebnisse({ results, noten = [], t }) {
       )}
       <Lernstand results={results} t={t} />
       </div>
+      {arbeiten.length > 0 && <Arbeiten arbeiten={arbeiten} t={t} />}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {results.map((r, idx) => (
           <div key={idx} style={{ ...cardStyle, padding: "12px 16px" }}>
@@ -325,6 +332,47 @@ function Ergebnisse({ results, noten = [], t }) {
             </div>
             {/* Was aus den Themen folgt, steht NUR oben im Lernstand (ueber alle Tests) — je Test
                 dieselbe Aussage noch einmal war doppelt. */}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Freigegebene Klassenarbeiten: dasselbe Blatt wie der gedruckte Rueckmeldebogen
+// (Punkte, Note, was sass, was fehlt, ein Rat zur haeufigsten Fehlerart) — ohne
+// jeden Vergleich mit der Klasse.
+function Arbeiten({ arbeiten, t }) {
+  const chips = (liste, farbe) => (
+    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+      {liste.map((x, k) => (
+        <span key={k} style={{ border: `1px solid ${farbe}`, color: farbe, borderRadius: CONTROL_R, padding: "2px 8px", fontSize: 13 }}>{x.label}</span>
+      ))}
+    </div>
+  );
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <div style={{ fontSize: 14, fontWeight: 700, margin: "4px 0 8px" }}>{t("lernen.arbeiten")}</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {arbeiten.map((a, idx) => (
+          <div key={idx} style={{ ...cardStyle, padding: "12px 16px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 600, overflowWrap: "anywhere", lineHeight: 1.3 }}>{a.name}</div>
+                <div style={{ fontSize: 12, color: "var(--text3)" }}>{a.date ? new Date(a.date).toLocaleDateString() : ""}</div>
+              </div>
+              <div style={{ textAlign: "right", flexShrink: 0 }}>
+                <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.2, color: a.pct >= 50 ? C.success : C.danger }}>{a.note ? a.note.replace("-", "−") : `${a.pct} %`}</div>
+                <div style={{ fontSize: 12, color: "var(--text3)" }}>{t("bogen.punkte", { p: String(a.punkte).replace(".", ","), max: String(a.max).replace(".", ",") })}</div>
+              </div>
+            </div>
+            {a.sass.length > 0 && (<div style={{ marginTop: 10, fontSize: 13 }}><strong>{t("bogen.sass")}</strong>{chips(a.sass, C.success)}</div>)}
+            {a.offen.length > 0 && (<div style={{ marginTop: 10, fontSize: 13 }}><strong>{t("bogen.offen")}</strong>{chips(a.offen, C.danger)}</div>)}
+            {a.haupt && (
+              <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--text2)", lineHeight: 1.5 }}>
+                <strong>{t(`klassenarbeit.fehler.${a.haupt}`)}:</strong> {t(`bogen.rat.${a.haupt}`)}
+              </p>
+            )}
           </div>
         ))}
       </div>

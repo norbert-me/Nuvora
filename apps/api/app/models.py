@@ -1643,6 +1643,10 @@ class WorkAnalysis(Base):
     # Profil (users.grade_scale). Der Schlüssel ist eine paedagogische Wahl je
     # Arbeit, darum ueberschreibbar — Default bleibt das Profil.
     scale: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    # Rueckmeldung fuer den QR-Zugang freigegeben (Zeitpunkt; NULL = nicht).
+    # Erst nach der Rueckgabe soll das Kind seine Arbeit hinter dem QR-Code sehen,
+    # nicht schon waehrend der Korrektur — deshalb ein Schalter je Arbeit.
+    freigegeben_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
