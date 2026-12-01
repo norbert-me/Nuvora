@@ -30,7 +30,7 @@ x-logging: &logs
 
 services:
   db:
-    image: postgres:16@sha256:95206741a5b214807675e14165369d05b93a9cf692223b616d07cca227e74b0b
+    image: postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
     restart: unless-stopped
     logging: *logs
     environment:
