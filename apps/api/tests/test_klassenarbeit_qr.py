@@ -91,7 +91,7 @@ async def test_ub_ohne_note(s):
 
 @pytest.mark.asyncio
 async def test_modul_aus_leer_toter_zugang_401(s):
-    u, st, w, g = await _aufbau(s, module=("karten",))
+    await _aufbau(s, module=("karten",))
     assert await K.student_arbeiten("tok-ka", db=s) == []
     with pytest.raises(HTTPException) as e:
         await K.student_arbeiten("gibt-es-nicht", db=s)

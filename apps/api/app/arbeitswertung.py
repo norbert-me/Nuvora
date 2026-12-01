@@ -176,7 +176,7 @@ def erfasst(work, sid) -> bool:
 def rueckmeldung_kind(work, sid, scale=None, label=None, ohne_note=False) -> dict:
     """Je Kind das Blatt: {punkte, max, pct, note, sass, offen, haupt}."""
     from .scoring import note_mit_tendenz
-    label = label or (lambda tid: str(tid))
+    label = label or str
     eintrag = (work.results or {}).get(str(sid))
     w = wertung(work, sid, scale)
     themen: dict = {}
