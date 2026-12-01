@@ -7,7 +7,6 @@ import { useState, useEffect, useRef, useMemo, Fragment } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ANTWORT_COLORS, Boxplot, FOKUS_TON, FOKUS_TON_DECKEND, Segment, segmentBtn, COLORS as C, CONTROL_R, Empty, ICONS, Icon, Modal, StatCard, Tabs, btnPrimary, btnSecondary, cardStyle, chipStyle, iconBtn, inputStyle, klebtLinks, pageApp, panelStyle, td as tdBase, th as thBase, toolbarBtn, toolbarIconBtn } from "../components/Icons.jsx";
 import Werkzeugleiste from "../components/Werkzeugleiste.jsx";
-import ViewMenu from "../components/ViewMenu.jsx";
 import { lokal, sichern } from "../core/ansichten.js";
 import { DialogFuss, nurGeaendertIn, useAutoSpeichern, useEntwurf } from "../components/Speichern.jsx";
 import SpeicherBalken from "../components/SpeicherBalken.jsx";
@@ -1521,17 +1520,11 @@ export default function Klassenarbeit() {
               optionen={auswahl.map((w) => ({ wert: String(w.id), label: auswahlLabel(w) }))} />
           )}
           /* Umbenennen und Kopieren im Mehr-Menue: als eigene Knoepfe brachen sie die Leiste in eine zweite Zeile. */
-          ansicht={work ? (
-            <ViewMenu title={t("klassenarbeit.ansicht")} items={[{
-              key: "notenform", art: "wahl", label: t("bogen.notenform"),
-              // Vorgabe aus dem Profil steht als "" — sonst leuchtet das Zahnrad dauerhaft.
-              value: notenform === profilNotenform ? "" : notenform,
-              onChange: setNotenform,
-              optionen: [["tendenz", "notenformTendenz"], ["wert", "notenformWert"], ["ganz", "notenformGanz"]]
-                .map(([v, k]) => ({ wert: v === profilNotenform ? "" : v, label: t(`klassenarbeit.${k}`) })),
-            }]} />
-          ) : null}
+          /* Notenform im ⋯-Menue (Wunsch des Nutzers, 01.12.2026) — der aktuelle Eintrag traegt den Haken. */
           mehr={work ? [
+            ...[["tendenz", "notenformTendenz"], ["wert", "notenformWert"], ["ganz", "notenformGanz"]].map(([v, k]) => ({
+              key: `form-${v}`, label: t(`klassenarbeit.${k}`), icon: notenform === v ? ICONS.check : [], onClick: () => setNotenform(v),
+            })),
             !alleAn && { key: "umbenennen", label: t("klassenarbeit.umbenennen"), icon: ICONS.edit, onClick: umbenennen },
             { key: "kopie", label: t("klassenarbeit.copyTo"), icon: ICONS.duplicate, onClick: () => setKopieOffen(true) },
             { key: "loeschen", label: t("common.delete"), icon: ICONS.trash, gefahr: true, onClick: loeschen },

@@ -589,6 +589,8 @@ export default function Evaluation() {
           fuenf Elemente nebeneinander. */}
       <Werkzeugleiste
         links={<Speicherleiste entwurf={eConf} klein />}
+        /* Exporte hinter einem eigenen Export-Symbol statt „⋯" (Wunsch des Nutzers, 01.12.2026; wie im Notenbuch). */
+        mehrIcon={ICONS.export} mehrTitel={t("cv.export")}
         mehr={[
           { key: "pdf", label: t("cv.exportPdf"), icon: ICONS.pdf, onClick: () => holen(`${API}/sessions/${id}/all-students-pdf`, `Auswertungen_${id}.pdf`) },
           { key: "xlsx", label: t("cv.exportExcel"), icon: ICONS.download, onClick: () => holen(`${API}/sessions/${id}/evaluation-xlsx`, `Auswertung_${id}.xlsx`) },

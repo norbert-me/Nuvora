@@ -2131,6 +2131,7 @@ export default {
   "klassenarbeit.notenformTendenz": "Mit Tendenz (2−)",
   "klassenarbeit.notenformWert": "Als Zahl (2,3)",
   "klassenarbeit.notenformGanz": "Ganze Note (2)",
+  "cv.export": "Export",
   "klassenarbeit.new": "Neue Arbeit",
   "klassenarbeit.umbenennen": "Arbeit umbenennen",
   "klassenarbeit.nochOhnePunkte": "Noch keine Punkte eingetragen",

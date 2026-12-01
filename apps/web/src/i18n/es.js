@@ -2149,6 +2149,7 @@ export default {
   "klassenarbeit.notenformTendenz": "Con tendencia (2−)",
   "klassenarbeit.notenformWert": "Como número (2,3)",
   "klassenarbeit.notenformGanz": "Nota entera (2)",
+  "cv.export": "Exportar",
   "klassenarbeit.new": "Nuevo examen",
   "klassenarbeit.umbenennen": "Renombrar examen",
   "klassenarbeit.nochOhnePunkte": "Aún sin puntos",
