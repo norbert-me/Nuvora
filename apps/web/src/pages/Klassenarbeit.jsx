@@ -1873,7 +1873,13 @@ export default function Klassenarbeit() {
             </div>
           )}
           {notenModal && (() => {
-            const noten = notenAusArbeit(students, wk, effScale);
+            // Eine E/G-Arbeit ist EINE Arbeit: die Spalte bekommt die Noten BEIDER Blaetter, gleich,
+            // von welchem aus verknuepft wird (vorher nur die des offenen Blatts — die andere Haelfte
+            // fehlte, bis jemand das andere Blatt speicherte). Jedes Blatt mit seinem Schluessel.
+            const noten = [...notenAusArbeit(students, wk, effScale),
+              ...(partner ? notenAusArbeit(alleStudents.filter((s) => (s.niveau || "") === (partner.niveau || "")),
+                { ...partner, _alt: work.tasks || [] },
+                partner.scale && Object.keys(partner.scale).length ? partner.scale : scale) : [])];
             return <NotenUebernahme titel={t("klassenarbeit.toNoten")}
               classId={classId} kursId={kursId} grades={noten}
               quelle="klassenarbeit" notiz="" spalte={work.name || t("klassenarbeit.newName")} workId={work.id}
