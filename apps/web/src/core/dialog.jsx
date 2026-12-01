@@ -5,7 +5,7 @@
 //   const txt = await askPrompt("Kurze Beschreibung:");
 // <DialogHost/> wird einmal in der Shell gemountet.
 import { useState, useEffect, useId } from "react";
-import { Modal, Icon, ICONS, btnPrimary, btnSecondary, inputStyle, COLORS as C } from "../components/Icons.jsx";
+import { Modal, Icon, ICONS, btnPrimary, btnSecondary, iconBtn, inputStyle, COLORS as C } from "../components/Icons.jsx";
 
 let _push = null;               // vom Host registriert
 const _queue = [];              // bevor der Host bereit ist
@@ -86,6 +86,14 @@ export function DialogHost() {
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start", marginBottom: cur.kind === "prompt" ? 12 : 16 }}>
         {cur.danger && <Icon d={ICONS.trash} size={20} color={C.danger} />}
         <div id={titelId} style={{ fontSize: 16, lineHeight: 1.5, whiteSpace: "pre-wrap", flex: 1 }}>{cur.message}</div>
+        {/* Auswahl: Abbrechen ist das Kreuz oben rechts (Wunsch des Nutzers) — ein dritter
+            breiter Knopf unter den Antworten sah aus wie eine weitere Antwort. */}
+        {cur.kind === "choice" && (
+          <button onClick={() => schliessen(null)} className="icon-btn" aria-label={cur.cancel || "Abbrechen"} title={cur.cancel || "Abbrechen"}
+            style={{ ...iconBtn, padding: 6, marginTop: -4, marginRight: -6 }}>
+            <Icon d={ICONS.close} size={18} />
+          </button>
+        )}
       </div>
       {cur.kind === "prompt" && (
         <input autoFocus value={val} onChange={(e) => setVal(e.target.value)} placeholder={cur.placeholder}
@@ -104,7 +112,6 @@ export function DialogHost() {
               style={{ ...(i === 0 ? btnPrimary : btnSecondary), width: "100%",
                 ...(o.danger ? { background: C.danger, color: C.aufAkzent, border: "none" } : null) }}>{o.label}</button>
           ))}
-          <button onClick={() => schliessen(null)} style={{ ...btnSecondary, width: "100%" }}>{cur.cancel || "Abbrechen"}</button>
         </div>
       ) : (
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
