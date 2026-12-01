@@ -14,6 +14,12 @@ dünner ausfällt als die der Zwischenschritte. Das war falsch: „Neu in 4.3.0"
 muss aufzählen, was in 4.3.0 neu ist. Wer 4.1.x übersprungen hat, findet die
 Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweimal.
 
+## 4.8.0 — 01.12.2026
+
+- **Sicherheit:** Datenschlüssel lässt sich wechseln (`./deploy.sh --schluessel-wechseln`) — alles wird beim Start mit dem neuen Schlüssel neu verschlüsselt, der alte bleibt nur zum Lesen älterer Sicherungen.
+- **Sicherheit:** Untis-Mobile-Zugang mit demselben Verfahren verschlüsselt wie alle Personendaten (AES-256-GCM); bestehende Verbindungen werden beim Start umgestellt.
+- **README:** Verschlüsselung der Daten, Schlüssel und Quantensicherheit beschrieben.
+
 ## 4.7.7 — 01.12.2026
 
 - **Klassenarbeit:** Rückmeldung für den QR-Zugang freigeben — die Kinder sehen Punkte, Note, was saß und was fehlt.
