@@ -220,3 +220,105 @@ def test_waechter_jeder_enc_typ_hat_einen_cache_key():
     spuerbar Zeit und faellt nur als Warnung im Protokoll auf."""
     for cls in (krypto.EncStr, krypto.EncJSON, krypto.EncFloat, krypto.EncInt, krypto.EncBytes):
         assert cls.__dict__.get("cache_ok") is True, f"{cls.__name__}.cache_ok fehlt"
+
+
+# ─── Schluesselwechsel (NUVORA_DATENSCHLUESSEL_ALT) ───
+
+@pytest.mark.asyncio
+async def test_schluesselwechsel_schreibt_alles_neu_und_bleibt_lesbar(s, monkeypatch):
+    alt = krypto.neuer_schluessel()
+    monkeypatch.setenv(krypto.ENV, alt)
+    monkeypatch.delenv(krypto.ENV_ALT, raising=False)
+    u, c = await _klasse(s)
+    st = Student(class_id=c.id, card_id=1, name="Anna Muster", notizen="LRS", photo=b"\xff\xd8\xffFOTO")
+    s.add(st)
+    await s.commit()
+    assert await verschluesselung.pruefwert_pruefen(s) == "neu"
+    sid, uid = st.id, u.id
+    roh_vorher = await _roh(s, "students", "name", sid)
+    engine = s.bind
+
+    # Neuer Schluessel, ohne den alten: der Start bricht ab (Pruefwert).
+    neu = krypto.neuer_schluessel()
+    monkeypatch.setenv(krypto.ENV, neu)
+    with pytest.raises(krypto.DatenschluesselFehler):
+        await verschluesselung.pruefwert_pruefen(s)
+
+    # Mit dem alten als Rueckfall: lesbar, und der Wechsel schreibt alles neu.
+    monkeypatch.setenv(krypto.ENV_ALT, alt)
+    assert await verschluesselung.pruefwert_pruefen(s) == "ok"
+    s.expire_all()
+    assert (await s.execute(select(Student.name).where(Student.id == sid))).scalar_one() == "Anna Muster"
+    n = await verschluesselung.schluessel_wechseln(engine)
+    assert n.get("students.name") == 1 and n.get("students.photo") == 1 and n.get("users.email") == 1
+    assert n.get("users.email_idx") == 1
+    assert await _roh(s, "students", "name", sid) != roh_vorher
+    # idempotent
+    n2 = await verschluesselung.schluessel_wechseln(engine)
+    assert set(n2) <= {"users.email_idx"} and not n2.get("users.email_idx")
+
+    # Jetzt ohne den alten Schluessel: alles lesbar, Pruefwert passt, Anmeldung findet die Adresse.
+    monkeypatch.delenv(krypto.ENV_ALT)
+    assert await verschluesselung.pruefwert_pruefen(s) == "ok"
+    s.expire_all()
+    from sqlalchemy.orm import undefer
+    st2 = (await s.execute(select(Student).where(Student.id == sid).options(undefer(Student.photo)))).scalar_one()
+    assert (st2.name, st2.notizen, st2.photo) == ("Anna Muster", "LRS", b"\xff\xd8\xffFOTO")
+    gefunden = (await s.execute(select(User).where(User.email_idx == krypto.suchwert("a@schule.de")))).scalar_one()
+    assert gefunden.id == uid
+
+
+@pytest.mark.asyncio
+async def test_ohne_alten_schluessel_tut_der_wechsel_nichts(s, monkeypatch):
+    monkeypatch.delenv(krypto.ENV_ALT, raising=False)
+    assert await verschluesselung.schluessel_wechseln(s.bind) == {}
+
+
+# ─── Untis-Mobile-Zugang: Altformat (geheimnis.py) -> AES-256-GCM ───
+
+def _alt_token(klartext: str, secret: str) -> str:
+    """Das Ablageformat bis 4.7 (HMAC-Schluesselstrom + Siegel) — nachgebaut, um den Bestand zu simulieren."""
+    import base64, hashlib, hmac, secrets as sec
+    basis = secret.encode()
+    enc = hmac.new(basis, b"nuvora-geheimnis-enc", hashlib.sha256).digest()
+    mac = hmac.new(basis, b"nuvora-geheimnis-mac", hashlib.sha256).digest()
+    nonce = sec.token_bytes(16)
+    daten = klartext.encode()
+    strom, i = b"", 0
+    while len(strom) < len(daten):
+        strom += hmac.new(enc, nonce + i.to_bytes(8, "big"), hashlib.sha256).digest()
+        i += 1
+    ct = bytes(a ^ b for a, b in zip(daten, strom))
+    siegel = hmac.new(mac, b"v1." + nonce + ct, hashlib.sha256).digest()
+    return "v1." + base64.urlsafe_b64encode(nonce + ct + siegel).decode()
+
+
+@pytest.mark.asyncio
+async def test_untis_zugang_wird_auf_aes_gcm_umgestellt(s, monkeypatch):
+    from app import geheimnis
+    monkeypatch.setenv("TOKEN_SECRET", "abc" * 20)
+    monkeypatch.delenv("GEHEIMNIS_SECRET", raising=False)
+    u, _ = await _klasse(s)
+    uid = u.id
+    u2 = User(email="b@schule.de", password_hash="x", name="B", email_verified=True)
+    s.add(u2)
+    await s.commit()
+    uid2 = u2.id
+    klar = '{"key": "JBSWY3DPEHPK3PXP"}'
+    t = _alt_token(klar, "abc" * 20)
+    assert geheimnis.alt_entschluesseln(t) == klar
+    assert geheimnis.alt_entschluesseln(t[:-3] + "AAA") is None
+    await s.execute(text("UPDATE users SET untis_mobil = :t WHERE id = :i"), {"t": t, "i": uid})
+    await s.execute(text("UPDATE users SET untis_mobil = :t WHERE id = :i"),
+                    {"t": _alt_token(klar, "anderer-server" * 4), "i": uid2})
+    await s.commit()
+
+    assert await verschluesselung.geheimnisse_umstellen(s.bind) == 2
+    roh = await _roh(s, "users", "untis_mobil", uid)
+    assert roh.startswith(krypto.PRAEFIX) and "JBSWY" not in roh
+    s.expire_all()
+    mobil = dict((await s.execute(select(User.id, User.untis_mobil))).all())
+    assert mobil[uid] == klar
+    # nicht mehr lesbar (TOKEN_SECRET gewechselt): geleert, die Verbindung wird neu eingerichtet
+    assert mobil[uid2] is None
+    assert await verschluesselung.geheimnisse_umstellen(s.bind) == 0

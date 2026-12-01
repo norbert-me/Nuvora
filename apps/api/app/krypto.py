@@ -27,6 +27,15 @@ Zugangs-Token (Zufallswerte, keine Personendaten) und Spalten, nach denen die
 Datenbank filtert. Die E-Mail wird deshalb über einen **Suchwert** gefunden
 (`suchwert`, HMAC-SHA256 — nicht umkehrbar, ohne Schlüssel nicht berechenbar).
 
+Schlüsselwechsel
+----------------
+``NUVORA_DATENSCHLUESSEL_ALT`` (einer oder mehrere, durch Komma getrennt) sind
+frühere Schlüssel. Gelesen wird zuerst mit dem aktuellen, dann mit den alten;
+geschrieben wird immer mit dem aktuellen. Beim Start schreibt
+``verschluesselung.schluessel_wechseln`` alles noch unter einem alten Schlüssel
+Liegende neu (``./deploy.sh --schluessel-wechseln`` setzt beides). Danach
+braucht man den alten Schlüssel nur noch für ältere Sicherungen.
+
 AES-256 gilt auch gegen Quantencomputer als sicher (Grover halbiert nur die
 Schlüsselstärke auf 128 Bit); gefährdet ist der asymmetrische Teil (TLS).
 """
@@ -47,6 +56,7 @@ from sqlalchemy.types import TypeDecorator
 PRAEFIX = "enc1:"
 PRAEFIX_B = b"NVE1"          # Bilder: Magic vor Nonce+Chiffretext (kein gültiger Bildkopf)
 ENV = "NUVORA_DATENSCHLUESSEL"
+ENV_ALT = "NUVORA_DATENSCHLUESSEL_ALT"
 
 
 class DatenschluesselFehler(RuntimeError):
@@ -71,17 +81,36 @@ def _lade() -> tuple[AESGCM, bytes]:
         raise DatenschluesselFehler(
             f"{ENV} fehlt. Ohne Schlüssel sind die personenbezogenen Daten nicht lesbar. "
             f"Neuen erzeugen: python -c \"from app.krypto import neuer_schluessel;print(neuer_schluessel())\"")
-    try:
-        key = base64.urlsafe_b64decode(roh + "=" * (-len(roh) % 4))
-    except Exception as e:  # noqa: BLE001
-        raise DatenschluesselFehler(f"{ENV} ist kein gültiges base64.") from e
-    if len(key) != 32:
-        raise DatenschluesselFehler(f"{ENV} muss 32 Byte lang sein (ist {len(key)}).")
+    key = _schluessel_bytes(roh, ENV)
     # Der Suchwert-Schlüssel ist ein abgeleiteter, getrennter Schlüssel: AES-Schlüssel
     # und HMAC-Schlüssel nie identisch benutzen.
     such = hmac.new(key, b"nuvora-suchwert-v1", hashlib.sha256).digest()
     _gecacht = (roh, AESGCM(key), such)
     return _gecacht[1], _gecacht[2]
+
+
+_alt_gecacht: tuple[str, list] | None = None
+
+
+def _schluessel_bytes(roh: str, name: str) -> bytes:
+    try:
+        key = base64.urlsafe_b64decode(roh + "=" * (-len(roh) % 4))
+    except Exception as e:  # noqa: BLE001
+        raise DatenschluesselFehler(f"{name} ist kein gültiges base64.") from e
+    if len(key) != 32:
+        raise DatenschluesselFehler(f"{name} muss 32 Byte lang sein (ist {len(key)}).")
+    return key
+
+
+def alte_schluessel() -> list:
+    """Frühere Schlüssel (AESGCM) aus NUVORA_DATENSCHLUESSEL_ALT — nur zum Lesen."""
+    global _alt_gecacht
+    roh = os.environ.get(ENV_ALT, "").strip()
+    if _alt_gecacht is not None and _alt_gecacht[0] == roh:
+        return _alt_gecacht[1]
+    liste = [AESGCM(_schluessel_bytes(x.strip(), ENV_ALT)) for x in roh.split(",") if x.strip()]
+    _alt_gecacht = (roh, liste)
+    return liste
 
 
 def _lokaler_schluessel() -> str:
@@ -116,13 +145,20 @@ def verschluessle(klar: bytes, label: str) -> bytes:
     return nonce + aes.encrypt(nonce, klar, label.encode())
 
 
-def entschluessle(roh: bytes, label: str) -> bytes:
+def entschluessle_mit_info(roh: bytes, label: str) -> tuple[bytes, bool]:
+    """(Klartext, unter dem AKTUELLEN Schlüssel?) — False heißt: ein alter passte."""
     aes, _ = _lade()
-    try:
-        return aes.decrypt(roh[:12], roh[12:], label.encode())
-    except InvalidTag as e:
-        raise DatenschluesselFehler(
-            f"Entschlüsseln von {label} fehlgeschlagen — falscher Schlüssel oder veränderte Daten.") from e
+    for i, k in enumerate([aes, *alte_schluessel()]):
+        try:
+            return k.decrypt(roh[:12], roh[12:], label.encode()), i == 0
+        except InvalidTag:
+            continue
+    raise DatenschluesselFehler(
+        f"Entschlüsseln von {label} fehlgeschlagen — falscher Schlüssel oder veränderte Daten.")
+
+
+def entschluessle(roh: bytes, label: str) -> bytes:
+    return entschluessle_mit_info(roh, label)[0]
 
 
 def text_verschluesseln(s: str, label: str) -> str:

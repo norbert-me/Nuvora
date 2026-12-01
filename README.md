@@ -189,6 +189,13 @@ Mit ihm sind Namen, Noten und Förderangaben verschlüsselt (siehe
 ihn **einmal** an und legt eine Kopie in `.deploy.env`. Geht er verloren, sind
 diese Daten nicht mehr lesbar — auch nicht aus einer Sicherung.
 
+**Schlüssel wechseln** (etwa wenn `.env` oder `.deploy.env` in falsche Hände
+geraten sein könnte): `./deploy.sh --schluessel-wechseln`. Das erzeugt einen
+neuen Schlüssel, setzt den bisherigen als `NUVORA_DATENSCHLUESSEL_ALT` (nur noch
+zum Lesen), und die API schreibt beim Start alles mit dem neuen um. Den neuen
+Schlüssel zeigt der Lauf einmal an — in den Passwortmanager legen, den alten
+dort **behalten**: Sicherungen von vor dem Wechsel brauchen ihn.
+
 **Postgres legt Rolle und Datenbank nur beim ersten Start an.** Ein später
 geändertes `POSTGRES_PASSWORD` erreicht eine bestehende Datenbank nicht — dann
 ist es ein `ALTER ROLE`, kein `.env`-Edit. `deploy.sh` prüft das vorab und
@@ -637,7 +644,9 @@ Tage, Spielsitzungen 1 bzw. 7 Tage).
   Spalte entschlüsseln). Der Schlüssel liegt nur in `.env`, nie in Datenbank
   oder Sicherung; die Anmeldung findet die E-Mail über einen HMAC-Suchwert.
   Nicht verschlüsselt sind IDs, Zeitstempel, Zähler, Zufalls-Token und
-  hochgeladene Material-Dateien. Umsetzung: `apps/api/app/krypto.py`.
+  hochgeladene Material-Dateien. Auch der Untis-Mobile-Zugang liegt so.
+  Umsetzung: `apps/api/app/krypto.py`, Schlüsselwechsel siehe
+  [Konfiguration](#konfiguration).
 - **Auch gegen Quantencomputer.** AES-256 und SHA-256 bleiben sicher (Grover
   halbiert nur die Stärke auf 128 Bit); gefährdet sind künftig die
   asymmetrischen Verfahren (RSA, elliptische Kurven) — bei Nuvora nur der

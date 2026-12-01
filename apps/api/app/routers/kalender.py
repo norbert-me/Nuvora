@@ -2941,8 +2941,7 @@ class UntisMobilIn(BaseModel):
 def _mobil_zugang(user: User):
     """Der entschluesselte Untis-Mobile-Zugang, oder None (nicht eingerichtet,
     oder der Server-Schluessel hat gewechselt)."""
-    from ..geheimnis import entschluesseln
-    roh = entschluesseln(user.untis_mobil or "")
+    roh = user.untis_mobil   # EncStr: liegt verschluesselt, kommt entschluesselt
     try:
         z = json.loads(roh) if roh else None
     except ValueError:
@@ -2958,7 +2957,6 @@ async def untis_mobil_setzen(body: UntisMobilIn, user: User = Depends(require_mo
     Der Schluessel gilt nur fuer Apps und ist in WebUntis widerrufbar — das
     Schulpasswort bleibt draussen. Er wird nie wieder ausgegeben."""
     from .. import untis as U, untis_mobile as M
-    from ..geheimnis import verschluesseln
     rate_limit("untis", f"u{user.id}", 10, 300, "Zu viele Untis-Abrufe. Bitte kurz warten.")
     try:
         z = M.link_lesen(body.link)
@@ -2969,7 +2967,7 @@ async def untis_mobil_setzen(body: UntisMobilIn, user: User = Depends(require_mo
         await asyncio.get_event_loop().run_in_executor(None, M.MobileSitzung(z).pruefen)
     except U.UntisFehler as e:
         return {"ok": False, "grund": e.grund, "meldung": e.text[:300]}
-    user.untis_mobil = verschluesseln(json.dumps(z))
+    user.untis_mobil = json.dumps(z)   # EncStr verschluesselt beim Schreiben
     await db.commit()
     return {"ok": True}
 

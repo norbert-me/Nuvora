@@ -9,6 +9,7 @@
 #          ./deploy.sh --port 8090 web           -> beides kombinierbar
 #          ./deploy.sh --schnelltest             -> nur der kurze API-Selbsttest
 #          ./deploy.sh --kein-selftest           -> ohne Selbsttest ausliefern
+#          ./deploy.sh --schluessel-wechseln     -> neuer Datenschluessel, alter nur noch lesen
 #
 # Nach dem Deploy laeuft ./selftest.sh VOLLSTAENDIG: API und Einrichtung, dann
 # jedes Modul einzeln (nur dieses aktiv, alle anderen muessen abweisen), dann
@@ -119,6 +120,7 @@ zeilenende_sichern() {
 CLI_PORT=""
 SELFTEST=1        # Selbsttest nach dem Deploy (./selftest.sh)
 SELFTEST_VOLL=1   # und zwar vollstaendig: Systemtest + Browser
+SCHLUESSEL_WECHSELN=0   # --schluessel-wechseln: neuen Datenschluessel, alter nur noch zum Lesen
 ARGS=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -130,6 +132,9 @@ while [ $# -gt 0 ]; do
       ;;
     --schnelltest)
       SELFTEST_VOLL=0; shift
+      ;;
+    --schluessel-wechseln)
+      SCHLUESSEL_WECHSELN=1; shift
       ;;
     --port|-p)
       CLI_PORT="${2:-}"
@@ -353,6 +358,18 @@ if [ -z "${DATENSCHLUESSEL:-}" ]; then
   fi
 fi
 
+# Schluesselwechsel: neuer Datenschluessel, der bisherige wird zum ALTEN (nur lesen).
+# Die API schreibt beim Start alles mit dem neuen um. In .deploy.env landet der
+# neue erst, wenn die Server-.env ihn hat — sonst zeigten beide Kopien auf
+# verschiedene Schluessel.
+DSK_WECHSEL=""
+DSK_ALT="${DATENSCHLUESSEL_ALT:-}"
+if [ "$SCHLUESSEL_WECHSELN" = "1" ]; then
+  DSK_WECHSEL=$(python3 -c "import base64,secrets;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())")
+  DSK_ALT="$DATENSCHLUESSEL${DATENSCHLUESSEL_ALT:+,$DATENSCHLUESSEL_ALT}"
+  echo "  Schluesselwechsel: neuer Datenschluessel erzeugt, der bisherige wird nur noch gelesen."
+fi
+
 set +e
 BOOTSTRAP=$(ssh "$SERVER" sh -s <<REMOTE
 cd '$REMOTE_DIR' || exit 1
@@ -362,6 +379,8 @@ port='$PORT'
 site='$SITE_URL'
 selftest='$SELFTEST_TOKEN'
 dsk='$DATENSCHLUESSEL'
+dsk_wechsel='$DSK_WECHSEL'
+dsk_alt='$DSK_ALT'
 $(cat "$DIR/scripts/ensure-env.sh")
 REMOTE
 )
@@ -378,6 +397,23 @@ if [ "$BOOT_RC" = "3" ]; then
 fi
 
 unset GEN_TOKEN GEN_PGPW
+
+if [ -n "$DSK_WECHSEL" ]; then
+  for kv in "DATENSCHLUESSEL=$DSK_WECHSEL" "DATENSCHLUESSEL_ALT=$DSK_ALT"; do
+    k="${kv%%=*}"; v="${kv#*=}"
+    if grep -q "^$k=" "$DIR/.deploy.env"; then
+      awk -v k="$k" -v v="$v" 'index($0, k "=")==1 { print k "=\"" v "\""; next } { print }' \
+        "$DIR/.deploy.env" > "$DIR/.deploy.env.tmp" && mv "$DIR/.deploy.env.tmp" "$DIR/.deploy.env"
+    else
+      zeilenende_sichern "$DIR/.deploy.env"
+      printf '%s="%s"\n' "$k" "$v" >> "$DIR/.deploy.env"
+    fi
+  done
+  chmod 600 "$DIR/.deploy.env" 2>/dev/null || true
+  DATENSCHLUESSEL="$DSK_WECHSEL"
+  echo "  >>> NEUER Datenschluessel — JETZT in den Passwortmanager: $DSK_WECHSEL"
+  echo "  >>> Den alten dort NICHT loeschen: aeltere Sicherungen brauchen ihn (DATENSCHLUESSEL_ALT)."
+fi
 
 # Stimmt der Schluessel auf dem Server mit der Kopie hier ueberein? Abweichung heisst:
 # die API wuerde mit einem anderen Schluessel starten als dem, der die Daten schuetzt.

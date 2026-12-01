@@ -368,19 +368,6 @@ def test_stunde_ohne_namen_nennt_ihre_art():
 
 # ─── Untis Mobile: Schluessel statt Passwort ───
 
-def test_geheimnis_rundlauf_und_manipulation(monkeypatch):
-    from app import geheimnis as G
-    monkeypatch.setenv("TOKEN_SECRET", "abc" * 20)
-    t = G.verschluesseln('{"key": "JBSWY3DPEHPK3PXP"}')
-    assert "JBSWY" not in t, "der Klartext steht nicht im Ablageformat"
-    assert G.entschluesseln(t) == '{"key": "JBSWY3DPEHPK3PXP"}'
-    assert G.verschluesseln("x") != G.verschluesseln("x"), "jedes Mal ein anderer Nonce"
-    assert G.entschluesseln(t[:-3] + "AAA") is None, "verändert -> kein Klartext"
-    monkeypatch.setenv("TOKEN_SECRET", "andere" * 10)
-    assert G.entschluesseln(t) is None, "anderer Server-Schlüssel -> getrennt statt Müll"
-    assert G.entschluesseln("") is None and G.entschluesseln("v1.kaputt") is None
-
-
 def test_totp_rfc_wert():
     from app.untis_mobile import totp
     assert totp("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", 59) == "287082"
@@ -498,7 +485,9 @@ async def test_mobil_verbinden_holen_und_trennen(s, monkeypatch):
 
     link = "untis://setschool?url=ges.webuntis.com&school=ges&user=VANO&key=JBSWY3DPEHPK3PXP"
     assert (await K.untis_mobil_setzen(K.UntisMobilIn(link=link), user=u, db=s))["ok"]
-    assert "JBSWY3DPEHPK3PXP" not in (u.untis_mobil or ""), "der Schlüssel liegt nur verschlüsselt in der Datenbank"
+    from sqlalchemy import text as _text
+    roh = (await s.execute(_text("SELECT untis_mobil FROM users WHERE id = :i"), {"i": u.id})).scalar()
+    assert roh.startswith("enc1:") and "JBSWY3DPEHPK3PXP" not in roh, "der Schlüssel liegt nur verschlüsselt in der Datenbank"
     assert (await K.untis_konto(user=u))["mobil"] is True
     assert "JBSWY" not in json.dumps(await K.untis_konto(user=u)), "und kommt nie wieder heraus"
 

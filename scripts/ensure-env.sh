@@ -99,6 +99,12 @@ set_always SITE_URL "$site"
 # Einrichtungs-Pruefungen. Erzeugt wird es dort, hier nur nachgezogen.
 [ -n "${selftest:-}" ] && set_always SELFTEST_TOKEN "$selftest"
 
+# Schluesselwechsel (./deploy.sh --schluessel-wechseln): der neue Datenschluessel
+# ersetzt den alten, der alte wandert nach NUVORA_DATENSCHLUESSEL_ALT (nur lesen).
+# Die API schreibt beim Start alles mit dem neuen um (app/verschluesselung.py).
+[ -n "${dsk_wechsel:-}" ] && set_always NUVORA_DATENSCHLUESSEL "$dsk_wechsel"
+[ -n "${dsk_alt:-}" ] && set_always NUVORA_DATENSCHLUESSEL_ALT "$dsk_alt"
+
 # Marker: ab jetzt gilt diese Installation als eingerichtet (siehe oben).
 [ -f .env-eingerichtet ] || : > .env-eingerichtet
 

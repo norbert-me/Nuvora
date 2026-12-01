@@ -746,12 +746,24 @@ async def startup():
         n = await _vk.email_suchwerte(db)
         if n:
             print(f"[STARTUP] Verschluesselung: {n} E-Mail-Suchwert(e) nachgetragen.", flush=True)
+    n = await _vk.geheimnisse_umstellen(engine)
+    if n:
+        print(f"[STARTUP] Verschluesselung: {n} Untis-Zugang/Zugaenge auf AES-256-GCM umgestellt.", flush=True)
     zaehl = await _vk.bestand_verschluesseln(engine)
     if zaehl:
         print("[STARTUP] Verschluesselung, Bestand umgeschrieben: "
               + ", ".join(f"{k} {v}" for k, v in zaehl.items()), flush=True)
     elif zustand == "neu":
         print("[STARTUP] Verschluesselung: Schluessel-Pruefwert angelegt.", flush=True)
+    # Schluesselwechsel: steht ein alter Schluessel in NUVORA_DATENSCHLUESSEL_ALT,
+    # wird alles darunter Liegende mit dem neuen geschrieben (idempotent).
+    gewechselt = await _vk.schluessel_wechseln(engine)
+    if gewechselt:
+        print("[STARTUP] Schluesselwechsel, neu geschrieben: "
+              + ", ".join(f"{k} {v}" for k, v in gewechselt.items()), flush=True)
+    if os.environ.get("NUVORA_DATENSCHLUESSEL_ALT", "").strip():
+        print("[STARTUP] Schluesselwechsel abgeschlossen. NUVORA_DATENSCHLUESSEL_ALT nur behalten, "
+              "solange aeltere Sicherungen gelesen werden sollen.", flush=True)
 
     from sqlalchemy import func, select, text
 
