@@ -334,7 +334,9 @@ async def test_exam_overview_calendar_overrides(s):
     s.add_all([kA, kB]); await s.commit()
 
     # Termin für Kurs A an einem Montag, gut in der Zukunft.
-    base = datetime.now(timezone.utc) + timedelta(days=30)
+    # Mittags: um 23:36 UTC ist in Berlin schon der naechste Tag (schul_datum) — der
+    # Eintrag lag dann auf Dienstag und ersetzte den Montags-Slot nicht (CI rot nachts).
+    base = (datetime.now(timezone.utc) + timedelta(days=30)).replace(hour=12, minute=0, second=0, microsecond=0)
     while base.weekday() != 0:  # nächster Montag
         base += timedelta(days=1)
     exd = base + timedelta(days=14)  # KA zwei Wochen später, ebenfalls Montag
