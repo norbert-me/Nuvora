@@ -176,12 +176,18 @@ Deploy.
 
 | Datei              | Inhalt                                             | Im Repo? |
 | ------------------ | -------------------------------------------------- | -------- |
-| `.env`             | Passwörter, `TOKEN_SECRET`, SMTP, Ports            | nein     |
+| `.env`             | Passwörter, `TOKEN_SECRET`, `NUVORA_DATENSCHLUESSEL`, SMTP, Ports | nein     |
 | `.deploy.env`      | Serveradresse, Zielpfad, Zugang für den Selbsttest | nein     |
 | `config/site.json` | Betreiber, Anschrift, Kontakt (Impressum)          | nein     |
 
 `config/site.json` ist die einzige Quelle der Betreiberdaten; das Impressum
 holt sie über `/site.json` vom Proxy.
+
+**Der Datenschlüssel (`NUVORA_DATENSCHLUESSEL`) gehört in einen Passwortmanager.**
+Mit ihm sind Namen, Noten und Förderangaben verschlüsselt (siehe
+[Datenschutz](#datenschutz)). `deploy.sh` erzeugt ihn beim ersten Lauf, zeigt
+ihn **einmal** an und legt eine Kopie in `.deploy.env`. Geht er verloren, sind
+diese Daten nicht mehr lesbar — auch nicht aus einer Sicherung.
 
 **Postgres legt Rolle und Datenbank nur beim ersten Start an.** Ein später
 geändertes `POSTGRES_PASSWORD` erreicht eine bestehende Datenbank nicht — dann
@@ -270,10 +276,13 @@ verlorenes Archiv nicht auch die Schlüssel mitnimmt.
   und Dateien; der **Probelauf** spielt es in eine Wegwerf-Datenbank ein, bevor
   „Zurückspielen" (mit Bestätigungswort) die echte überschreibt. Eine
   Sicherung, die nie zurückgespielt wurde, ist keine.
-- **Verschlüsselung: bewusst nein.** Die Archive liegen unverschlüsselt im
-  Ordner. Wer sie vom Server wegträgt, verschlüsselt sie dort, wo es etwas
-  bringt (`age -p datei.zip`, `gpg --symmetric --cipher-algo AES256`). Die
-  Begründung steht im Kopf von `apps/api/app/routers/backup.py`.
+- **Verschlüsselung:** Die personenbezogenen Spalten liegen auch in der
+  Sicherung nur als Chiffretext vor, der Datenschlüssel ist **nicht** darin.
+  Das Archiv selbst wird nicht noch einmal verschlüsselt; übrige Felder und
+  hochgeladene Dateien stehen darin im Klartext. Wer es vom Server wegträgt,
+  verschlüsselt es dort, wo es etwas bringt (`age -p datei.zip`,
+  `gpg --symmetric --cipher-algo AES256`). Die Begründung steht im Kopf von
+  `apps/api/app/routers/backup.py`.
 
 Wer lieber nur die Datenbank per Cron sichert: `scripts/backup.sh` macht ein
 `pg_dump` aus dem laufenden `db`-Container (Aufbewahrung über
@@ -617,6 +626,27 @@ Tage, Spielsitzungen 1 bzw. 7 Tage).
 - **Selbst gehostet, keine Cloud.** Schülerdaten verlassen den eigenen Server
   nicht. Ein Konto sieht nur eigene Daten (`owner_id` überall); die
   Mandantentrennung wird im Selbsttest an der laufenden Installation geprüft.
+- **Verschlüsselte Ablage (AES-256-GCM).** Was eine Person erkennbar macht
+  oder Leistungs- und Gesundheitsdaten trägt, steht in Datenbank und
+  Sicherung nur als Chiffretext: Namen und Fotos der Kinder, Förderschwerpunkte,
+  Nachteilsausgleiche, Notizen, Noten und Bemerkungen, Fehlzeiten-Notizen,
+  Punkte der Klassenarbeiten, Beobachtungen, Elternkontakte, Notizzettel und
+  Aufgaben, Abgaben (PAP, Waage) sowie E-Mail-Adresse und Name der Lehrkraft.
+  Jede Zelle hat eine eigene Zufalls-Nonce, die Spalte ist als
+  Zusatzdaten gebunden (eine kopierte Zelle lässt sich nicht in einer anderen
+  Spalte entschlüsseln). Der Schlüssel liegt nur in `.env`, nie in Datenbank
+  oder Sicherung; die Anmeldung findet die E-Mail über einen HMAC-Suchwert.
+  Nicht verschlüsselt sind IDs, Zeitstempel, Zähler, Zufalls-Token und
+  hochgeladene Material-Dateien. Umsetzung: `apps/api/app/krypto.py`.
+- **Auch gegen Quantencomputer.** AES-256 und SHA-256 bleiben sicher (Grover
+  halbiert nur die Stärke auf 128 Bit); gefährdet sind künftig die
+  asymmetrischen Verfahren (RSA, elliptische Kurven) — bei Nuvora nur der
+  TLS-Schlüsselaustausch, und der gehört dem Proxy davor (nächster Punkt).
+- **Transport (TLS)** endet am vorgeschalteten Proxy (Cloudflare, Nginx Proxy
+  Manager, Caddy …), nicht in Nuvora. Gegen „heute mitschneiden, später
+  entschlüsseln" hilft der hybride Schlüsselaustausch X25519MLKEM768, den
+  aktuelle Browser von selbst anbieten; Cloudflare handelt ihn schon aus, ein
+  eigener Proxy braucht dafür OpenSSL ab 3.5.
 - **Passwörter** mit Argon2id gehasht (19 MiB, 2 Durchgänge); ältere
   PBKDF2-Hashes werden beim nächsten Login still angehoben. Pflicht zur
   E-Mail-Bestätigung, Reset per Einmal-Link.
