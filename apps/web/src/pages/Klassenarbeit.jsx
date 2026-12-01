@@ -7,6 +7,8 @@ import { useState, useEffect, useRef, useMemo, Fragment } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ANTWORT_COLORS, Boxplot, FOKUS_TON, FOKUS_TON_DECKEND, Segment, segmentBtn, COLORS as C, CONTROL_R, Empty, ICONS, Icon, Modal, StatCard, Tabs, btnPrimary, btnSecondary, cardStyle, chipStyle, iconBtn, inputStyle, klebtLinks, pageApp, panelStyle, td as tdBase, th as thBase, toolbarBtn, toolbarIconBtn } from "../components/Icons.jsx";
 import Werkzeugleiste from "../components/Werkzeugleiste.jsx";
+import ViewMenu from "../components/ViewMenu.jsx";
+import { lokal, sichern } from "../core/ansichten.js";
 import { DialogFuss, nurGeaendertIn, useAutoSpeichern, useEntwurf } from "../components/Speichern.jsx";
 import SpeicherBalken from "../components/SpeicherBalken.jsx";
 import MaterialPanel from "../components/MaterialPanel.jsx";
@@ -721,7 +723,13 @@ export default function Klassenarbeit() {
   const einheitWechseln = () => setInProzent((v) => { try { localStorage.setItem("ka_kennzahl", v ? "note" : "pct"); } catch { /* egal */ } return !v; });
   // Note-Anzeige NUR aus der Profil-Präferenz (eine Person, eine Präferenz —
   // kein Umschalter je Seite mehr). "note" = Symbol 2+, "wert" = Dezimal 2,3.
-  const gradeMode = (() => { try { const u = JSON.parse(localStorage.getItem("user")); return u && u.grade_tendency === false ? "wert" : "note"; } catch { return "note"; } })();
+  // Vorgabe aus dem Profil, umschaltbar im Zahnrad der Werkzeugleiste (Wunsch des
+  // Nutzers, 01.12.2026: „zwischen den Notenarten wechseln"): "tendenz" = 2−,
+  // "wert" = 2,3, "ganz" = 2. Gemerkt am Konto (core/ansichten.js), wie die
+  // Bausteine des Rueckmeldebogens.
+  const profilNotenform = (() => { try { const u = JSON.parse(localStorage.getItem("user")); return u && u.grade_tendency === false ? "wert" : "tendenz"; } catch { return "tendenz"; } })();
+  const [notenform, setNotenformRoh] = useState(() => { const x = lokal("ka_notenform"); return ["tendenz", "wert", "ganz"].includes(x) ? x : profilNotenform; });
+  const setNotenform = (v) => { const f = v || profilNotenform; setNotenformRoh(f); sichern("ka_notenform", f); };
   // Deep-Link aus dem Kalender: ?class=…&work=… öffnet direkt die verknüpfte
   // Auswertung. Klasse als Startwert, gewünschte Auswertung merken bis geladen.
   const [params] = useSearchParams();
@@ -1513,6 +1521,16 @@ export default function Klassenarbeit() {
               optionen={auswahl.map((w) => ({ wert: String(w.id), label: auswahlLabel(w) }))} />
           )}
           /* Umbenennen und Kopieren im Mehr-Menue: als eigene Knoepfe brachen sie die Leiste in eine zweite Zeile. */
+          ansicht={work ? (
+            <ViewMenu title={t("klassenarbeit.ansicht")} items={[{
+              key: "notenform", art: "wahl", label: t("bogen.notenform"),
+              // Vorgabe aus dem Profil steht als "" — sonst leuchtet das Zahnrad dauerhaft.
+              value: notenform === profilNotenform ? "" : notenform,
+              onChange: setNotenform,
+              optionen: [["tendenz", "notenformTendenz"], ["wert", "notenformWert"], ["ganz", "notenformGanz"]]
+                .map(([v, k]) => ({ wert: v === profilNotenform ? "" : v, label: t(`klassenarbeit.${k}`) })),
+            }]} />
+          ) : null}
           mehr={work ? [
             !alleAn && { key: "umbenennen", label: t("klassenarbeit.umbenennen"), icon: ICONS.edit, onClick: umbenennen },
             { key: "kopie", label: t("klassenarbeit.copyTo"), icon: ICONS.duplicate, onClick: () => setKopieOffen(true) },
@@ -1728,7 +1746,7 @@ export default function Klassenarbeit() {
                     // Tendenznote (2+) oder Notenwert in 0,3-Schritten (2,3).
                     const gd = (erfasst && tm) ? gradeDetailed(wt.pct, effScale) : null;
                     // LE (Foerderschwerpunkt Lernen): nicht bewertet — „NB“ statt Note.
-                    const note = (leIst(s) || istUb(s.id)) ? "NB" : gd ? (gradeMode === "wert" ? komma(gd.wert) : gd.note) : "";
+                    const note = (leIst(s) || istUb(s.id)) ? "NB" : gd ? noteIn(gd, notenform) : "";
                     return (
                       <tr key={s.id} style={{ ...(abw ? { opacity: 0.5 } : {}), ...(fokus && fokus.sid === s.id ? { background: FOKUS_TON } : {}) }}>
                         <td style={{ ...td, ...klebtLinks, textAlign: "left", padding: "4px 8px", fontWeight: 500, whiteSpace: "nowrap",
@@ -1933,7 +1951,7 @@ export default function Klassenarbeit() {
               <div style={{ fontSize: 14, fontWeight: 700, margin: "20px 0 8px" }}>
                 {alleTeil === "alle" ? t("klassenarbeit.notenAller") : `${t("klassenarbeit.notenAller")} · ${t("klassenarbeit.kursNiveau", { n: alleTeil })}`}
               </div>
-              <AlleBlaetter blaetter={[work, partner]} alleStudents={alleStudents} scale={scale} t={t} teil={alleTeil} />
+              <AlleBlaetter blaetter={[work, partner]} alleStudents={alleStudents} scale={scale} t={t} teil={alleTeil} notenform={notenform} />
             </>)}
           </>) : nurAuswertung ? (<>
             {themenGewichte(work.tasks).some((x) => x.topic != null && x.topic !== "form") && (
@@ -1945,7 +1963,7 @@ export default function Klassenarbeit() {
             {/* Auch ohne zweites Blatt: die Noten aller Kinder stehen in der Auswertung. */}
             {!hideIndividual && (<>
               <div style={{ fontSize: 14, fontWeight: 700, margin: "20px 0 8px" }}>{t("klassenarbeit.notenAller")}</div>
-              <AlleBlaetter blaetter={[work]} alleStudents={work.niveau ? alleStudents : students} scale={scale} t={t} />
+              <AlleBlaetter blaetter={[work]} alleStudents={work.niveau ? alleStudents : students} scale={scale} t={t} notenform={notenform} />
             </>)}
             {analyse && analyse.bogen.length > 0 && (
               <div style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap" }}>
@@ -2344,7 +2362,15 @@ export function KlassenarbeitVergleich() {
 // Gesamtsicht einer E/G-Arbeit: die Liste aller Kinder, jedes aus seinem Blatt.
 // Gerechnet mit core/arbeitswertung.js (Wahlaufgaben ueber das jeweils andere
 // Blatt eingeschlossen) — dieselbe Note wie im Blatt selbst.
-function AlleBlaetter({ blaetter, alleStudents, scale, t, teil = "alle" }) {
+// Eine Note in der gewaehlten Form: „2−", „2,3" oder „2".
+function noteIn(gd, form) {
+  if (!gd) return "";
+  if (form === "wert") return komma(gd.wert);
+  if (form === "ganz") return String(gd.grade);
+  return gd.note;
+}
+
+function AlleBlaetter({ blaetter, alleStudents, scale, t, teil = "alle", notenform = "tendenz" }) {
   // Dieselbe Reihenfolge wie im Raster und im Notenbuch, nicht mehr stur alphabetisch nach Vorname.
   const [sortierung] = useSortierung();
   const rang = new Map(sortiereKinder(alleStudents, sortierung).map((s, i) => [s.id, i]));
@@ -2388,7 +2414,7 @@ function AlleBlaetter({ blaetter, alleStudents, scale, t, teil = "alle" }) {
                 <td style={{ ...tdBase, textAlign: "left", fontWeight: 500 }}>{z.name}</td>
                 <td style={{ ...tdBase, textAlign: "center" }}><span style={chipStyle}>{t("klassenarbeit.kursNiveau", { n: z.stufe })}</span></td>
                 <td style={{ ...tdBase, textAlign: "center" }}>{z.pct == null ? (z.abw ? t("klassenarbeit.abwesendKurz") : "–") : `${kommaRund(z.erreicht, 2)} / ${komma(z.basis)}`}</td>
-                <td style={{ ...tdBase, textAlign: "center", fontWeight: 700 }}>{z.note || ""}</td>
+                <td style={{ ...tdBase, textAlign: "center", fontWeight: 700 }}>{z.note ? noteIn(z, notenform) : ""}</td>
               </tr>
             ))}
           </tbody>
