@@ -224,10 +224,11 @@ async def test_jahresnote_mittelt_die_halbjahre(s):
 
 # ─── Prozent -> Note (Bruecke Code-Detektiv; Spiegel von core/grades.js) ───
 
-def test_note_aus_prozent_rundet_kaufmaennisch():
-    """Band 2 = [76, 86): 2 + 0,4 · (1 − 3,75/10) = 2,25 bei 79,75 % — kaufmaennisch 2,3 (wie im Frontend).
-    Pythons round() haette hier 2,2 gemacht: dieselbe Leistung, andere Note."""
-    assert N._grade_from_pct(79.75, {1: 86, 2: 76, 3: 59, 4: 45, 5: 20, 6: 0}) == 2.3
+def test_note_aus_prozent_folgt_der_tendenz_stufig():
+    """Band 2 = [76, 86): unteres Drittel 2,3, Mitte 2,0, oberes Drittel 1,7 — keine Zwischenwerte
+    (entschieden 01.12.2026: 5+ ist 4,7, nicht 5,1)."""
+    S = {1: 86, 2: 76, 3: 59, 4: 45, 5: 20, 6: 0}
+    assert [N._grade_from_pct(p, S) for p in (77, 79.75, 83, 86)] == [2.3, 2.0, 1.7, 1.0]
 
 
 def test_note_aus_prozent_bleibt_im_bereich_eins_bis_sechs():

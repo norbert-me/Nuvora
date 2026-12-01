@@ -70,21 +70,24 @@ def note_aus_pct(pct: float, scale: Optional[dict] = None) -> float:
         s = {g: s[g] for g in (1, 2, 3, 4, 5, 6)}   # vollstaendig+lesbar? sonst Default
     except (ValueError, TypeError, KeyError):
         s = {int(k): float(v) for k, v in DEFAULT_SCALE.items()}
-    # „Note 2 ab 73 %" heisst: ab 73 % ist es eine 2 — und der Notenwert bleibt in der 2 (entschieden 27.11.2026):
-    # oben im Band 2,0, an der Grenze 2,4, linear dazwischen. Er rutscht nie in die Nachbarnote (34 % bei „5 ab
-    # 18 %" war vorher 4,9 und las sich wie eine 4). Unter der 5er-Grenze glatt 6,0.
+    # „Note 2 ab 73 %" heisst: ab 73 % ist es eine 2. Der Notenwert folgt der TENDENZ, stufig ±0,3 (entschieden
+    # 01.12.2026): oberes Drittel 1,7 („2+"), Mitte 2,0, unteres Drittel 2,3 („2-"); an der 1 keine Tendenz = 1,0.
+    # Vorgaenger: linear (4,9 bei einer 5) und „bleibt im Band" (5+ als 5,1). Unter der 5er-Grenze glatt 6,0.
+    # Spiegel: gradeFromPct in core/grades.js.
     ranges = [(1, s[1], 100), (2, s[2], s[1]), (3, s[3], s[2]), (4, s[4], s[3]), (5, s[5], s[4])]
     for grade, lower, upper in ranges:
         if pct >= lower:
+            if grade == 1:
+                return 1.0
             span = upper - lower
-            pos = min(1.0, max(0.0, (pct - lower) / span)) if span > 0 else 1.0
-            return kaufmaennisch(grade + 0.4 * (1 - pos), 1)
+            pos = (pct - lower) / span if span > 0 else 1.0
+            return round(grade - 0.3 if pos >= 2 / 3 else grade + 0.3 if pos < 1 / 3 else float(grade), 1)
     return 6.0
 
 
 def note_mit_tendenz(pct: float, scale: Optional[dict] = None) -> str:
     """Prozent -> Note mit Tendenz („3+", „4-"), Spiegel von gradeDetailed in core/grades.js: im Band oberes
-    Drittel „+", unteres „-"; keine an der 1, die 6 (unter der 5er-Grenze) ebenso gedrittelt. Der Zahlenwert (`note_aus_pct`) bleibt in derselben Note."""
+    Drittel „+", unteres „-"; keine an der 1, die 6 (unter der 5er-Grenze) ebenso gedrittelt. Der Zahlenwert (`note_aus_pct`) folgt ihr stufig (±0,3)."""
     try:
         s = {int(k): float(v) for k, v in (scale or {}).items()}
         s = {g: s[g] for g in (1, 2, 3, 4, 5, 6)}

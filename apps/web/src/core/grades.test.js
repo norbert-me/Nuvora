@@ -14,25 +14,26 @@ const EIGEN = { "1": 90, "2": 80, "3": 65, "4": 50, "5": 25, "6": 0 };
 // 0 bis 100 in Zehntelschritten — die Bandgrenzen liegen alle darin.
 const SWEEP = Array.from({ length: 1001 }, (_, i) => Math.round(i) / 10);
 
-describe("gradeFromPct — stetige Dezimalnote", () => {
-  it("Note 2 ab 73 %: der Wert bleibt in der 2 — oben 2,0, an der Grenze 2,4", () => {
+describe("gradeFromPct — Notenwert stufig nach der Tendenz (±0,3)", () => {
+  it("Note 2 ab 73 %: unteres Drittel 2,3, Mitte 2,0, oberes Drittel 1,7; an der 1 immer 1,0", () => {
     expect(gradeFromPct(100, DEFAULT_SCALE)).toBe(1);
-    expect(gradeFromPct(87, DEFAULT_SCALE)).toBe(1.4);
-    expect(gradeFromPct(86.99, DEFAULT_SCALE)).toBe(2);
-    expect(gradeFromPct(73, DEFAULT_SCALE)).toBe(2.4);
-    expect(gradeFromPct(80, DEFAULT_SCALE)).toBe(2.2);
-    expect(gradeFromPct(45, DEFAULT_SCALE)).toBe(4.4);
+    expect(gradeFromPct(87, DEFAULT_SCALE)).toBe(1);
+    expect(gradeFromPct(86.99, DEFAULT_SCALE)).toBe(1.7);
+    expect(gradeFromPct(73, DEFAULT_SCALE)).toBe(2.3);
+    expect(gradeFromPct(80, DEFAULT_SCALE)).toBe(2);
+    expect(gradeFromPct(45, DEFAULT_SCALE)).toBe(4.3);
     expect(gradeFromPct(19.9, DEFAULT_SCALE)).toBe(6);
   });
 
-  it("rutscht nie in die Nachbarnote: die ganze Zahl ist immer die Note des Bandes", () => {
+  it("Zahl und Tendenz sagen dasselbe: 5+ ist 4,7, nicht 5,1", () => {
+    expect(gradeDetailed(27.5 / 71 * 100, DEFAULT_SCALE)).toEqual({ note: "5+", wert: 4.7, grade: 5 });
     const S = { 1: 87, 2: 73, 3: 59, 4: 45, 5: 18, 6: 0 };
-    expect(gradeFromPct(16.5 / 48 * 100, S)).toBe(5.2);
-    expect(gradeFromPct(10 / 48 * 100, S)).toBe(5.4);
-    expect(gradeFromPct(31 / 48 * 100, S)).toBe(3.2);
+    expect(gradeFromPct(16.5 / 48 * 100, S)).toBe(5);
+    expect(gradeFromPct(10 / 48 * 100, S)).toBe(5.3);
     for (const p of SWEEP) {
-      const band = [1, 2, 3, 4, 5].find((g) => p >= S[g]) || 6;
-      expect(Math.floor(gradeFromPct(p, S))).toBe(band);
+      const d = gradeDetailed(p, S);
+      const soll = d.grade === 6 || d.grade === 1 ? d.grade : d.grade + (d.note.endsWith("+") ? -0.3 : d.note.endsWith("-") ? 0.3 : 0);
+      expect(d.wert).toBeCloseTo(soll, 5);
     }
   });
 
@@ -53,10 +54,10 @@ describe("gradeFromPct — stetige Dezimalnote", () => {
   });
 
   it("rechnet mit dem eigenen Schluessel der Lehrkraft", () => {
-    expect(gradeFromPct(90, EIGEN)).toBe(1.4);
+    expect(gradeFromPct(90, EIGEN)).toBe(1);
     expect(gradeFromPct(100, EIGEN)).toBe(1);
-    // 75 % im 3er-Band [65, 80): 3 + 0,4 · (1 − 10/15) = 3,13
-    expect(gradeFromPct(75, EIGEN)).toBe(3.1);
+    // 75 % im 3er-Band [65, 80): oberes Drittel -> 3+ = 2,7
+    expect(gradeFromPct(75, EIGEN)).toBe(2.7);
     expect(gradeFromPct(75, EIGEN)).toBeGreaterThan(gradeFromPct(75, DEFAULT_SCALE));
   });
 
@@ -77,7 +78,7 @@ describe("gradeFromPct — stetige Dezimalnote", () => {
 describe("gradeDetailed — Note mit Tendenz und Notenwert", () => {
   it("vergibt im Einserband weder 1+ noch 1-", () => {
     for (const p of SWEEP) { const n = gradeDetailed(p, DEFAULT_SCALE).note; expect(n).not.toBe("1+"); expect(n).not.toBe("1-"); }
-    expect(gradeDetailed(87, DEFAULT_SCALE)).toEqual({ note: "1", wert: 1.4, grade: 1 });
+    expect(gradeDetailed(87, DEFAULT_SCALE)).toEqual({ note: "1", wert: 1, grade: 1 });
     expect(gradeDetailed(100, DEFAULT_SCALE)).toEqual({ note: "1", wert: 1, grade: 1 });
   });
 
@@ -93,15 +94,15 @@ describe("gradeDetailed — Note mit Tendenz und Notenwert", () => {
     }
   });
 
-  it("Tendenz aus den Dritteln des Bandes, der Wert bleibt in der Note", () => {
+  it("Tendenz aus den Dritteln des Bandes, der Wert folgt ihr (±0,3)", () => {
     // 2er-Band [73, 87): "-" unter 77,67, "+" ab 82,33
-    expect(gradeDetailed(73, DEFAULT_SCALE)).toEqual({ note: "2-", wert: 2.4, grade: 2 });
-    expect(gradeDetailed(80, DEFAULT_SCALE)).toEqual({ note: "2", wert: 2.2, grade: 2 });
-    expect(gradeDetailed(86.9, DEFAULT_SCALE)).toEqual({ note: "2+", wert: 2, grade: 2 });
+    expect(gradeDetailed(73, DEFAULT_SCALE)).toEqual({ note: "2-", wert: 2.3, grade: 2 });
+    expect(gradeDetailed(80, DEFAULT_SCALE)).toEqual({ note: "2", wert: 2, grade: 2 });
+    expect(gradeDetailed(86.9, DEFAULT_SCALE)).toEqual({ note: "2+", wert: 1.7, grade: 2 });
   });
 
   it("unter der 5er-Grenze glatt 6", () => {
-    expect(gradeDetailed(20, DEFAULT_SCALE)).toEqual({ note: "5-", wert: 5.4, grade: 5 });
+    expect(gradeDetailed(20, DEFAULT_SCALE)).toEqual({ note: "5-", wert: 5.3, grade: 5 });
     expect(gradeDetailed(19.9, DEFAULT_SCALE)).toEqual({ note: "6+", wert: 6, grade: 6 });
     expect(gradeDetailed(10, DEFAULT_SCALE)).toEqual({ note: "6", wert: 6, grade: 6 });
     expect(gradeDetailed(0, DEFAULT_SCALE)).toEqual({ note: "6-", wert: 6, grade: 6 });
@@ -115,8 +116,8 @@ describe("gradeDetailed — Note mit Tendenz und Notenwert", () => {
   });
 
   it("rechnet mit dem eigenen Schluessel der Lehrkraft", () => {
-    expect(gradeDetailed(90, EIGEN)).toEqual({ note: "1", wert: 1.4, grade: 1 });
-    expect(gradeDetailed(75, EIGEN)).toEqual({ note: "3+", wert: 3.1, grade: 3 });
+    expect(gradeDetailed(90, EIGEN)).toEqual({ note: "1", wert: 1, grade: 1 });
+    expect(gradeDetailed(75, EIGEN)).toEqual({ note: "3+", wert: 2.7, grade: 3 });
   });
 
   it("stuerzt bei unlesbarem Schluessel nicht ab und bleibt in 1..6", () => {

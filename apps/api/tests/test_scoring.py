@@ -212,7 +212,9 @@ def test_note_mit_tendenz_spiegelt_das_frontend():
     S = {1: 87, 2: 73, 3: 59, 4: 45, 5: 18, 6: 0}
     assert n(10 / 48 * 100, S) == "5-"
     from app.scoring import note_aus_pct
-    assert note_aus_pct(16.5 / 48 * 100, S) == 5.2
+    assert note_aus_pct(16.5 / 48 * 100, S) == 5.0
+    # Zahl und Tendenz sagen dasselbe: 27,5/71 (38,7 %) bei „5 ab 20 %" ist 5+ = 4,7 (nicht 5,1).
+    assert n(27.5 / 71 * 100) == "5+" and note_aus_pct(27.5 / 71 * 100) == 4.7
     assert n(85) == "2+" and n(70) == "3+"
 
 

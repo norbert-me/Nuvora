@@ -28,22 +28,24 @@ export function gradeFromPct(pct, scale) {
     [4, s[4], s[3]],
     [5, s[5], s[4]],
   ];
-  // „Note 2 ab 73 %": ab der Grenze ist es eine 2 — und der Notenwert bleibt in der 2 (entschieden 27.11.2026):
-  // oben im Band 2,0, an der Grenze 2,4, linear dazwischen; er rutscht nie in die Nachbarnote (34 % bei „5 ab
-  // 18 %" war vorher 4,9). Unter der 5er-Grenze glatt 6,0. Spiegel: note_aus_pct in app/scoring.py.
-  const r1 = (x) => Math.round(x * 10) / 10;
+  // „Note 2 ab 73 %": ab der Grenze ist es eine 2. Der Notenwert folgt der TENDENZ, stufig ±0,3 (entschieden
+  // 01.12.2026): oberes Drittel des Bandes 1,7 („2+"), Mitte 2,0, unteres Drittel 2,3 („2-"); an der 1 keine
+  // Tendenz, also 1,0. Zwei Vorgaenger: linear ueber 1,5–2,4 lieferte Werte wie 4,9 bei einer 5 (las sich als 4),
+  // und „der Wert bleibt im Band" (27.11.) zeigte 5+ als 5,1. Unter der 5er-Grenze glatt 6,0.
+  // Spiegel: note_aus_pct in app/scoring.py.
   for (const [grade, lower, upper] of ranges) {
     if (pct >= lower) {
+      if (grade === 1) return 1.0;
       const span = upper - lower;
-      const pos = span > 0 ? Math.min(1, Math.max(0, (pct - lower) / span)) : 1;
-      return r1(grade + 0.4 * (1 - pos));
+      const pos = span > 0 ? (pct - lower) / span : 1;
+      return Math.round((pos >= 2 / 3 ? grade - 0.3 : pos < 1 / 3 ? grade + 0.3 : grade) * 10) / 10;
     }
   }
   return 6.0;
 }
 
 // Note MIT Tendenz und Notenwert. Die Tendenz kommt aus den Dritteln des Bandes (oben „+", unten „-", keine an
-// der 1; die 6 unter der 5er-Grenze ebenso gedrittelt), der Wert aus `gradeFromPct` — er bleibt in derselben Note (5+ ist 5,0, 5- an der Grenze 5,4).
+// der 1; die 6 unter der 5er-Grenze ebenso gedrittelt), der Wert aus `gradeFromPct` — stufig ±0,3 passend zur Tendenz (5+ = 4,7, 5 = 5,0, 5- = 5,3).
 // Spiegel: note_mit_tendenz in app/scoring.py.
 export function gradeDetailed(pct, scale) {
   const s = skala(scale);
