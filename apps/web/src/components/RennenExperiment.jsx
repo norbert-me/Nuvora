@@ -8,7 +8,7 @@
 // Einstellung kann mehrmals laufen: derselbe Versuch zweimal ergibt zwei
 // verschiedene Verlaeufe — auch das ist eine Lernfrage.
 import { useEffect, useRef, useState } from "react";
-import { CONTROL_R, Segment, segmentBtn, cardStyle, toolbarBtn, toolbarBtnPrimary, COLORS as C, th, td } from "./Icons.jsx";
+import { CONTROL_R, Segment, segmentBtn, cardStyle, selectStyle, toolbarBtn, toolbarBtnPrimary, COLORS as C, th, td } from "./Icons.jsx";
 import { experimentLauf, laufBilanz, rechnungenText, zeitText } from "../core/rennen.js";
 
 const FARBEN = ["#1e88e5", "#e53935", "#43a047", "#fb8c00"];
@@ -153,11 +153,10 @@ export default function RennenExperiment({ strecke, t }) {
               ))}
             </Segment>
           )}
-          <span style={{ fontSize: 13, color: "var(--text2)" }}>{t("rennen.exp.wdh")}</span>
           <Segment>
             {[1, 2, 3].map((g) => (
-              <button key={g} disabled={laeuft} onClick={() => setWdh(g)} aria-pressed={wdh === g}
-                style={{ ...segmentBtn, fontWeight: wdh === g ? 700 : 500, color: wdh === g ? "var(--accent)" : "var(--text2)" }}>{g}×</button>
+              <button key={g} disabled={laeuft} onClick={() => setWdh(g)} aria-pressed={wdh === g} title={t("rennen.exp.wdh")}
+                style={{ ...segmentBtn, fontWeight: wdh === g ? 700 : 500, color: wdh === g ? "var(--accent)" : "var(--text2)" }}>{g === 1 ? t("rennen.exp.einmal") : t("rennen.exp.mal", { n: g })}</button>
             ))}
           </Segment>
           {laeuft
@@ -232,13 +231,14 @@ export default function RennenExperiment({ strecke, t }) {
 // Eine Zahl mit − und + daneben: schneller als ein Feld zum Tippen, und am
 // Beamer gut zu treffen. Gesprungen wird ueber feste Stufen — 2 % und 50 %
 // Mutation sollen zwei Klicks auseinander liegen, nicht achtundvierzig.
+// Ein Wert der Tabelle: ein Auswahlfeld statt − Zahl + (zehn Knoepfe je Zeile
+// waren mehr Bedienelement als Inhalt).
 function Zahl({ wert, stufen, einheit = "", onChange, aus }) {
-  const i = stufen.reduce((b, v, k) => (Math.abs(v - wert) < Math.abs(stufen[b] - wert) ? k : b), 0);
+  const naechste = stufen.reduce((b, v) => (Math.abs(v - wert) < Math.abs(b - wert) ? v : b), stufen[0]);
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-      <button disabled={aus || i <= 0} onClick={() => onChange(stufen[i - 1])} style={{ ...toolbarBtn, padding: "0 8px" }}>−</button>
-      <span style={{ minWidth: 44, textAlign: "center", fontVariantNumeric: "tabular-nums" }}>{wert}{einheit ? ` ${einheit}` : ""}</span>
-      <button disabled={aus || i >= stufen.length - 1} onClick={() => onChange(stufen[i + 1])} style={{ ...toolbarBtn, padding: "0 8px" }}>+</button>
-    </span>
+    <select value={naechste} disabled={aus} onChange={(e) => onChange(Number(e.target.value))}
+      style={{ ...selectStyle, minWidth: 0, width: "auto", fontVariantNumeric: "tabular-nums" }}>
+      {stufen.map((v) => <option key={v} value={v}>{v}{einheit ? ` ${einheit}` : ""}</option>)}
+    </select>
   );
 }

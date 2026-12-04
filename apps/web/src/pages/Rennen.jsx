@@ -22,7 +22,7 @@ import {
   BREITE, HOEHE, PHYSIK, SPUR, STRAHLEN, STRAHL_MAX, ZEITGRENZE, STRECKEN, strecke as streckeVon, denkeInnen, fahre, fitness, gewicht,
   gehirnAusJson, gehirnZuJson, netzForm,
   kiSchritt, mutiere, rundenSchnitt, naechsteGeneration, neuesAuto, sensoren, zeitText, zufallsGehirn,
-  genAnzahl, rechnungen, rechnungenJeSekunde, rechnungenText,
+  genAnzahl, rechnungen, rechnungenText,
 } from "../core/rennen.js";
 
 // Je Strecke ihre beste KI. Die Rundkurs-KI lag frueher unter dem Schluessel
@@ -51,7 +51,7 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
   const [tempo, setTempo] = useState(1);
   const [nurBeste, setNurBeste] = useState(false);
   const [grenze, setGrenze] = useState(ZEITGRENZE);
-  const [inEcht, setInEcht] = useState(false);   // „In echt?": was jeder Regler in der Wirklichkeit ist
+  const [einstOffen, setEinstOffen] = useState(true);   // Einstellungen auf der Karte auf-/zugeklappt
   // In welchen Modi schon einmal gestartet wurde (diese Sitzung).
   const [gestartet, setGestartet] = useState(() => new Set());
   useEffect(() => { if (laeuft) setGestartet((g) => (g.has(modus) ? g : new Set([...g, modus]))); }, [laeuft, modus]);
@@ -422,58 +422,61 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
         {/* Oben rechts: Einstellungen der KI — auf der Karte, damit Karte und
             Regler zusammen auf den Beamer passen. */}
         {modus === "ki" && !hilfeOffen && (
-          <div style={{ ...ueber, top: 10, right: 10, width: 250, fontSize: 13 }}>
-            <Regler label={t("rennen.mutation")} wert={`${Math.round(rate * 100)} %`} min={1} max={60} value={Math.round(rate * 100)} onChange={(x) => setRate(x / 100)} />
-            <Regler label={t("rennen.anzahl")} wert={anzahl} min={5} max={60} value={anzahl} onChange={setAnzahl} />
-            <Regler label={t("rennen.grenze")} wert={`${grenze} s`} min={5} max={90} value={grenze} onChange={setGrenze} />
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
+          <div style={{ ...ueber, top: 10, right: 10, width: 270, fontSize: 13 }}>
+            {/* Einklappbar: zugeklappt bleibt eine Zeile mit den Werten, die Karte ist frei. */}
+            <button onClick={() => setEinstOffen((x) => !x)} aria-expanded={einstOffen}
+              style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", fontWeight: 700 }}>
+              <span>{einstOffen ? t("rennen.einstellungen")
+                : `${Math.round(rate * 100)} % · ${anzahl} · ${grenze} s · ${schichten ? `${schichten}×${neuronen}` : "0"}`}</span>
+              <span aria-hidden="true">{einstOffen ? "▴" : "▾"}</span>
+            </button>
+            {einstOffen && (<div style={{ marginTop: 6 }}>
+            {/* Jeder Regler sagt in einem Wort, was er in echt ist; der ganze Satz steht im Tooltip. */}
+            <Regler label={t("rennen.mutation")} echt={t("rennen.echtKurz.mutation")} hinweis={t("rennen.echt.mutation.text")} wert={`${Math.round(rate * 100)} %`} min={1} max={60} value={Math.round(rate * 100)} onChange={(x) => setRate(x / 100)} />
+            <Regler label={t("rennen.anzahlKurz")} echt={t("rennen.echtKurz.anzahl")} hinweis={t("rennen.echt.anzahl.text")} wert={anzahl} min={5} max={60} value={anzahl} onChange={setAnzahl} />
+            <Regler label={t("rennen.grenze")} echt={t("rennen.echtKurz.grenze")} hinweis={t("rennen.echt.grenze.text")} wert={`${grenze} s`} min={5} max={90} value={grenze} onChange={setGrenze} />
+            {/* Netzform: eine andere Form ist ein neues Gehirn — die KI beginnt von vorn.
+                Darunter, was sie kostet: „groesser" ist keine Gratis-Wahl. */}
+            <div style={{ marginTop: 6 }} title={`${t("rennen.echt.form.text")} ${t("rennen.formHinweis")}`}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ minWidth: 70 }}>{t("rennen.netzKurz")}</span>
+                {/* „1 × 8": Schichten × Neuronen je Schicht. */}
+                <select value={schichten} onChange={(e) => formAendern(Number(e.target.value), neuronen)} style={kleinSelect}
+                  aria-label={t("rennen.schichten")} title={t("rennen.schichten")}>
+                  {[0, 1, 2, 3].map((x) => <option key={x} value={x}>{x}</option>)}
+                </select>
+                {schichten > 0 && (<>
+                  <span aria-hidden="true">×</span>
+                  <select value={neuronen} onChange={(e) => formAendern(schichten, Number(e.target.value))} style={kleinSelect}
+                    aria-label={t("rennen.neuronen")} title={t("rennen.neuronen")}>
+                    {[2, 4, 8, 12, 16].map((x) => <option key={x} value={x}>{x}</option>)}
+                  </select>
+                </>)}
+              </div>
+              <div style={{ fontSize: 11, opacity: 0.75, whiteSpace: "nowrap" }}>
+                {t("rennen.echtKurz.form")} · {t("rennen.gewichteKurz", { g: genAnzahl(netzForm(schichten, neuronen)) })}
+              </div>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
               <span style={{ minWidth: 70 }}>{t("rennen.tempo")}</span>
               {[1, 2, 5, 10].map((x) => (
                 <button key={x} onClick={() => setTempo(x)} aria-pressed={tempo === x}
                   style={{ ...chip, background: tempo === x ? "#fff" : "transparent", color: tempo === x ? "#111" : "#fff" }}>{x}×</button>
               ))}
             </div>
-            {/* Netzform: eine andere Form ist ein neues Gehirn — die KI beginnt von vorn. */}
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }} title={t("rennen.formHinweis")}>
-              <span style={{ minWidth: 70 }}>{t("rennen.schichten")}</span>
-              {[0, 1, 2, 3].map((x) => (
-                <button key={x} onClick={() => formAendern(x, neuronen)} aria-pressed={schichten === x}
-                  style={{ ...chip, background: schichten === x ? "#fff" : "transparent", color: schichten === x ? "#111" : "#fff" }}>{x}</button>
-              ))}
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <input type="checkbox" checked={nurBeste} onChange={(e) => setNurBeste(e.target.checked)} /> {t("rennen.nurBeste")}
+              </label>
+              <button onClick={kiVergessen} style={{ ...chip, color: "#ffb4b4", borderColor: "#ffb4b4" }}>{t("rennen.vergessen")}</button>
             </div>
-            {schichten > 0 && (
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }} title={t("rennen.formHinweis")}>
-                <span style={{ minWidth: 70 }}>{t("rennen.neuronen")}</span>
-                {[2, 4, 8, 12, 16].map((x) => (
-                  <button key={x} onClick={() => formAendern(schichten, x)} aria-pressed={neuronen === x}
-                    style={{ ...chip, background: neuronen === x ? "#fff" : "transparent", color: neuronen === x ? "#111" : "#fff" }}>{x}</button>
-                ))}
-              </div>
-            )}
-            {/* Was die Form kostet: Gewichte und Rechnungen je Auto — darum ist „groesser" keine Gratis-Wahl. */}
-            <div style={{ marginTop: 6, opacity: 0.85 }}>
-              {t("rennen.gewichte", { g: genAnzahl(netzForm(schichten, neuronen)), r: rechnungenText(rechnungenJeSekunde(netzForm(schichten, neuronen))) })}
-            </div>
-            <button onClick={() => setInEcht((x) => !x)} aria-expanded={inEcht}
-              style={{ ...chip, marginTop: 8, background: inEcht ? "#fff" : "transparent", color: inEcht ? "#111" : "#fff" }}>{t("rennen.inEcht")}</button>
-            {inEcht && (
-              <div style={{ marginTop: 6, display: "grid", gap: 4, lineHeight: 1.35 }}>
-                {["mutation", "anzahl", "grenze", "form"].map((k) => (
-                  <div key={k}><b>{t(`rennen.echt.${k}.titel`)}</b> {t(`rennen.echt.${k}.text`)}</div>
-                ))}
-              </div>
-            )}
-            <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
-              <input type="checkbox" checked={nurBeste} onChange={(e) => setNurBeste(e.target.checked)} /> {t("rennen.nurBeste")}
-            </label>
-            <button onClick={kiVergessen} style={{ ...chip, marginTop: 8, color: "#ffb4b4", borderColor: "#ffb4b4" }}>{t("rennen.vergessen")}</button>
+            </div>)}
           </div>
         )}
 
         {/* Unten links: das Gehirn der besten KI, live. */}
         {modus === "ki" && hud.netz && laeuft && !hilfeOffen && (
           <div style={{ ...ueber, bottom: 10, left: 10, width: 270, fontSize: 12 }}>
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>{t("rennen.netz")}</div>
             <NetzBild netz={hud.netz} t={t} />
             <NetzLegende t={t} />
           </div>
@@ -482,11 +485,12 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
         {/* Unten rechts: wie die KI lernt — Rundenzeit je Generation. */}
         {modus === "ki" && !hilfeOffen && (
           <div style={{ ...ueber, bottom: 10, right: 10, width: 260, fontSize: 12 }}>
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>{t("rennen.zeitVerlauf")}</div>
+            <div style={{ fontWeight: 700, marginBottom: 4 }} title={t("rennen.zeitVerlauf")}>{t("rennen.zeitVerlaufKurz")}</div>
             {zda.length === 0 ? <div style={{ opacity: 0.8 }}>{t("rennen.nochKeineRunde")}</div> : (
               <svg viewBox="0 0 280 72" style={{ width: "100%", height: 70, display: "block" }}>
                 <text x={2} y={12} fontSize={10} fill="rgba(255,255,255,0.75)">{zeitText(zmax)}</text>
                 <text x={2} y={70} fontSize={10} fill="rgba(255,255,255,0.75)">{zeitText(zmin)}</text>
+                <text x={278} y={70} fontSize={10} textAnchor="end" fill="rgba(255,255,255,0.75)">↓ {t("rennen.schneller")}</text>
                 <polyline points={linie(zs)} fill="none" stroke="#81c784" strokeWidth={2.2} />
                 {/* Punkte dazu: bei einer einzigen Generation mit Runde gibt es noch keine Linie. */}
                 {linie(zs).split(" ").filter(Boolean).map((pt, i) => { const [x, y] = pt.split(",").map(Number); return <circle key={i} cx={x} cy={y} r={2.2} fill="#81c784" />; })}
@@ -504,6 +508,7 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
 
 const ueber = { position: "absolute", background: "rgba(0,0,0,0.62)", color: "#fff", borderRadius: CONTROL_R, padding: "8px 12px",
   fontSize: 14, fontVariantNumeric: "tabular-nums", lineHeight: 1.5 };
+const kleinSelect = { background: "rgba(255,255,255,0.12)", color: "#fff", border: "1px solid rgba(255,255,255,0.5)", borderRadius: CONTROL_R, padding: "2px 4px", fontSize: 12 };
 const chip = { border: "1px solid rgba(255,255,255,0.5)", borderRadius: CONTROL_R, padding: "2px 8px", fontSize: 12, cursor: "pointer", background: "transparent", color: "#fff" };
 
 // Das neuronale Netz: links die Eingaenge (fuenf Strahlen, Tempo), in der Mitte
@@ -547,19 +552,19 @@ function NetzBild({ netz, t }) {
   );
 }
 
-// Wie man die Linien liest — ohne das ist das Bild bunt, aber stumm.
+// Wie man die Linien liest — eine Zeile, ohne das ist das Bild bunt, aber stumm.
 function NetzLegende({ t }) {
   const zeile = (farbe, dicke, text) => (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-      <svg width={18} height={8} aria-hidden="true"><line x1={1} y1={4} x2={17} y2={4} stroke={farbe} strokeWidth={dicke} strokeLinecap="round" /></svg>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+      <svg width={14} height={8} aria-hidden="true"><line x1={1} y1={4} x2={13} y2={4} stroke={farbe} strokeWidth={dicke} strokeLinecap="round" /></svg>
       {text}
     </span>
   );
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 10px", marginTop: 4, fontSize: 11, opacity: 0.9 }}>
+    <div style={{ display: "flex", gap: 8, marginTop: 2, fontSize: 11, opacity: 0.85, justifyContent: "center" }} title={t("rennen.legendeHint")}>
       {zeile("#64b5f6", 2, t("rennen.legende.blau"))}
       {zeile("#ef5350", 2, t("rennen.legende.rot"))}
-      {zeile("rgba(255,255,255,0.85)", 3, t("rennen.legende.dick"))}
+      {zeile("rgba(255,255,255,0.85)", 3.5, t("rennen.legende.dick"))}
     </div>
   );
 }
@@ -569,10 +574,13 @@ function StreckenBild({ punkte }) {
   return <svg viewBox="0 0 34 22" width={34} height={22} aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round" /></svg>;
 }
 
-function Regler({ label, wert, ...rest }) {
+function Regler({ label, echt, hinweis, wert, ...rest }) {
   return (
-    <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, marginBottom: 4 }}>
-      <span style={{ minWidth: 70 }}>{label}</span>
+    <label title={hinweis} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, marginBottom: 4 }}>
+      <span style={{ minWidth: 70, lineHeight: 1.2 }}>
+        {label}
+        {echt && <span style={{ display: "block", fontSize: 11, opacity: 0.75 }}>{echt}</span>}
+      </span>
       <input type="range" {...rest} onChange={(e) => rest.onChange(Number(e.target.value))} style={{ flex: 1, minWidth: 80 }} />
       <span style={{ minWidth: 44, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{wert}</span>
     </label>
