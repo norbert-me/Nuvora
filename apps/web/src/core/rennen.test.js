@@ -118,3 +118,15 @@ describe("KI-Rennen: Netzform", () => {
     expect(gehirnAusJson({ form: [6, 2], w: [1] })).toBe(null);
   });
 });
+
+describe("Rechenaufwand in Rechnungen", () => {
+  it("ein groesseres Netz kostet je Auto und Sekunde mehr", async () => {
+    const { rechnungen, rechnungenJeSekunde, rechnungenText } = await import("./rennen.js");
+    const klein = netzForm(0, 8), mittel = netzForm(1, 8), gross = netzForm(2, 16);
+    expect(rechnungenJeSekunde(klein)).toBeLessThan(rechnungenJeSekunde(mittel));
+    expect(rechnungenJeSekunde(mittel)).toBeLessThan(rechnungenJeSekunde(gross));
+    // 1 x 8 hat 74 Gewichte, 60 Schritte je Sekunde
+    expect(rechnungen(1, mittel)).toBeCloseTo(74 * 60, 5);
+    expect(rechnungenText(26_640_000)).toBe("26,6 Mio.");
+  });
+});

@@ -163,6 +163,18 @@ export function sensoren(auto, strecke) {
 export const EIN = STRAHLEN.length + 1, AUS = 2;
 export const netzForm = (schichten = 1, neuronen = 8) => [EIN, ...Array(Math.max(0, schichten)).fill(neuronen), AUS];
 export const genAnzahl = (form) => form.slice(1).reduce((n, b, l) => n + b * form[l] + b, 0);
+
+// Rechenaufwand in RECHNUNGEN: jedes Auto rechnet je Simulationsschritt einmal
+// durch sein Netz, je Gewicht eine Rechnung. Ein groesseres Netz kostet also
+// je Auto mehr — gefahrene Sekunden allein haetten das verschwiegen.
+export const rechnungenJeSekunde = (form) => Math.round(genAnzahl(form) / DT);
+export const rechnungen = (sekunden, form) => sekunden * genAnzahl(form) / DT;
+export function rechnungenText(n, sprache = "de") {
+  const f = (x, st) => x.toLocaleString(sprache, { maximumFractionDigits: st });
+  if (n >= 1e9) return `${f(n / 1e9, 1)} Mrd.`;
+  if (n >= 1e6) return `${f(n / 1e6, 1)} Mio.`;
+  return f(Math.round(n), 0);
+}
 export const gleicheForm = (a, b) => !!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]);
 
 export function zufallsGehirn(rnd = Math.random, form = netzForm()) {
@@ -300,10 +312,10 @@ export function experimentLauf({ rate, anzahl, grenze, seed, strecke: st, schich
       punkte.forEach((p, i) => { if (p > punkte[bi]) bi = i; });
       gehirne = naechsteGeneration(gehirne, punkte, rate, rnd);
       return {
-        // Rechenaufwand: wie viele Sekunden alle Autos zusammen gefahren sind —
-        // jedes simulierte Auto kostet Rechenzeit, auch wenn es auf dem
-        // Bildschirm „gleichzeitig" faehrt.
-        aufwand: autos.reduce((x, a) => x + a.t, 0),
+        // Rechenaufwand in Rechnungen: jedes simulierte Auto kostet, auch wenn
+        // es auf dem Bildschirm „gleichzeitig" faehrt — und ein groesseres Netz
+        // kostet je Auto mehr.
+        aufwand: rechnungen(autos.reduce((x, a) => x + a.t, 0), form),
         // Der Rundenschnitt des BESTEN Autos dieser Generation.
         beste: rundenSchnitt(autos[bi]),
         runden: autos[bi].runden,

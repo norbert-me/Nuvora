@@ -22,6 +22,7 @@ import {
   BREITE, HOEHE, PHYSIK, SPUR, STRAHLEN, STRAHL_MAX, ZEITGRENZE, STRECKEN, strecke as streckeVon, denkeInnen, fahre, fitness, gewicht,
   gehirnAusJson, gehirnZuJson, netzForm,
   kiSchritt, mutiere, rundenSchnitt, naechsteGeneration, neuesAuto, sensoren, zeitText, zufallsGehirn,
+  genAnzahl, rechnungen, rechnungenJeSekunde, rechnungenText,
 } from "../core/rennen.js";
 
 // Je Strecke ihre beste KI. Die Rundkurs-KI lag frueher unter dem Schluessel
@@ -50,6 +51,7 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
   const [tempo, setTempo] = useState(1);
   const [nurBeste, setNurBeste] = useState(false);
   const [grenze, setGrenze] = useState(ZEITGRENZE);
+  const [inEcht, setInEcht] = useState(false);   // „In echt?": was jeder Regler in der Wirklichkeit ist
   // In welchen Modi schon einmal gestartet wurde (diese Sitzung).
   const [gestartet, setGestartet] = useState(() => new Set());
   useEffect(() => { if (laeuft) setGestartet((g) => (g.has(modus) ? g : new Set([...g, modus]))); }, [laeuft, modus]);
@@ -92,7 +94,8 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
     if (!formNeu && gespeichert) { setSchichten(form.length - 2); setNeuronen(form.length > 2 ? form[1] : neuronen); }
     const w = { mensch: null, autos: [], gehirne: [], gen: gespeichert?.gen || 0, verlauf: gespeichert?.verlauf || [],
       zeiten: gespeichert?.zeiten || [], geschafft: gespeichert?.geschafft || [],
-      aufwand: gespeichert?.aufwand || 0,
+      // Aufwand in Rechnungen; aeltere Speicherstaende zaehlten Sekunden.
+      aufwand: gespeichert?.rechnungen ?? rechnungen(gespeichert?.aufwand || 0, form),
       besteKi: gespeichert?.beste || null, form, besteZeit: gespeichert?.besteZeit ?? null, menschBest: null, simZeit: 0 };
     if (m === "selbst" || m === "gegen") w.mensch = neuesAuto(strecke);
     if (m === "gegen" && w.besteKi) { w.gehirne = [w.besteKi]; w.autos = [neuesAuto(strecke)]; }
@@ -211,10 +214,10 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
     w.letzte = beste;
     w.zeiten = [...w.zeiten, beste].slice(-200);
     w.geschafft = [...w.geschafft, w.autos.filter((a) => a.runden > 0).length / w.autos.length].slice(-200);
-    // Was das gekostet hat: gefahrene Sekunden aller Autos zusammen.
-    w.aufwand = (w.aufwand || 0) + w.autos.reduce((x, a) => x + a.t, 0);
+    // Was das gekostet hat: Rechnungen aller Autos zusammen (Sekunden × Netzgroesse).
+    w.aufwand = (w.aufwand || 0) + rechnungen(w.autos.reduce((x, a) => x + a.t, 0), w.form);
     try {
-      localStorage.setItem(speicherKey(streckeName), JSON.stringify({ beste: gehirnZuJson(w.besteKi), gen: w.gen, zeiten: w.zeiten, geschafft: w.geschafft, aufwand: w.aufwand, besteZeit: w.besteZeit }));
+      localStorage.setItem(speicherKey(streckeName), JSON.stringify({ beste: gehirnZuJson(w.besteKi), gen: w.gen, zeiten: w.zeiten, geschafft: w.geschafft, rechnungen: w.aufwand, besteZeit: w.besteZeit }));
     } catch { /* voll oder gesperrt */ }
     // Die Populationsgroesse kann sich geaendert haben: auffuellen bzw. kuerzen.
     let gehirne = naechsteGeneration(w.gehirne, punkte, rate);
@@ -236,7 +239,7 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
       netz = { g: w.gehirne[bi], werte: denkeInnen(w.gehirne[bi], [...sensoren(a, strecke), a.v / PHYSIK.max]) };
     }
     setHud({
-      netz, aufwand: (w.aufwand || 0) + w.autos.reduce((x, a) => x + a.t, 0),
+      netz, aufwand: (w.aufwand || 0) + rechnungen(w.autos.reduce((x, a) => x + a.t, 0), w.form),
       gen: w.gen, lebend: w.autos.filter((a) => a.lebt).length, zeit: m ? m.t - m.rundeSeit : w.simZeit,
       runde: m ? m.runden_zeiten[m.runden_zeiten.length - 1] ?? null : null,
       beste: m ? w.menschBest : w.besteZeit, kiBeste: w.besteZeit, letzte: w.letzte ?? null, zeiten: w.zeiten, geschafft: w.geschafft,
@@ -402,7 +405,7 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
             <div><b>{t("rennen.generation")} {hud.gen + 1}</b> · {t("rennen.lebend", { n: hud.lebend })}</div>
             <div>{t("rennen.zeitGen")} {zeitText(hud.zeit)} / {zeitText(grenze)}</div>
             <div>{t("rennen.kiBeste")} {zeitText(hud.beste)}</div>
-            <div title={t("rennen.aufwandHint")}>{t("rennen.aufwand", { n: Math.round((hud.aufwand || 0) / 60) })}</div>
+            <div title={t("rennen.aufwandHint")}>{t("rennen.aufwand", { n: rechnungenText(hud.aufwand || 0) })}</div>
           </>) : (<>
             <div><b>{t("rennen.runde")}</b> {zeitText(hud.zeit)}</div>
             <div>{t("rennen.letzte")} {zeitText(hud.runde)}</div>
@@ -444,6 +447,19 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
                 {[2, 4, 8, 12, 16].map((x) => (
                   <button key={x} onClick={() => formAendern(schichten, x)} aria-pressed={neuronen === x}
                     style={{ ...chip, background: neuronen === x ? "#fff" : "transparent", color: neuronen === x ? "#111" : "#fff" }}>{x}</button>
+                ))}
+              </div>
+            )}
+            {/* Was die Form kostet: Gewichte und Rechnungen je Auto — darum ist „groesser" keine Gratis-Wahl. */}
+            <div style={{ marginTop: 6, opacity: 0.85 }}>
+              {t("rennen.gewichte", { g: genAnzahl(netzForm(schichten, neuronen)), r: rechnungenText(rechnungenJeSekunde(netzForm(schichten, neuronen))) })}
+            </div>
+            <button onClick={() => setInEcht((x) => !x)} aria-expanded={inEcht}
+              style={{ ...chip, marginTop: 8, background: inEcht ? "#fff" : "transparent", color: inEcht ? "#111" : "#fff" }}>{t("rennen.inEcht")}</button>
+            {inEcht && (
+              <div style={{ marginTop: 6, display: "grid", gap: 4, lineHeight: 1.35 }}>
+                {["mutation", "anzahl", "grenze", "form"].map((k) => (
+                  <div key={k}><b>{t(`rennen.echt.${k}.titel`)}</b> {t(`rennen.echt.${k}.text`)}</div>
                 ))}
               </div>
             )}

@@ -9,7 +9,7 @@
 // verschiedene Verlaeufe — auch das ist eine Lernfrage.
 import { useEffect, useRef, useState } from "react";
 import { CONTROL_R, Segment, segmentBtn, cardStyle, toolbarBtn, toolbarBtnPrimary, COLORS as C, th, td } from "./Icons.jsx";
-import { experimentLauf, laufBilanz, zeitText } from "../core/rennen.js";
+import { experimentLauf, laufBilanz, rechnungenText, zeitText } from "../core/rennen.js";
 
 const FARBEN = ["#1e88e5", "#e53935", "#43a047", "#fb8c00"];
 const VORGABE = [
@@ -26,10 +26,10 @@ export default function RennenExperiment({ strecke, t }) {
   // gleichem AUFWAND (jede gleich viel Rechenzeit). Nur der zweite ist fair:
   // 60 Autos sehen je Generation besser aus als 30 — kosten aber doppelt.
   const [nach, setNach] = useState("aufwand");
-  const [budget, setBudget] = useState(100);   // Minuten Fahrzeit aller Autos zusammen
+  const [budget, setBudget] = useState(25);   // Millionen Rechnungen aller Autos zusammen
   const [ergebnis, setErgebnis] = useState(null);   // [[reihe je Wiederholung] je Einstellung]
   const [nachErg, setNachErg] = useState("aufwand");   // womit das angezeigte Ergebnis lief
-  const [budgetErg, setBudgetErg] = useState(100);
+  const [budgetErg, setBudgetErg] = useState(25);
   const [laeuft, setLaeuft] = useState(false);
   const [fort, setFort] = useState(0);
   const abbruch = useRef(false);
@@ -45,8 +45,8 @@ export default function RennenExperiment({ strecke, t }) {
     const reihen = einst.map(() => Array.from({ length: wdh }, () => []));
     const MAXGEN = 300;
     const fertig = (l) => (nach === "gen" ? reihen[l.ei][l.w].length >= generationen
-      : (l.cum || 0) >= budget * 60 || reihen[l.ei][l.w].length >= MAXGEN);
-    const gesamt = laeufe.length * (nach === "gen" ? generationen : budget * 60);
+      : (l.cum || 0) >= budget * 1e6 || reihen[l.ei][l.w].length >= MAXGEN);
+    const gesamt = laeufe.length * (nach === "gen" ? generationen : budget * 1e6);
     let k = 0;
     setErgebnis(reihen.map((r) => r.map((x) => [...x])));
     setLaeuft(true); setFort(0); setNachErg(nach); setBudgetErg(budget);
@@ -63,7 +63,7 @@ export default function RennenExperiment({ strecke, t }) {
         reihen[l.ei][l.w].push({ ...g, cum: l.cum });
         offen = laeufe.filter((x) => !fertig(x));
       }
-      const stand = laeufe.reduce((x, l) => x + Math.min(nach === "gen" ? reihen[l.ei][l.w].length : l.cum || 0, nach === "gen" ? generationen : budget * 60), 0);
+      const stand = laeufe.reduce((x, l) => x + Math.min(nach === "gen" ? reihen[l.ei][l.w].length : l.cum || 0, nach === "gen" ? generationen : budget * 1e6), 0);
       setErgebnis(reihen.map((r) => r.map((x) => [...x])));
       setFort(stand / gesamt);
       if (offen.length) setTimeout(schritt, 0); else setLaeuft(false);
@@ -78,7 +78,7 @@ export default function RennenExperiment({ strecke, t }) {
   const zmin = alle.length ? Math.min(...alle) : 0, zmax = alle.length ? Math.max(...alle) : 1;
   const W = 600, H = 220, R = 30;
   // x: Generation — oder, beim fairen Vergleich, der bisherige Aufwand.
-  const xMax = nachErg === "gen" ? Math.max(1, generationen - 1) : budgetErg * 60;
+  const xMax = nachErg === "gen" ? Math.max(1, generationen - 1) : budgetErg * 1e6;
   const xVon = (g, i) => (nachErg === "gen" ? i : g.cum);
   const px = (v) => R + (v / xMax) * (W - R - 10);
   // Kuerzer = weiter unten, wie eine Fehlerkurve beim Training.
@@ -147,9 +147,9 @@ export default function RennenExperiment({ strecke, t }) {
             </Segment>
           ) : (
             <Segment>
-              {[50, 100, 200, 400].map((g) => (
+              {[10, 25, 50, 100].map((g) => (
                 <button key={g} disabled={laeuft} onClick={() => setBudget(g)} aria-pressed={budget === g} title={t("rennen.aufwandHint")}
-                  style={{ ...segmentBtn, fontWeight: budget === g ? 700 : 500, color: budget === g ? "var(--accent)" : "var(--text2)" }}>{t("rennen.exp.minuten", { n: g })}</button>
+                  style={{ ...segmentBtn, fontWeight: budget === g ? 700 : 500, color: budget === g ? "var(--accent)" : "var(--text2)" }}>{t("rennen.exp.mio", { n: g })}</button>
               ))}
             </Segment>
           )}
@@ -180,7 +180,7 @@ export default function RennenExperiment({ strecke, t }) {
               <text x={4} y={H - 26} fontSize={11} fill="var(--text3)">{zeitText(zmin)}</text>
               <text x={px(0)} y={H - 6} fontSize={11} textAnchor="start" fill="var(--text3)">{nachErg === "gen" ? t("rennen.exp.gen", { n: 1 }) : "0"}</text>
               <text x={px(xMax)} y={H - 6} fontSize={11} textAnchor="end" fill="var(--text3)">
-                {nachErg === "gen" ? t("rennen.exp.gen", { n: generationen }) : t("rennen.exp.minuten", { n: budgetErg })}
+                {nachErg === "gen" ? t("rennen.exp.gen", { n: generationen }) : t("rennen.exp.mio", { n: budgetErg })}
               </text>
               {ergebnis.map((laeufe, ei) => laeufe.map((reihe, w) => linie(reihe).map((pkt, k) => (
                 <polyline key={`${ei}-${w}-${k}`} points={pkt.join(" ")} fill="none" stroke={FARBEN[ei]}
@@ -216,7 +216,7 @@ export default function RennenExperiment({ strecke, t }) {
                     <td style={td}>{zeitListe}</td>
                     <td style={td}>{anteil}</td>
                     <td style={td}>{laeufe.map((rh) => rh.length).join(" / ")}</td>
-                    <td style={td}>{laeufe.map((rh) => `${Math.round((rh.length ? rh[rh.length - 1].cum : 0) / 60)} min`).join(" / ")}</td>
+                    <td style={td}>{laeufe.map((rh) => rechnungenText(rh.length ? rh[rh.length - 1].cum : 0)).join(" / ")}</td>
                   </tr>
                 );
               })}
