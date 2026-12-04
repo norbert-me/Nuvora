@@ -367,6 +367,7 @@ const PapFrei = React.lazy(() => import("./pages/PapFrei.jsx"));
 const Waage = React.lazy(() => import("./pages/Waage.jsx"));
 const Reihen = React.lazy(() => import("./pages/Reihen.jsx"));
 const WaageFrei = React.lazy(() => import("./pages/WaageFrei.jsx"));
+const RennenFrei = React.lazy(() => import("./pages/RennenFrei.jsx"));
 const Rennen = React.lazy(() => import("./pages/Rennen.jsx"));
 const NichtGefunden = React.lazy(() => import("./pages/NichtGefunden.jsx"));
 
@@ -435,7 +436,8 @@ function helpArea(pathname) {
   if (pathname.startsWith("/zahlenstrahl")) return "zahlenstrahl";
   // Nicht startsWith("/waage") — das faengt auch /waage-frei (oeffentlich).
   if (pathname === "/waage" || pathname.startsWith("/waage/")) return "waage";
-  if (pathname.startsWith("/rennen")) return "rennen";
+  // Nicht startsWith("/rennen") — das faengt auch /rennen-frei (oeffentlich).
+  if (pathname === "/rennen" || pathname.startsWith("/rennen/")) return "rennen";
   if (pathname.startsWith("/reihen")) return "reihen";
   return "core";
 }
@@ -476,7 +478,7 @@ const getModuleNavItems = (t, location, user) => {
     : pathname.startsWith(KOERPER) ? "koerper"
     : pathname.startsWith(ZAHLENSTRAHL) ? "zahlenstrahl"
     : (pathname === WAAGE || pathname.startsWith(`${WAAGE}/`)) ? "waage"
-    : pathname.startsWith(RENNEN) ? "rennen"
+    : (pathname === RENNEN || pathname.startsWith(`${RENNEN}/`)) ? "rennen"
     : pathname.startsWith(REIHEN) ? "reihen"
     : pathname.startsWith(TAFEL) ? "tafel"
     // Nicht startsWith("/pap") — das faengt auch /papierkorb (Kern).
@@ -1559,6 +1561,8 @@ function Wurzel() {
               <Route path="/pap-frei" element={<PapFrei />} />
               {/* Waage ohne Login: freies Üben, gespeichert im Browser. */}
               <Route path="/waage-frei" element={<WaageFrei />} />
+              {/* KI-Rennen ohne Login: rechnet nur im Browser. */}
+              <Route path="/rennen-frei" element={<RennenFrei />} />
               {/* Code-Detektiv: öffentliches Beitreten der Schüler ohne Login. */}
               <Route path="/cd/:code/*" element={<PublicCd />} />
               <Route path="/*" element={<AppRoutes user={user} setUser={setUser} logout={logout} />} />

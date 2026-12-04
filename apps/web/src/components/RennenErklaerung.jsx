@@ -106,7 +106,7 @@ function Bild({ art, t }) {
       <rect x={0} y={0} width={320} height={160} fill="#2b2b2b" />
       {werte.map((v, i) => (
         <g key={i}>
-          {txt(30, 22 + i * 24, `${t("rennen.strahl", { n: i + 1 })}`, "#ddd", "start", 11)}
+          {txt(30, 22 + i * 24, t(`rennen.strahlName.${i}`), "#ddd", "start", 11)}
           <rect x={90} y={12 + i * 24} width={160} height={12} rx={6} fill="rgba(255,255,255,0.15)" />
           <rect x={90} y={12 + i * 24} width={160 * v} height={12} rx={6} fill={v < 0.35 ? "#ef5350" : STRAHL} />
           {txt(262, 22 + i * 24, v.toFixed(2), "#fff", "start", 11)}

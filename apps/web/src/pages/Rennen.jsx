@@ -11,6 +11,7 @@
 //     Mutationsstaerke, Anzahl und Tempo sind einstellbar.
 //   • Gegen die KI — selbst fahren gegen die beste bisher gelernte KI.
 import { useEffect, useRef, useState } from "react";
+import RennenTeilen from "../components/RennenTeilen.jsx";
 import { CONTROL_R, Segment, segmentBtn, selectStyle, cardStyle, pageFull, toolbarBtn, toolbarBtnPrimary } from "../components/Icons.jsx";
 import Werkzeugleiste from "../components/Werkzeugleiste.jsx";
 import RennenExperiment from "../components/RennenExperiment.jsx";
@@ -37,7 +38,10 @@ function ladeKi(name) {
   return null;
 }
 
-export default function Rennen() {
+// Die fuenf Strahlen heissen wie im Tutorial (STRAHLEN: von links nach rechts).
+export const strahlName = (t, i) => t(`rennen.strahlName.${i}`);
+
+export default function Rennen({ ohneErklaerung = false, frei = false }) {
   const { t } = useLanguage();
   const [modus, setModus] = useState("selbst");          // selbst | ki | gegen
   const [laeuft, setLaeuft] = useState(false);
@@ -66,13 +70,13 @@ export default function Rennen() {
     if (modus === "ki") setErklaert(false);
   };
   // Hat dieses Geraet die Schritt-fuer-Schritt-Erklaerung schon durchlaufen?
-  const [erklaert, setErklaert] = useState(() => { try { return localStorage.getItem("nuvora_rennen_erklaert") === "1"; } catch { return false; } });
+  const [erklaert, setErklaert] = useState(() => { if (ohneErklaerung) return true; try { return localStorage.getItem("nuvora_rennen_erklaert") === "1"; } catch { return false; } });
   const merkeErklaert = () => { setErklaert(true); try { localStorage.setItem("nuvora_rennen_erklaert", "1"); } catch { /* egal */ } };   // maximale Fahrzeit je Generation (s)
   const [hud, setHud] = useState({ gen: 0, lebend: 0, zeit: 0, runde: null, beste: null, letzte: null, verlauf: [] });
   const canvas = useRef(null);
   const tasten = useRef({});
   const welt = useRef(null);   // alles, was je Bild weiterlaeuft
-  const [streckeName, setStreckeName] = useState("rundkurs");
+  const [streckeName, setStreckeName] = useState("oval");
   // Form des Netzes: versteckte Schichten und Neuronen je Schicht. Eine andere
   // Form ist ein anderes Gehirn — die KI faengt dann von vorn an.
   const [schichten, setSchichten] = useState(1);
@@ -295,13 +299,14 @@ export default function Rennen() {
     if (welt.current) welt.current.besteKi = null;   // auch nichts mitbringen
     setLaeuft(false); neueWelt(modus);
   };
-  // Rundenschnitt des besten Autos je Generation: oben = schneller.
+  // Rundenschnitt des besten Autos je Generation: kuerzer = weiter unten — dieselbe
+  // Leserichtung wie eine Fehlerkurve beim Training (faellt, wenn die KI lernt).
   // Generationen ohne volle Runde bleiben Luecken.
   const zs = hud.zeiten || [];
   const zda = zs.filter((z) => z != null);
   const zmin = zda.length ? Math.min(...zda) : 0, zmax = zda.length ? Math.max(...zda) : 1;
   const linie = (reihe) => reihe.map((z, i) => (z == null ? null
-    : `${reihe.length > 1 ? (i / (reihe.length - 1)) * 280 : 0},${8 + ((z - zmin) / Math.max(0.01, zmax - zmin)) * 56}`)).filter(Boolean).join(" ");
+    : `${reihe.length > 1 ? (i / (reihe.length - 1)) * 280 : 0},${8 + ((zmax - z) / Math.max(0.01, zmax - zmin)) * 56}`)).filter(Boolean).join(" ");
   const geschafftJetzt = (hud.geschafft || []).slice(-1)[0];
   const hatKi = !!welt.current?.besteKi;
   // Handybreite: die vier Betriebsarten passen nicht nebeneinander.
@@ -341,6 +346,7 @@ export default function Rennen() {
           <button onClick={neuStart} style={toolbarBtn}>{t("rennen.neu")}</button>
           <button onClick={erklaerungZeigen} style={toolbarBtn} title={t("rennen.erklaerungZeigen")} aria-label={t("rennen.erklaerungZeigen")}>?</button>
         </>)}
+        {!frei && <RennenTeilen t={t} />}
         {/* Strecken: als kleine Bilder der Mittellinie — man erkennt sie schneller, als man sie liest. */}
         <Segment>
           {Object.keys(STRECKEN).map((k) => (
@@ -453,6 +459,7 @@ export default function Rennen() {
           <div style={{ ...ueber, bottom: 10, left: 10, width: 270, fontSize: 12 }}>
             <div style={{ fontWeight: 700, marginBottom: 4 }}>{t("rennen.netz")}</div>
             <NetzBild netz={hud.netz} t={t} />
+            <NetzLegende t={t} />
           </div>
         )}
 
@@ -462,8 +469,8 @@ export default function Rennen() {
             <div style={{ fontWeight: 700, marginBottom: 4 }}>{t("rennen.zeitVerlauf")}</div>
             {zda.length === 0 ? <div style={{ opacity: 0.8 }}>{t("rennen.nochKeineRunde")}</div> : (
               <svg viewBox="0 0 280 72" style={{ width: "100%", height: 70, display: "block" }}>
-                <text x={2} y={12} fontSize={10} fill="rgba(255,255,255,0.75)">{zeitText(zmin)}</text>
-                <text x={2} y={70} fontSize={10} fill="rgba(255,255,255,0.75)">{zeitText(zmax)}</text>
+                <text x={2} y={12} fontSize={10} fill="rgba(255,255,255,0.75)">{zeitText(zmax)}</text>
+                <text x={2} y={70} fontSize={10} fill="rgba(255,255,255,0.75)">{zeitText(zmin)}</text>
                 <polyline points={linie(zs)} fill="none" stroke="#81c784" strokeWidth={2.2} />
                 {/* Punkte dazu: bei einer einzigen Generation mit Runde gibt es noch keine Linie. */}
                 {linie(zs).split(" ").filter(Boolean).map((pt, i) => { const [x, y] = pt.split(",").map(Number); return <circle key={i} cx={x} cy={y} r={2.2} fill="#81c784" />; })}
@@ -491,7 +498,8 @@ function NetzBild({ netz, t }) {
   const form = g.form;
   const B = 260, H = 170;
   // Spalten gleichmaessig zwischen Eingaengen (links) und Ausgaengen (rechts).
-  const xs = form.map((_, l) => 70 + (l / (form.length - 1)) * 140);
+  // Links Platz fuer die Namen der Eingaenge („schräg rechts", „Eigenes Tempo").
+  const xs = form.map((_, l) => 90 + (l / (form.length - 1)) * 120);
   const spalte = (n, x) => Array.from({ length: n }, (_, i) => [x, 14 + (i + 0.5) * ((H - 20) / n)]);
   const pos = form.map((n, l) => spalte(n, xs[l]));
   const r = Math.max(2.5, Math.min(6, (H - 20) / Math.max(...form) / 2.6));
@@ -503,7 +511,7 @@ function NetzBild({ netz, t }) {
     <circle key={key} cx={p[0]} cy={p[1]} r={r} fill={`rgba(255,255,255,${0.1 + 0.9 * Math.min(1, Math.abs(wert))})`}
       stroke={wert >= 0 ? "#64b5f6" : "#ef5350"} strokeWidth={1.3} />
   );
-  const einNamen = [...STRAHLEN.map((_, i) => t("rennen.strahl", { n: i + 1 })), t("rennen.tempo")];
+  const einNamen = [...STRAHLEN.map((_, i) => strahlName(t, i)), t("rennen.eigenesTempo")];
   const ausNamen = [t("rennen.lenken"), t("rennen.gasAus")];
   const letzte = form.length - 1;
   return (
@@ -512,7 +520,7 @@ function NetzBild({ netz, t }) {
       {pos.map((spalteP, l) => spalteP.map((p, i) => (
         <g key={`k${l}-${i}`}>
           {knoten(werte.schichten[l][i], p, `n${l}-${i}`)}
-          {l === 0 && <text x={p[0] - 10} y={p[1] + 3} fontSize={9} textAnchor="end" fill="rgba(255,255,255,0.85)">{einNamen[i]}</text>}
+          {l === 0 && <text x={p[0] - 9} y={p[1] + 3} fontSize={8.5} textAnchor="end" fill="rgba(255,255,255,0.85)">{einNamen[i]}</text>}
           {l === letzte && (<>
             <text x={p[0] + 10} y={p[1] - 2} fontSize={9} fill="rgba(255,255,255,0.85)">{ausNamen[i]}</text>
             <text x={p[0] + 10} y={p[1] + 9} fontSize={9} fill="rgba(255,255,255,0.65)">{werte.aus[i].toFixed(2)}</text>
@@ -520,6 +528,23 @@ function NetzBild({ netz, t }) {
         </g>
       )))}
     </svg>
+  );
+}
+
+// Wie man die Linien liest — ohne das ist das Bild bunt, aber stumm.
+function NetzLegende({ t }) {
+  const zeile = (farbe, dicke, text) => (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      <svg width={18} height={8} aria-hidden="true"><line x1={1} y1={4} x2={17} y2={4} stroke={farbe} strokeWidth={dicke} strokeLinecap="round" /></svg>
+      {text}
+    </span>
+  );
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 10px", marginTop: 4, fontSize: 11, opacity: 0.9 }}>
+      {zeile("#64b5f6", 2, t("rennen.legende.blau"))}
+      {zeile("#ef5350", 2, t("rennen.legende.rot"))}
+      {zeile("rgba(255,255,255,0.85)", 3, t("rennen.legende.dick"))}
+    </div>
   );
 }
 

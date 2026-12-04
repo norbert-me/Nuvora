@@ -81,7 +81,8 @@ export default function RennenExperiment({ strecke, t }) {
   const xMax = nachErg === "gen" ? Math.max(1, generationen - 1) : budgetErg * 60;
   const xVon = (g, i) => (nachErg === "gen" ? i : g.cum);
   const px = (v) => R + (v / xMax) * (W - R - 10);
-  const py = (z) => 12 + ((z - zmin) / Math.max(0.01, zmax - zmin)) * (H - 40);
+  // Kuerzer = weiter unten, wie eine Fehlerkurve beim Training.
+  const py = (z) => 12 + ((zmax - z) / Math.max(0.01, zmax - zmin)) * (H - 40);
   const linie = (reihe) => {
     const teile = []; let akt = [];
     reihe.forEach((g, i) => { if (g.beste == null) { if (akt.length) teile.push(akt); akt = []; } else akt.push(`${px(Math.min(xMax, xVon(g, i)))},${py(g.beste)}`); });
@@ -175,8 +176,8 @@ export default function RennenExperiment({ strecke, t }) {
           <div style={{ fontWeight: 700, marginBottom: 6 }}>{t("rennen.zeitVerlauf")}</div>
           {!alle.length ? <div style={{ fontSize: 13, color: "var(--text3)" }}>{t("rennen.nochKeineRunde")}</div> : (
             <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", display: "block", background: "var(--bg3)", borderRadius: CONTROL_R }}>
-              <text x={4} y={16} fontSize={11} fill="var(--text3)">{zeitText(zmin)}</text>
-              <text x={4} y={H - 26} fontSize={11} fill="var(--text3)">{zeitText(zmax)}</text>
+              <text x={4} y={16} fontSize={11} fill="var(--text3)">{zeitText(zmax)}</text>
+              <text x={4} y={H - 26} fontSize={11} fill="var(--text3)">{zeitText(zmin)}</text>
               <text x={px(0)} y={H - 6} fontSize={11} textAnchor="start" fill="var(--text3)">{nachErg === "gen" ? t("rennen.exp.gen", { n: 1 }) : "0"}</text>
               <text x={px(xMax)} y={H - 6} fontSize={11} textAnchor="end" fill="var(--text3)">
                 {nachErg === "gen" ? t("rennen.exp.gen", { n: generationen }) : t("rennen.exp.minuten", { n: budgetErg })}
