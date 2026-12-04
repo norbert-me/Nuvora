@@ -41,7 +41,10 @@ function neuesTier(vorhandene) {
   const e = (frei.length ? frei : TIERE)[Math.floor(Math.random() * (frei.length || TIERE.length))];
   // Auf dem Boden (unteres Drittel), mit etwas Tiefe: weiter hinten = kleiner.
   const y = 62 + Math.random() * 28;
-  return { id: `${Date.now()}-${Math.random()}`, e, x: 6 + Math.random() * 84, y, spiegeln: Math.random() < 0.5, weg: false };
+  // Jedes Tier streift hin und her: eigene Strecke, eigenes Tempo, eigener
+  // Takt (negativer Versatz), damit nicht alle im Gleichschritt laufen.
+  return { id: `${Date.now()}-${Math.random()}`, e, x: 6 + Math.random() * 84, y, spiegeln: Math.random() < 0.5, weg: false,
+    weit: 40 + Math.random() * 110, dauer: 14 + Math.random() * 22, versatz: -Math.random() * 30 };
 }
 
 export default function TafelSafari({ item, t, onPatch }) {
@@ -124,6 +127,17 @@ export default function TafelSafari({ item, t, onPatch }) {
       <style>{`
         @keyframes safariKommt { from { opacity: 0; transform: translateY(30px) scale(.7); } to { opacity: 1; transform: none; } }
         @keyframes safariWeg { to { opacity: 0; transform: translateX(260px); } }
+        /* Umherstreifen: stehen, hinlaufen (Blick in Laufrichtung), stehen, zurück.
+           Emoji schauen von Haus aus nach links; nach rechts wird gespiegelt. */
+        @keyframes safariStreifen {
+          0%, 12% { transform: translateX(0) scaleX(var(--hin)); }
+          45%, 55% { transform: translateX(var(--weit)) scaleX(var(--hin)); }
+          56% { transform: translateX(var(--weit)) scaleX(var(--zur)); }
+          88%, 99% { transform: translateX(0) scaleX(var(--zur)); }
+          100% { transform: translateX(0) scaleX(var(--hin)); }
+        }
+        @keyframes safariSchritt { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+        @media (prefers-reduced-motion: reduce) { .saf-streifen, .saf-schritt { animation: none !important; } }
       `}</style>
       {/* Landschaft: Himmel, Sonne, Berg, Huegel, Boden, Wasserloch, Baeume —
           alles einfache Formen, die mit dem Feld mitwachsen. */}
@@ -164,7 +178,13 @@ export default function TafelSafari({ item, t, onPatch }) {
             display: "inline-block",
             animation: x.weg ? "safariWeg 1.2s ease-in forwards" : "safariKommt .8s ease-out both",
           }}>
-            <span style={{ display: "inline-block", transform: x.spiegeln ? "scaleX(-1)" : undefined }}>{x.e}</span>
+            {/* spiegeln: läuft zuerst nach links statt nach rechts (Strecke umgedreht). */}
+            <span className="saf-streifen" style={{ display: "inline-block",
+              "--weit": `${x.spiegeln ? -(x.weit || 80) : (x.weit || 80)}px`, "--hin": x.spiegeln ? 1 : -1, "--zur": x.spiegeln ? -1 : 1,
+              transform: `scaleX(${x.spiegeln ? 1 : -1})`,
+              animation: x.weg ? "none" : `safariStreifen ${x.dauer || 20}s ease-in-out ${x.versatz || 0}s infinite` }}>
+              <span className="saf-schritt" style={{ display: "inline-block", animation: x.weg ? "none" : `safariSchritt .6s ease-in-out ${x.versatz || 0}s infinite` }}>{x.e}</span>
+            </span>
           </span>
         </span>
       ))}
@@ -183,8 +203,8 @@ export default function TafelSafari({ item, t, onPatch }) {
       </div>
       <div style={{ position: "absolute", bottom: 16, left: "50%", transform: "translateX(-50%)" }}>
         {!an
-          ? <button onClick={start} style={safariBtn}>{t("tafel.laermStart")}</button>
-          : <button onClick={stopp} style={safariBtn}>{t("tafel.laermStop")}</button>}
+          ? <button onClick={start} style={safariBtn} title={t("tafel.laermStart")} aria-label={t("tafel.laermStart")}><Icon d={ICONS.play} size={28} color="#1d1d1f" /></button>
+          : <button onClick={stopp} style={safariBtn} title={t("tafel.laermStop")} aria-label={t("tafel.laermStop")}><Icon d={ICONS.stop} size={28} color="#1d1d1f" /></button>}
       </div>
       {/* Einstellungen am Feld: Zahnrad oben rechts. pointerdown nicht weitergeben — sonst zieht der Klick das Feld. */}
       {onPatch && (

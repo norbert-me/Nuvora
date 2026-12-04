@@ -497,9 +497,10 @@ function TafelLaerm({ item, t }) {
         <div style={{ position: "absolute", left: `${schwelle}%`, top: 0, bottom: 0, width: 4, background: "var(--text)", opacity: 0.55 }} />
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", justifyContent: "center" }}>
+        {/* Start/Stopp als Zeichen: an der Tafel liest niemand „Messen beenden", jeder kennt ▶ und ■. */}
         {!an
-          ? <button onClick={start} style={miniBtn}>{t("tafel.laermStart")}</button>
-          : <button onClick={stopp} style={miniBtn}>{t("tafel.laermStop")}</button>}
+          ? <button onClick={start} style={miniBtn} title={t("tafel.laermStart")} aria-label={t("tafel.laermStart")}><Icon d={ICONS.play} size={28} /></button>
+          : <button onClick={stopp} style={miniBtn} title={t("tafel.laermStop")} aria-label={t("tafel.laermStop")}><Icon d={ICONS.stop} size={28} /></button>}
         {an && <span style={{ fontSize: 34, fontWeight: 800, color: farbe, fontVariantNumeric: "tabular-nums", minWidth: 90, textAlign: "center" }}>{pegel}</span>}
       </div>
       {fehler && <div style={{ fontSize: 24, color: C.danger, textAlign: "center" }}>{t(`tafel.mikro.${fehler}`)}</div>}
