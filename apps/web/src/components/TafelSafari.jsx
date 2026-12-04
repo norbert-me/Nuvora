@@ -1,8 +1,8 @@
 // Stille-Safari: ein Feld auf der Tafel, in dem nach und nach Tiere auftauchen,
 // solange die Klasse leise ist — und wieder verschwinden (oder innehalten),
 // wenn es zu laut wird. Die Idee kennt man von Ruhe-Apps fuer den Unterricht;
-// Landschaft und Ablauf sind hier eigen gezeichnet (einfache Formen, Tiere als
-// Emoji), nichts ist uebernommen.
+// Landschaft, Tiere und Ablauf sind hier eigen gezeichnet (einfache Formen),
+// nichts ist uebernommen.
 //
 // Gemessen wird mit core/mikroPegel.js — derselben Messung wie die
 // Lautstaerke-Anzeige, mit denselben Regeln: Mikrofon nur auf Knopfdruck,
@@ -16,8 +16,10 @@
 import { useEffect, useRef, useState } from "react";
 import { CONTROL_R, COLORS as C, ICONS, Icon, Segment, SHADOW, btnSecondary, segmentBtn } from "./Icons.jsx";
 import { useMikroPegel } from "../core/mikroPegel.js";
+import { SAFARI_ARTEN, SafariTier } from "./SafariTiere.jsx";
 
-const TIERE = ["🦒", "🐘", "🦓", "🦁", "🐆", "🦛", "🦏", "🐃", "🦩", "🐒", "🐊", "🦅", "🐗", "🦔"];
+// Eigene Zeichnungen statt Emoji (components/SafariTiere.jsx) — `e` ist die Art.
+const TIERE = SAFARI_ARTEN;
 // Bei Laerm: alle WEG_S Sekunden laeuft ein Tier weg — nicht alle auf einmal,
 // sonst ist ein einziger Ausrutscher die Arbeit einer halben Stunde.
 const WEG_S = 5;
@@ -183,7 +185,7 @@ export default function TafelSafari({ item, t, onPatch }) {
               "--weit": `${x.spiegeln ? -(x.weit || 80) : (x.weit || 80)}px`, "--hin": x.spiegeln ? 1 : -1, "--zur": x.spiegeln ? -1 : 1,
               transform: `scaleX(${x.spiegeln ? 1 : -1})`,
               animation: x.weg ? "none" : `safariStreifen ${x.dauer || 20}s ease-in-out ${x.versatz || 0}s infinite` }}>
-              <span className="saf-schritt" style={{ display: "inline-block", animation: x.weg ? "none" : `safariSchritt .6s ease-in-out ${x.versatz || 0}s infinite` }}>{x.e}</span>
+              <span className="saf-schritt" style={{ display: "inline-block", animation: x.weg ? "none" : `safariSchritt .6s ease-in-out ${x.versatz || 0}s infinite` }}><SafariTier art={x.e} /></span>
             </span>
           </span>
         </span>
@@ -225,6 +227,9 @@ export default function TafelSafari({ item, t, onPatch }) {
                   style={{ ...segmentBtn, fontWeight: schwelle === v ? 700 : 500, color: schwelle === v ? "var(--accent)" : "var(--text2)" }}>{t(`tafel.safariLage.${k}`)}</button>
               ))}
             </Segment>
+            {/* Feinstellung per Regler: die drei Lagen sind Startpunkte, jede Klasse ist anders laut. */}
+            <input type="range" min={10} max={95} step={1} value={schwelle} onChange={(e) => onPatch({ schwelle: Number(e.target.value) })}
+              aria-label={t("tafel.laermSchwelle", { n: schwelle })} style={{ width: "100%", marginTop: 8 }} />
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
               <span style={{ color: "var(--text3)" }}>{t("tafel.laermSchwelle", { n: schwelle })}</span>
               <button onClick={einmessen} disabled={!!messe} style={{ ...btnSecondary, padding: "4px 10px", fontSize: 12, marginLeft: "auto" }}

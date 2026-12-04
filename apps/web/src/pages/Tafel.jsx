@@ -354,25 +354,14 @@ export default function Tafel() {
                   <button onClick={() => bumpFont(2)} style={leistenBtn} title={t("tafel.textLarger")} aria-label={t("tafel.textLarger")}>A<Icon d={ICONS.plus} size={13} color="var(--text2)" /></button>
                 </>)}
               </>)}
-              {(selItem.type === "laerm" || selItem.type === "safari") && (() => {
-                const vor = selItem.type === "safari" ? 40 : 55;
-                return (<>
-                  <button onClick={() => patch(selItem.id, { schwelle: Math.max(10, (selItem.schwelle ?? vor) - 5) })} style={leistenBtn}
-                    title={t("tafel.laermStrenger")} aria-label={t("tafel.laermStrenger")}><Icon d={ICONS.minus} size={13} color="var(--text2)" /></button>
-                  <span style={{ fontSize: 13, minWidth: 74, textAlign: "center", fontWeight: 600 }}>{t("tafel.laermSchwelle", { n: selItem.schwelle ?? vor })}</span>
-                  <button onClick={() => patch(selItem.id, { schwelle: Math.min(95, (selItem.schwelle ?? vor) + 5) })} style={leistenBtn}
-                    title={t("tafel.laermLockerer")} aria-label={t("tafel.laermLockerer")}><Icon d={ICONS.plus} size={13} color="var(--text2)" /></button>
-                </>);
-              })()}
-              {selItem.type === "safari" && (<>
-                {/* Wie oft ein Tier kommt: 2 / 5 / 8 Minuten im Mittel. */}
-                <button onClick={() => patch(selItem.id, { takt: ({ 2: 5, 5: 8, 8: 2 })[selItem.takt ?? 5] ?? 5 })} style={{ ...leistenBtn, fontWeight: 500 }}
-                  title={t("tafel.safariTaktHint")}>{t("tafel.safariTakt", { n: selItem.takt ?? 5 })}</button>
-                {/* Was bei Laerm passiert: Tiere laufen weg / Szene haelt an. */}
-                <button onClick={() => patch(selItem.id, { modus: selItem.modus === "pause" ? "weglaufen" : "pause" })} style={{ ...leistenBtn, fontWeight: 500 }}
-                  title={t("tafel.safariModusHint")}>{selItem.modus === "pause" ? t("tafel.safariModusPause") : t("tafel.safariModusWeg")}</button>
-                <button onClick={() => patch(selItem.id, { _reset: Date.now() })} style={{ ...leistenBtn, fontWeight: 500 }}
-                  title={t("tafel.safariNeuHint")}>{t("tafel.safariNeu")}</button>
+              {/* Schwelle der Lautstaerke-Anzeige: EIN Regler (statt ±5 daneben). Die Stille-Safari
+                  stellt alles in ihrem Zahnrad ein — dieselben Einstellungen ein zweites Mal hier
+                  oben waren doppelt (Wunsch des Nutzers, 04.12.2026). */}
+              {selItem.type === "laerm" && (<>
+                <input type="range" min={10} max={95} step={1} value={selItem.schwelle ?? 55}
+                  onChange={(e) => patch(selItem.id, { schwelle: Number(e.target.value) })}
+                  title={t("tafel.laermStrenger")} aria-label={t("tafel.laermSchwelle", { n: selItem.schwelle ?? 55 })} style={{ width: 120 }} />
+                <span style={{ fontSize: 13, minWidth: 74, textAlign: "center", fontWeight: 600 }}>{t("tafel.laermSchwelle", { n: selItem.schwelle ?? 55 })}</span>
               </>)}
               {selItem.type === "laerm" && !selItem.muted && (
                 <button onClick={() => warnton()} style={{ ...leistenBtn, fontWeight: 500 }}
