@@ -11,7 +11,7 @@
 # loest fuer den Interpreter, unter dem es laeuft.
 fastapi>=0.165.1,<1.0
 uvicorn[standard]>=0.55.0,<1.0
-sqlalchemy>=2.1.9,<3.0
+sqlalchemy>=2.1.10,<3.0
 asyncpg>=0.32.0,<1.0
 greenlet>=3.5.6,<4.0
 pydantic>=2.14.4,<3.0
@@ -39,4 +39,4 @@ defusedxml>=0.7.1,<1.0
 # ausgerechnet nicht dort, wo im Ernstfall jemand vor der Entscheidung steht.
 aiosqlite>=0.22.1,<1.0
 # Verschluesselung personenbezogener Spalten (AES-256-GCM, app/krypto.py)
-cryptography>=51.0.0,<52.0
+cryptography>=51.0.1,<52.0
