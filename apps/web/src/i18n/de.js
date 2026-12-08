@@ -1806,6 +1806,8 @@ export default {
   "rennen.lebend": "{{n}} fahren noch",
   "rennen.zeitGen": "Zeit",
   "rennen.kiBeste": "Bester Rundenschnitt:",
+  "rennen.kiRunde": "KI-Runde:",
+  "rennen.kiBestRunde": "KI beste Runde:",
   "rennen.runde": "Runde",
   "rennen.letzte": "Letzte:",
   "rennen.schichten": "Schichten",

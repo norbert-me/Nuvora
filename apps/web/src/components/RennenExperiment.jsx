@@ -192,11 +192,9 @@ export default function RennenExperiment({ strecke, t }) {
             <thead>
               <tr>
                 <th style={th} />
-                <th style={th}>{t("rennen.exp.einstellung")}</th>
                 <th style={th}>{t("rennen.exp.ersteRunde")}</th>
                 <th style={th}>{t("rennen.exp.bestzeit")}</th>
                 <th style={th}>{t("rennen.exp.anteilEnde")}</th>
-                <th style={th}>{t("rennen.exp.generationen")}</th>
                 <th style={th}>{t("rennen.exp.aufwandSpalte")}</th>
               </tr>
             </thead>
@@ -206,15 +204,12 @@ export default function RennenExperiment({ strecke, t }) {
                 const ersteListe = b.map((x) => (x.ersteRunde == null ? "–" : x.ersteRunde)).join(" / ");
                 const zeitListe = b.map((x) => zeitText(x.bestzeit)).join(" / ");
                 const anteil = b.map((x) => `${Math.round(x.anteilEnde * 100)} %`).join(" / ");
-                const e = einst[ei] || {};
                 return (
                   <tr key={ei}>
                     <td style={td}><span style={{ display: "inline-block", width: 14, height: 14, borderRadius: CONTROL_R, background: FARBEN[ei] }} /></td>
-                    <td style={td}>{Math.round((e.rate || 0) * 100)} % · {e.anzahl} · {e.grenze} s · {e.schichten ? `${e.schichten}×${e.neuronen}` : "–"}</td>
                     <td style={td}>{ersteListe}</td>
                     <td style={td}>{zeitListe}</td>
                     <td style={td}>{anteil}</td>
-                    <td style={td}>{laeufe.map((rh) => rh.length).join(" / ")}</td>
                     <td style={td}>{laeufe.map((rh) => rechnungenText(rh.length ? rh[rh.length - 1].cum : 0)).join(" / ")}</td>
                   </tr>
                 );

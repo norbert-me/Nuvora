@@ -128,6 +128,9 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
     const runter = (e) => {
       const r = richtung(e);
       if (!r || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Tippt jemand in einem Feld oder Dialog (Fehler melden, Teilen), gehoeren
+      // die Tasten dem Feld — nicht dem Auto.
+      if (e.target?.closest?.("input, textarea, select, [contenteditable], [role=dialog], [aria-modal]")) return;
       e.preventDefault();             // sonst scrollt die Seite mit
       tasten.current[r] = true;
       if (!laeuftRef.current) setLaeuft(true);
@@ -184,6 +187,9 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
       if (!strecke.aufStrasse(w.mensch.x, w.mensch.y)) {
         w.mensch = neuesAuto(strecke);
         w.unfall = 1.2;
+        // Gegen die KI startet nach einem Unfall beides neu — sonst fuhr sie
+        // davon, waehrend man wieder am Start stand.
+        if (modus === "gegen") w.autos.forEach((a, i) => { const neu = neuesAuto(strecke); neu.runden_zeiten = a.runden_zeiten; w.autos[i] = neu; });
       }
     }
     if (w.unfall > 0) w.unfall -= 1 / 60;
@@ -249,6 +255,8 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
       gen: w.gen, lebend: w.autos.filter((a) => a.lebt).length, zeit: m ? m.t - m.rundeSeit : w.simZeit,
       runde: m ? m.runden_zeiten[m.runden_zeiten.length - 1] ?? null : null,
       beste: m ? w.menschBest : w.besteZeit, kiBeste: w.besteZeit, letzte: w.letzte ?? null, zeiten: w.zeiten, geschafft: w.geschafft,
+      kiZeit: w.autos[0] ? w.autos[0].t - w.autos[0].rundeSeit : null,
+      kiRunde: w.autos[0]?.runden_zeiten?.length ? Math.min(...w.autos[0].runden_zeiten) : null,
       runden: m ? m.runden : null, unfall: (w.unfall || 0) > 0,
     });
   };
@@ -426,7 +434,10 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
             <div><b>{t("rennen.runde")}</b> {zeitText(hud.zeit)}</div>
             <div>{t("rennen.letzte")} {zeitText(hud.runde)}</div>
             <div>{t("rennen.beste")} {zeitText(hud.beste)}</div>
-            {modus === "gegen" && <div>{t("rennen.kiBeste")} {zeitText(hud.kiBeste)}</div>}
+            {modus === "gegen" && <>
+              <div>{t("rennen.kiRunde")} {zeitText(hud.kiZeit)}</div>
+              <div>{t("rennen.kiBestRunde")} {zeitText(hud.kiRunde)}</div>
+            </>}
           </>)}
         </div>}
         {hud.unfall && !hilfeOffen && (

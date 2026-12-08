@@ -1824,6 +1824,8 @@ export default {
   "rennen.lebend": "{{n}} siguen en carrera",
   "rennen.zeitGen": "Tiempo",
   "rennen.kiBeste": "Mejor vuelta media:",
+  "rennen.kiRunde": "Vuelta IA:",
+  "rennen.kiBestRunde": "Mejor vuelta IA:",
   "rennen.runde": "Vuelta",
   "rennen.letzte": "Última:",
   "rennen.schichten": "Capas",

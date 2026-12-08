@@ -1823,6 +1823,8 @@ export default {
   "rennen.lebend": "{{n}} still driving",
   "rennen.zeitGen": "Time",
   "rennen.kiBeste": "Best average lap:",
+  "rennen.kiRunde": "AI lap:",
+  "rennen.kiBestRunde": "AI best lap:",
   "rennen.runde": "Lap",
   "rennen.letzte": "Last:",
   "rennen.schichten": "Layers",
