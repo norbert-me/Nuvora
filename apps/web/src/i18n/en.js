@@ -1635,6 +1635,7 @@ export default {
   "foerder.diag.drei": "Diagnosis after Häsel-Weide & Prediger: before support the starting point (placement check, class grid), during it the learning process (observations in the plan), afterwards the result (follow-up check, result per goal).",
   "foerder.gruppeMehr": "More groups (curriculum)",
   "foerder.gruppeWeniger": "Fewer",
+  "foerder.schnell": "Quick support plan (with placement check)",
   "foerder.fach": "Subject",
   "foerder.art.fach": "Subject",
   "foerder.art.allgemein": "General",

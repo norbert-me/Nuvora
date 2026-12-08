@@ -61,7 +61,7 @@ describe("Einschätzung", () => {
     expect(e.ziele[0].ausgangslage).toContain(`Danach: ${b.bausteine[2]}`);
   });
   it("Dyskalkulie-Grundlagen stehen vor den Verstehensgrundlagen, und NRW hat die vier Inhaltsfelder je Stufe", () => {
-    expect(mathe[0].gruppe).toContain("Dyskalkulie");
+    expect(mathe[0].gruppe).toContain("Grundlagen");
     for (const g of ["NRW · Ende Klasse 6", "NRW · Ende Klasse 8", "NRW · Ende Klasse 10"]) {
       expect(mathe.filter((b) => b.gruppe === g).map((b) => b.bereich.split(" · ")[1])).toEqual(["Arithmetik/Algebra", "Funktionen", "Geometrie", "Stochastik"]);
     }
@@ -80,7 +80,7 @@ describe("Einschätzung", () => {
   });
   it("Mathematik ist nach Inhaltsbereichen gegliedert, die Reihenfolge ist die Abstufung", () => {
     const gruppen = [...new Set(mathe.map((b) => b.gruppe))];
-    expect(gruppen).toEqual(["Grundlagen bei Rechenschwäche (Dyskalkulie)", "Natürliche Zahlen (Klasse 3–5)", "Brüche, Prozente, Dezimalzahlen (ab Klasse 6)",
+    expect(gruppen).toEqual(["Zahlverständnis und Rechnen: Grundlagen (Vorstufe)", "Natürliche Zahlen (Klasse 3–5)", "Brüche, Prozente, Dezimalzahlen (ab Klasse 6)",
       "Sachrechnen (Klasse 4–7)", "Weiterführend (nicht aus dem Material)", "NRW · Prozessbezogene Kompetenzen", "NRW · Ende Klasse 6", "NRW · Ende Klasse 8", "NRW · Ende Klasse 10"]);
     expect(mathe.find((b) => b.gruppe.startsWith("Natürliche")).bereich.startsWith("N1")).toBe(true);
     expect(mathe.filter((b) => b.gruppe.startsWith("Natürliche")).map((b) => b.bereich.slice(0, 2))).toEqual(["N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8"]);

@@ -69,6 +69,7 @@ function Liste() {
     <div>
       <Werkzeugleiste>
         <AddButton onClick={() => setNeu(true)} title={t("foerder.neu")} />
+        <button onClick={() => navigate("/foerderplan?tab=diagnose&start=check")} style={btnPrimary}>{t("foerder.schnell")}</button>
         {(liste || []).length > 5 && (
           <input value={suche} onChange={(e) => setSuche(e.target.value)} placeholder={t("foerder.suche")} aria-label={t("foerder.suche")}
             style={{ ...inputStyle, flex: "1 1 200px", maxWidth: 320 }} />
@@ -78,7 +79,8 @@ function Liste() {
       {liste && liste.length === 0 && (
         <div style={{ ...panelStyle, padding: 24, textAlign: "center" }}>
           <p style={{ margin: "0 0 12px", fontSize: 14 }}>{t("foerder.leer")}</p>
-          <button onClick={() => setNeu(true)} style={btnPrimary}>{t("foerder.neu")}</button>
+          <button onClick={() => navigate("/foerderplan?tab=diagnose&start=check")} style={btnPrimary}>{t("foerder.schnell")}</button>{" "}
+          <button onClick={() => setNeu(true)} style={btnSecondary}>{t("foerder.neu")}</button>
         </div>
       )}
       {gruppen.map((g) => (

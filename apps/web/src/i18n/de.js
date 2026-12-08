@@ -1620,6 +1620,7 @@ export default {
   "foerder.diag.drei": "Diagnose nach Häsel-Weide & Prediger: vor der Förderung die Lernausgangslage (Standortcheck, Klassenraster), währenddessen der Lernprozess (Beobachtungen im Plan), danach das Lernergebnis (Nach-Check, Ergebnis je Ziel).",
   "foerder.gruppeMehr": "Mehr Gruppen (Lehrplan)",
   "foerder.gruppeWeniger": "Weniger",
+  "foerder.schnell": "Schnell-Förderplan (mit Standortcheck)",
   "foerder.fach": "Fach",
   "foerder.art.fach": "Fach",
   "foerder.art.allgemein": "Allgemein",

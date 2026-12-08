@@ -24,7 +24,7 @@ const NZ = "Natürliche Zahlen (Klasse 3–5)";
 const BP = "Brüche, Prozente, Dezimalzahlen (ab Klasse 6)";
 const SR = "Sachrechnen (Klasse 4–7)";
 const WF = "Weiterführend (nicht aus dem Material)";
-const DK = "Grundlagen bei Rechenschwäche (Dyskalkulie)";
+const DK = "Zahlverständnis und Rechnen: Grundlagen (Vorstufe)";
 const DYSKALKULIE = [
   { gruppe: DK, bereich: "Mengen und Zahlen", bausteine: [
     "Kleine Anzahlen auf einen Blick erfassen, ohne abzuzählen", "Die Zahlwortreihe vorwärts und rückwärts sicher aufsagen",

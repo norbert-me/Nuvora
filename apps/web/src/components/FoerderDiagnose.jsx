@@ -29,7 +29,7 @@ const Extern = ({ href, primaer, children }) => (
 export default function FoerderDiagnose() {
   const { t } = useLanguage();
   const aktiv = useAktiv();
-  const [teil, setTeil] = useState("ueberblick");
+  const [teil, setTeil] = useState(new URLSearchParams(window.location.search).get("start") === "check" ? "check" : "ueberblick");
   const Reiter = (
     <Segment style={{ marginBottom: 14 }}>
       {["ueberblick", "check", "raster"].map((k) => (
