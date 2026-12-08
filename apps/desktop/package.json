@@ -31,6 +31,7 @@
     "electron-builder": "^26.15.3"
   },
   "overrides": {
-    "@xmldom/xmldom": "^0.8.15"
+    "@xmldom/xmldom": "^0.8.15",
+    "tar": "^8.1.5"
   }
 }

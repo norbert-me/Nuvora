@@ -66,6 +66,12 @@ updates:
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: monthly }
+    ignore:
+      # Eine neue Hauptfassung von Postgres startet nicht auf dem alten
+      # Datenverzeichnis — das ist eine Umstellung mit Sicherung und
+      # Einspielen, kein Zusammenfuehren eines Vorschlags.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
