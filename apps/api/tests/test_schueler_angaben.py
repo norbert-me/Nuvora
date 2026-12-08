@@ -108,3 +108,23 @@ async def test_kursliste_zeigt_nur_dass_ein_nachteilsausgleich_gilt(s):
     assert liste[0].nta is True
     roh = liste[0].model_dump()
     assert "20 %" not in str(roh) and "Zeitzuschlag" not in str(roh), "der Inhalt bleibt im Einzeldialog"
+
+
+@pytest.mark.asyncio
+async def test_kursliste_markiert_weitere_foerderschwerpunkte(s):
+    from sqlalchemy import select
+
+    from app.models import Kurs
+    from app.routers import kurse as KU
+
+    u, kind, _ = await _welt(s)
+    kurs = (await s.execute(select(Kurs).where(Kurs.owner_id == u.id))).scalars().first()
+    kind.foerder = ["Hören"]
+    await s.commit()
+    k = (await KU.list_kinder(kurs.id, user=u, db=s))[0]
+    assert k.foerder is True and k.sonder == []
+    kind.foerder = ["LRS"]
+    await s.commit()
+    k = (await KU.list_kinder(kurs.id, user=u, db=s))[0]
+    assert k.foerder is False and k.sonder == ["LRS"], "LRS hat ein eigenes Kuerzel"
+    assert "Hören" not in str(k.model_dump())

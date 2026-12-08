@@ -174,6 +174,7 @@ export default function KursKinder({ kursId, t: tProp }) {
             {/* Nur DASS etwas vereinbart ist; was genau, steht im Dialog des
                 Kindes. Bei LRS entfällt es: der Nachteilsausgleich steckt darin,
                 zwei Kürzel für dasselbe wären doppelt. */}
+            {k.foerder && <span style={badge(C.warning)} title={text("kurse.foerderHint")}>{text("kurse.foerder")}</span>}
             {k.nta && !(k.sonder || []).includes("LRS") && <span style={badge(C.warning)} title={text("kurse.ntaHint")}>{text("kurse.nta")}</span>}
             <span style={{ width: 28, display: "inline-flex", justifyContent: "flex-end", flexShrink: 0 }}>
               {k.niveau && <span style={badge(k.niveau === "E" ? C.info : C.success)}>{k.niveau}</span>}
