@@ -36,7 +36,7 @@ export const AUFGABEN = [
     "Welche Zahl steht in der Stellenwerttafel? T = 2, H = 0, Z = 8, E = 6", 2086),
   I("zahlen", "N1 · Stellenwertverständnis", "Bündeln und Entbündeln", "zahl", "Zur Zahl 213 kommen 3 Zehner dazu. Welche Zahl ist es jetzt?", 243),
   I("zahlen", "N2 · Zahlenstrahl", "Zahlen am Zahlenstrahl ablesen und eintragen", "strahl",
-    "Klicke auf die Stelle, wo die 54 ungefähr liegt.", { ziel: 54, von: 0, bis: 100, toleranz: 8 }),
+    "Markiere auf dem Zahlenstrahl, wo die 54 ungefähr liegt.", { ziel: 54, von: 0, bis: 100, toleranz: 8 }),
   I("zahlen", "N2 · Zahlenstrahl", "Zahlen vergleichen und ordnen", "wahl", "Welche Zahl ist die größte?", 1,
     { optionen: ["4 085", "4 580", "4 058", "485"] }),
   I("zahlen", "N2 · Zahlenstrahl", "Nachbarzahlen nennen und in Schritten zählen", "zahl", "Zähle in 25er-Schritten weiter: 75, 100, 125, …", 150),

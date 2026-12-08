@@ -2,9 +2,11 @@
 // Bildschirm, am Ende steht je Teilkompetenz „sicher“ oder „noch nicht sicher“ — und mit einem Klick im
 // Förderplan des Kindes. Die Aufgaben sind aus „Mathe sicher können“ gekürzt (CC BY-NC-SA 4.0).
 import { useEffect, useMemo, useState } from "react";
-import { COLORS as C, btnPrimary, btnSecondary, cardStyle, inputStyle, selectStyle } from "./Icons.jsx";
+import { COLORS as C, CONTROL_R, Icon, ICONS, btnPrimary, btnSecondary, cardStyle, inputStyle, selectStyle } from "./Icons.jsx";
 import { hol } from "../core/melden.js";
 import { planErgaenzen } from "../core/foerderplanApi.js";
+import StandortCheckDruck from "./StandortCheckDruck.jsx";
+import { einKey } from "../core/foerdervorlagen.js";
 import { BLOECKE, QUELLE, aufgabenFuer, auswerten } from "../core/standortcheck.js";
 import { useLanguage } from "../i18n/index.jsx";
 
@@ -22,6 +24,15 @@ export default function StandortCheck() {
   const [pos, setPos] = useState(0);
   const [eingabe, setEingabe] = useState("");
   const [gespeichert, setGespeichert] = useState("");
+  // Papier: A4-Blatt drucken (mit oder ohne Lösungsseite) und das Ergebnis danach von Hand eintragen.
+  const [druck, setDruck] = useState(null);             // { loesung: bool }
+  const [papier, setPapier] = useState(false);
+  const [haken, setHaken] = useState({});               // { aufgabenId: true (richtig) | false (falsch) }
+  useEffect(() => {
+    if (!druck) return undefined;
+    const h = setTimeout(() => { window.print(); setDruck(null); }, 80);
+    return () => clearTimeout(h);
+  }, [druck]);
 
   useEffect(() => { hol("/api/kurse", []).then((d) => setKurse(Array.isArray(d) ? d : [])); }, []);
   useEffect(() => {
@@ -45,6 +56,45 @@ export default function StandortCheck() {
     setGespeichert(await planErgaenzen({ personId: Number(personId), fach: "Mathematik", ratings: erg.ratings, beobachtung: text }));
   };
 
+  const papierAufgaben = aufgabenFuer(block);
+  const hakenTipp = (id) => setHaken((h) => { const n = { ...h }; const jetzt = n[id]; if (jetzt === undefined) n[id] = true; else if (jetzt === true) n[id] = false; else delete n[id]; return n; });
+  const papierPlan = async () => {
+    const ratings = {};
+    for (const a of papierAufgaben) if (haken[a.id] !== undefined) ratings[einKey(a.bereich, a.aussage)] = haken[a.id] ? 2 : 0;
+    const richtig = papierAufgaben.filter((a) => haken[a.id] === true).length;
+    const gewertet = papierAufgaben.filter((a) => haken[a.id] !== undefined);
+    const offen = gewertet.filter((a) => haken[a.id] === false).map((a) => a.aussage);
+    const text = t("foerder.check.beobachtungPapier", { block: BLOECKE.find((b) => b.key === block).name, r: richtig, n: gewertet.length, offen: offen.length ? offen.join("; ") : "–" });
+    setGespeichert(await planErgaenzen({ personId: Number(personId), fach: "Mathematik", ratings, beobachtung: text }));
+  };
+
+  if (papier) {
+    return (
+      <div style={{ maxWidth: 620 }}>
+        <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>{t("foerder.check.papierTitel")}</div>
+        <p style={{ fontSize: 13, color: "var(--text2)", margin: "0 0 10px" }}>{t("foerder.check.papierText")}</p>
+        <div style={{ display: "grid", gap: 4, marginBottom: 12 }}>
+          {papierAufgaben.map((a, i) => {
+            const h = haken[a.id];
+            return (
+              <button key={a.id} onClick={() => hakenTipp(a.id)} style={{ display: "flex", gap: 10, alignItems: "center", textAlign: "left", background: "none", border: "none", cursor: "pointer", padding: "3px 0", fontSize: 13, color: "var(--text)" }}>
+                <span style={{ width: 28, height: 28, borderRadius: CONTROL_R, border: "1px solid var(--border2)", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, flexShrink: 0, color: h === undefined ? "var(--text3)" : h ? C.success : C.danger }}>{h === undefined ? "·" : h ? "✓" : "✗"}</span>
+                <span style={{ flex: 1, minWidth: 0 }}><b>{i + 1}.</b> {a.frage}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          {personId && !gespeichert && <button onClick={papierPlan} disabled={!Object.keys(haken).length} style={{ ...btnPrimary, opacity: Object.keys(haken).length ? 1 : 0.5 }}>{t("foerder.hoch.insPlan")}</button>}
+          {!personId && <span style={{ fontSize: 12, color: "var(--text3)" }}>{t("foerder.check.papierKind")}</span>}
+          <button onClick={() => { setPapier(false); setHaken({}); setGespeichert(""); }} style={btnSecondary}>{t("foerder.hoch.ende")}</button>
+          {gespeichert && <span style={{ fontSize: 13, color: gespeichert === "fehler" ? C.danger : "var(--text2)" }}>{t(`foerder.hoch.gespeichert.${gespeichert}`)}</span>}
+        </div>
+        <p style={{ fontSize: 11, color: "var(--text3)", margin: "14px 0 0" }}>{QUELLE}</p>
+      </div>
+    );
+  }
+
   if (!aufgaben) {
     return (
       <div style={{ maxWidth: 560 }}>
@@ -64,8 +114,14 @@ export default function StandortCheck() {
             </select>
           )}
         </div>
-        <button onClick={start} style={btnPrimary}>{t("foerder.hoch.start")}</button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button onClick={start} style={btnPrimary}>{t("foerder.check.amBildschirm")}</button>
+          <button onClick={() => setDruck({ loesung: false })} style={btnSecondary}><Icon d={ICONS.print} size={15} /> {t("foerder.check.a4")}</button>
+          <button onClick={() => setDruck({ loesung: true })} style={btnSecondary}>{t("foerder.check.a4Loesung")}</button>
+          <button onClick={() => { setPapier(true); setHaken({}); setGespeichert(""); }} style={btnSecondary}>{t("foerder.check.vomPapier")}</button>
+        </div>
         <p style={{ fontSize: 11, color: "var(--text3)", margin: "14px 0 0" }}>{QUELLE}</p>
+        {druck && <StandortCheckDruck block={block} mitLoesung={druck.loesung} />}
       </div>
     );
   }
