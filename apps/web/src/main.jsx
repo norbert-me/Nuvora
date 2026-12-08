@@ -1532,14 +1532,14 @@ function Wurzel() {
         <DialogHost />
         <UndoHost />
         <OutboxHost />
-        {/* Angeheftet unten rechts (die Outbox sitzt links). Nur fuer
-            Angemeldete: die Meldung braucht ein Konto — das IST der
-            Spam-Schutz, und die Schuelerseiten hinter dem QR-Code sollen
-            keinen Melde-Knopf tragen. */}
+        {/* Angeheftet unten rechts (die Outbox sitzt links). Angemeldet immer;
+            ohne Konto nur auf den Schuelerseiten und nur, wenn die
+            Administration es erlaubt hat. */}
         {/* Nicht in der laufenden Sitzung: dort haengt der Knopf ueber dem
             Beamerbild, und gemeldet wird ohnehin nichts, waehrend eine Klasse
             zuschaut. */}
         {user && !ort.pathname.startsWith("/cardvote/session") && <Fehlermelder />}
+        {!user && istOeffentlich("", ort.pathname) && <Fehlermelder ohneKonto />}
         {/* Nach einem Update: die Aenderungsliste beim ersten Anmelden danach. */}
         {user && <WasIstNeu />}
         {/* Nur auf dem iPhone in Safari und nur, solange Nuvora dort noch im

@@ -2651,6 +2651,8 @@ export default {
   "melder.titel": "Report a problem",
   "bugadmin.titel": "Bug reports",
   "bugadmin.schalter": "Allow reporting",
+  "bugadmin.schalterSus": "Also on student pages",
+  "bugadmin.ohneKonto": "no account",
   "bugadmin.alle": "View all",
   "bugadmin.leer": "No reports yet.",
   "bugadmin.mehrLaden": "Load more",

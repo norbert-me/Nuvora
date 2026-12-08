@@ -168,6 +168,12 @@ export default function Legal() {
           Lehrkraft auswählt — personenbezogene Daten von Lernenden sollten darin nicht zu sehen sein.
         </p>
         <p style={{ marginTop: 8 }}>
+          Sofern die Administration es erlaubt, kann auch auf den Seiten für Lernende (ohne Konto) eine
+          Meldung abgeschickt werden: Text, auf Wunsch Protokoll und Umgebung, <strong>ohne Anhang</strong> und
+          ohne Angabe zur Person. Namen gehören nicht in den Text. Zur Abwehr von Missbrauch wird die
+          IP-Adresse kurzzeitig im Arbeitsspeicher gezählt, nicht gespeichert.
+        </p>
+        <p style={{ marginTop: 8 }}>
           Meldungen werden in der Datenbank des Servers gespeichert und sind <strong>nur für die
           Administration</strong> einsehbar. Sie werden nach <strong>180 Tagen</strong> automatisch gelöscht,
           früher, sobald die Administration sie löscht.

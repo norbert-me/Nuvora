@@ -1837,7 +1837,55 @@ ANHANG_ZUSAMMEN = 10 * 1024 * 1024
 async def bugreport_status(user=Depends(get_current_user), db=Depends(get_db)):
     """Darf gemeldet werden? Der Knopf fragt das, bevor er sich zeigt."""
     row = await db.get(AppSetting, "bugreport_aus")
-    return {"an": not (row and row.value == "1")}
+    sus = await db.get(AppSetting, "bugreport_sus")
+    return {"an": not (row and row.value == "1"), "sus": bool(sus and sus.value == "1")}
+
+
+# Melden von den Schuelerseiten (QR-Zugang, Sitzungscode, offene Werkzeuge):
+# Lernende haben kein Konto. Deshalb aus, bis die Administration es erlaubt,
+# und mit den Bremsen, die sonst die Anmeldung ersetzt: je Adresse (eine Klasse
+# haengt hinter EINER, daher grosszuegig), insgesamt, kurzer Text, KEINE
+# Anhaenge (ein offener Datei-Upload, und auf Bildschirmfotos stehen Namen).
+BUG_OFFEN_JE_IP = 30
+BUG_OFFEN_ALLE = 100
+
+
+async def _bug_offen_erlaubt(db) -> bool:
+    aus = await db.get(AppSetting, "bugreport_aus")
+    sus = await db.get(AppSetting, "bugreport_sus")
+    return bool(sus and sus.value == "1") and not (aus and aus.value == "1")
+
+
+@app.get("/api/bugreport/offen/status")
+async def bugreport_offen_status(db=Depends(get_db)):
+    return {"an": await _bug_offen_erlaubt(db)}
+
+
+@app.post("/api/bugreport/offen")
+async def bugreport_offen(body: BugBody, request: Request, db=Depends(get_db)):
+    """Fehlermeldung ohne Konto — nur, wenn die Administration sie erlaubt."""
+    from .models import BugReport
+    from .netz import client_ip
+    from .routers.auth import rate_limit
+
+    if not await _bug_offen_erlaubt(db):
+        raise HTTPException(403, "Fehlermeldungen sind derzeit abgeschaltet.")
+    text = (body.message or "").strip()[:1000]
+    if not text:
+        raise HTTPException(400, "Bitte beschreibe kurz, was passiert ist")
+    rate_limit("bugoffen", client_ip(request), BUG_OFFEN_JE_IP, 3600)
+    rate_limit("bugoffen_alle", "*", BUG_OFFEN_ALLE, 3600)
+
+    def _zeile(s: str) -> str:
+        return (s or "").replace("\r", " ").replace("\n", " ").strip()[:200]
+
+    umgebung = (body.umgebung or "").strip()[:2000]
+    db.add(BugReport(
+        user_id=None, email="", message=text, seite=_zeile(body.seite), fassung=APP_VERSION,
+        browser=_zeile(request.headers.get("user-agent", "")) if umgebung else "",
+        umgebung=umgebung, log=(body.log or "").strip()[:20000]))
+    await db.commit()
+    return {"ok": True}
 
 
 @app.post("/api/bugreport")
@@ -1925,20 +1973,25 @@ async def bugreport(body: BugBody, request: Request, user=Depends(get_current_us
 
 
 class BugSchalter(_BaseModel):
-    an: bool
+    # Nur Gesetztes wird geschrieben.
+    an: bool | None = None
+    sus: bool | None = None
 
 
 @app.put("/api/admin/bugreport")
 async def bugreport_schalten(body: BugSchalter, user=Depends(_require_admin), db=Depends(get_db)):
-    """Den Melde-Knopf im Ganzen ab- oder anschalten."""
-    row = await db.get(AppSetting, "bugreport_aus")
-    wert = "0" if body.an else "1"
-    if row:
-        row.value = wert
-    else:
-        db.add(AppSetting(key="bugreport_aus", value=wert))
+    """Den Melde-Knopf ab- oder anschalten: im Ganzen und fuer Schuelerseiten."""
+    for key, wert in (("bugreport_aus", None if body.an is None else ("0" if body.an else "1")),
+                      ("bugreport_sus", None if body.sus is None else ("1" if body.sus else "0"))):
+        if wert is None:
+            continue
+        row = await db.get(AppSetting, key)
+        if row:
+            row.value = wert
+        else:
+            db.add(AppSetting(key=key, value=wert))
     await db.commit()
-    return {"an": body.an}
+    return await bugreport_status(user=user, db=db)
 
 
 @app.get("/api/admin/bugreports")

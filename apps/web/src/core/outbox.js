@@ -79,6 +79,7 @@ export function newTmp() {
 //   (c) kein JSON (Bilder, Dateien) — laesst sich nicht ablegen.
 const SPERRE = [
   // (a) braucht den Server jetzt
+  [/^\/api\/bugreport\/offen/, "Meldung ohne Konto — nachgespielt wird nur unter einem Konto"],
   [/^\/api\/auth\//, "Anmeldung, Passwort, E-Mail-Bestaetigung"],
   [/^\/api\/modules\//, "Modul an/aus — offline umgeschaltet stuende die Oberflaeche anders als die Schranke im Server"],
   [/^\/api\/sessions/, "laufende CardVote-Sitzung — eine Abstimmung ohne Server ist keine"],

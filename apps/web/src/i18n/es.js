@@ -2652,6 +2652,8 @@ export default {
   "melder.titel": "Informar de un fallo",
   "bugadmin.titel": "Avisos de error",
   "bugadmin.schalter": "Permitir avisos",
+  "bugadmin.schalterSus": "También en las páginas del alumnado",
+  "bugadmin.ohneKonto": "sin cuenta",
   "bugadmin.alle": "Ver todos",
   "bugadmin.leer": "Aún no hay avisos.",
   "bugadmin.mehrLaden": "Cargar más",

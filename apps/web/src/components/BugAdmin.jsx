@@ -20,22 +20,22 @@ import { useLanguage } from "../i18n";
 export default function BugAdmin() {
   const { t } = useLanguage();
   const [an, setAn] = useState(true);
+  const [sus, setSus] = useState(false);
   const [offen, setOffen] = useState(false);
   const [liste, setListe] = useState(null);
   const [gross, setGross] = useState(null);   // aufgeklappte Meldung
 
   useEffect(() => {
     fetch("/api/bugreport/status").then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d) setAn(!!d.an); }).catch(() => {});
+      .then((d) => { if (d) { setAn(!!d.an); setSus(!!d.sus); } }).catch(() => {});
   }, []);
 
-  const schalten = async (v) => {
-    setAn(v);
-    await fetch("/api/admin/bugreport", {
-      method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ an: v }),
-    }).catch(() => {});
-  };
+  const schreiben = (teil) => fetch("/api/admin/bugreport", {
+    method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(teil),
+  }).catch(() => {});
+  const schalten = (v) => { setAn(v); schreiben({ an: v }); };
+  const schaltenSus = (v) => { setSus(v); schreiben({ sus: v }); };
 
   const SEITE = 10;   // so viele auf einmal — der Rest kommt auf Knopfdruck
   const [mehrDa, setMehrDa] = useState(false);
@@ -87,6 +87,7 @@ export default function BugAdmin() {
     <>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <Toggle checked={an} onChange={schalten} label={t("bugadmin.schalter")} />
+        {an && <Toggle checked={sus} onChange={schaltenSus} label={t("bugadmin.schalterSus")} />}
         <button onClick={laden} style={{ ...btnSecondary, ...btnSmall, marginLeft: "auto" }}>
           {t("bugadmin.alle")}
         </button>
@@ -104,7 +105,7 @@ export default function BugAdmin() {
                   {r.created_at ? new Date(r.created_at).toLocaleString() : ""}
                 </span>
                 {/* Von wem — die Rückfrage geht sonst ins Leere. */}
-                <span style={{ fontSize: 13, fontWeight: 600, flex: 1 }}>{r.email || "—"}</span>
+                <span style={{ fontSize: 13, fontWeight: 600, flex: 1 }}>{r.email || t("bugadmin.ohneKonto")}</span>
                 {/* Kein Anhang-Symbol mehr in der Kopfzeile: das Bild steht
                     seit dem Einbetten darunter, und ein Zeichen daneben sagt
                     dasselbe ein zweites Mal. */}

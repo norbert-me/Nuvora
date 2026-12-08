@@ -21,14 +21,17 @@ import { alsText, anonym, beobachte, leeren, protokoll, umgebung } from "../core
 import { alsJson } from "../core/melden.js";
 import { useLanguage } from "../i18n/index.jsx";
 
-export default function Fehlermelder() {
+// `ohneKonto`: Schuelerseiten. Eigener Weg am Server, Knopf nur, wenn die
+// Administration ihn erlaubt hat, und ohne Anhang.
+export default function Fehlermelder({ ohneKonto = false }) {
+  const ziel = ohneKonto ? "/api/bugreport/offen" : "/api/bugreport";
   // Der Knopf zeigt sich nur, wenn die Administration das Melden erlaubt hat.
   // Sonst stuende er da und die Meldung liefe beim Absenden in ein 403.
-  const [erlaubt, setErlaubt] = useState(true);
+  const [erlaubt, setErlaubt] = useState(!ohneKonto);
   useEffect(() => {
-    fetch("/api/bugreport/status").then((r) => (r.ok ? r.json() : null))
+    fetch(`${ziel}/status`).then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (d) setErlaubt(!!d.an); }).catch(() => {});
-  }, []);
+  }, [ziel]);
   const { t } = useLanguage();
   const [offen, setOffen] = useState(false);
   // Ausgeblendet (Beamer): im Dialog abschaltbar, im Profil wieder an.
@@ -82,7 +85,7 @@ export default function Fehlermelder() {
   const senden = async () => {
     if (!text.trim()) return;
     setBusy(true); setFehler("");
-    const res = await fetch("/api/bugreport", alsJson("POST", {
+    const res = await fetch(ziel, alsJson("POST", {
       message: text.trim(),
       log: mitLog ? alsText() : "",
       umgebung: mitUmg ? umgebung() : "",
@@ -111,7 +114,7 @@ export default function Fehlermelder() {
 
   // Eine Datei anhaengen — vom Auswahldialog, per Ziehen oder aus der Zwischenablage (Screenshot einfuegen).
   const nimmAuf = async (f) => {
-                  if (!f) return;
+                  if (!f || ohneKonto) return;
                   if (f.size > ANHANG_MAX) { setFehler(t("melder.anhangZuGross", { n: Math.round(ANHANG_MAX / 1024 / 1024) })); return; }
                   const daten = await new Promise((res) => {
                     const r = new FileReader();
@@ -139,7 +142,7 @@ export default function Fehlermelder() {
     setZiehtDatei(false);
     [...(ev.dataTransfer?.files || [])].forEach((f) => nimmAuf(f));
   };
-  const nurDateien = (ev) => [...(ev.dataTransfer?.types || [])].includes("Files");
+  const nurDateien = (ev) => !ohneKonto && [...(ev.dataTransfer?.types || [])].includes("Files");
 
   if (!erlaubt || versteckt) return null;
 
@@ -192,7 +195,7 @@ export default function Fehlermelder() {
                   sind mehrere Saetze, und in vier sichtbaren Zeilen tippt man
                   blind. Mindesthoehe statt fester Zeilenzahl, damit es auf dem
                   kleinen Bildschirm den vorhandenen Platz nimmt. */}
-              <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 3000))} rows={8}
+              <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, ohneKonto ? 1000 : 3000))} rows={8}
                 onPaste={(e) => { const dateien2 = [...(e.clipboardData?.files || [])]; if (dateien2.length) { e.preventDefault(); dateien2.forEach((f) => nimmAuf(f)); } }}
                 placeholder={t("melder.platzhalter")} autoFocus
                 style={{ ...inputStyle, width: "100%", lineHeight: 1.5, resize: "vertical",
@@ -219,10 +222,10 @@ export default function Fehlermelder() {
               </button>
               {/* Anhang: bewusst KEIN automatisches Einsammeln — die Datei
                   waehlt die Lehrkraft. */}
-                <button onClick={() => dateiWaehlen(nimmAuf, "*/*", { mehrere: true })} disabled={dateien.length >= ANHANG_ANZAHL}
+                {!ohneKonto && <button onClick={() => dateiWaehlen(nimmAuf, "*/*", { mehrere: true })} disabled={dateien.length >= ANHANG_ANZAHL}
                   style={{ ...btnSecondary, ...btnSmall, ...(dateien.length >= ANHANG_ANZAHL ? { opacity: 0.5 } : {}) }}>
                   {t("melder.anhang")}
-                </button>
+                </button>}
                 {dateien.map((d) => (
                   <span key={d.id} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text2)" }}>
                     {d.name} ({Math.max(1, Math.round(d.groesse / 1024))} KB)

@@ -2641,6 +2641,8 @@ export default {
   "melder.titel": "Fehler melden",
   "bugadmin.titel": "Fehlermeldungen",
   "bugadmin.schalter": "Melden erlauben",
+  "bugadmin.schalterSus": "Auch auf Schülerseiten",
+  "bugadmin.ohneKonto": "ohne Konto",
   "bugadmin.alle": "Alle ansehen",
   "bugadmin.leer": "Noch keine Meldungen.",
   "bugadmin.mehrLaden": "Weitere laden",

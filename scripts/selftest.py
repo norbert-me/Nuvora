@@ -484,6 +484,14 @@ def teste_sicherheit(api, b):
         if status not in (401, 403):
             raise AssertionError(f"/api/bugreport antwortet ohne Anmeldung mit {status} — "
                                  "ein offenes Mailformular ist ein Spam-Werkzeug")
+        # Der Weg der Schuelerseiten ist offen, aber nur mit Erlaubnis: ein
+        # leerer Rumpf darf nie etwas anlegen.
+        status, _ = anonym.call("GET", "/api/bugreport/offen/status", roh=True)
+        if status != 200:
+            raise AssertionError(f"/api/bugreport/offen/status antwortet mit {status}")
+        status, _ = anonym.call("POST", "/api/bugreport/offen", {"message": " "}, roh=True)
+        if status not in (400, 403, 422):
+            raise AssertionError(f"/api/bugreport/offen nimmt eine leere Meldung an ({status})")
         return "7 Datenrouten + Fehlermeldung ohne Token geprueft, alle verschlossen"
 
     def geheime_dateien():
