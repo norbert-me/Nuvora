@@ -63,8 +63,8 @@ export default function HochhausTest({ kursId: kursP, personId: personP, kopf = 
 
   if (!zahlen) {
     return (
-      <div style={{ maxWidth: 560 }}>
-        <p style={{ fontSize: 13, color: "var(--text2)", marginTop: 0 }}>{t("foerder.hoch.einleitung", { oben: OBEN, unten: UNTEN })}</p>
+      <div>
+        <p style={{ fontSize: 13, color: "var(--text2)", marginTop: 0, maxWidth: 780 }}>{t("foerder.hoch.einleitung", { oben: OBEN, unten: UNTEN })}</p>
         {kopf}
         {!extern && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
           <select value={kursId} onChange={(e) => setKursId(e.target.value)} style={selectStyle} aria-label={t("foerder.raster.kurs")}>

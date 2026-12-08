@@ -101,8 +101,8 @@ export default function StandortCheck() {
 
   if (!aufgaben) {
     return (
-      <div style={{ maxWidth: 560 }}>
-        <p style={{ fontSize: 13, color: "var(--text2)", marginTop: 0 }}>{t("foerder.check.einleitung")}{stufe ? ` ${t("foerder.check.stufe", { n: stufe })}` : ""}</p>
+      <div>
+        <p style={{ fontSize: 13, color: "var(--text2)", marginTop: 0, maxWidth: 780 }}>{t("foerder.check.einleitung")}{stufe ? ` ${t("foerder.check.stufe", { n: stufe })}` : ""}</p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
           <select value={block} onChange={(e) => setBlock(e.target.value)} style={selectStyle} aria-label={t("foerder.check.block")}>
             <option value="schnell">{t("foerder.check.schnell")} · {t("foerder.check.aufgaben", { n: schnellAufgaben(stufe).length })}</option>
@@ -160,7 +160,7 @@ export default function StandortCheck() {
 
   const a = aufgaben[pos];
   return (
-    <div style={{ ...cardStyle, maxWidth: 560, padding: 18 }}>
+    <div style={{ ...cardStyle, maxWidth: 780, padding: 18 }}>
       <div style={{ fontSize: 12, color: "var(--text3)", marginBottom: 6 }}>{pos + 1} / {aufgaben.length}</div>
       <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.4, marginBottom: 12 }}>{a.frage}</div>
       {a.bild && (
