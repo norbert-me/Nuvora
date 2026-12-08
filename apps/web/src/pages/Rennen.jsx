@@ -4,7 +4,7 @@
 // gelernte KI merkt sich der Browser, damit sie das Neuladen ueberlebt.
 //
 // Drei Modi in einer Seite:
-//   • Selbst fahren — Pfeiltasten (auf dem Tablet Tasten am Bildschirm),
+//   • Selbst fahren — Pfeiltasten oder WASD (auf dem Tablet Tasten am Bildschirm),
 //     Rundenzeit und Bestzeit.
 //   • KI lernt — eine Generation faehrt gleichzeitig; die Besten werden
 //     kopiert und mutiert. Generation, Kurve und Bestzeit laufen mit;
@@ -12,7 +12,7 @@
 //   • Gegen die KI — selbst fahren gegen die beste bisher gelernte KI.
 import { useEffect, useRef, useState } from "react";
 import RennenTeilen from "../components/RennenTeilen.jsx";
-import { CONTROL_R, Segment, segmentBtn, selectStyle, cardStyle, pageFull, toolbarBtn, toolbarBtnPrimary } from "../components/Icons.jsx";
+import { COLORS, CONTROL_R, Segment, segmentBtn, selectStyle, cardStyle, pageFull, toolbarBtn, toolbarBtnPrimary } from "../components/Icons.jsx";
 import Werkzeugleiste from "../components/Werkzeugleiste.jsx";
 import RennenExperiment from "../components/RennenExperiment.jsx";
 import RennenErklaerung from "../components/RennenErklaerung.jsx";
@@ -46,6 +46,9 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
   const { t } = useLanguage();
   const [modus, setModus] = useState("selbst");          // selbst | ki | gegen
   const [laeuft, setLaeuft] = useState(false);
+  // „Gegen die KI" ohne trainierte KI: ein ausgegrauter Knopf erklaert nichts
+  // (auf dem Tablet gibt es keinen Tooltip) — der Klick sagt, was fehlt.
+  const [ohneKi, setOhneKi] = useState(false);
   const [rate, setRate] = useState(0.15);
   const [anzahl, setAnzahl] = useState(30);
   const [tempo, setTempo] = useState(1);
@@ -62,6 +65,7 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
   // keine gespeicherte KI, kein Uebertrag von der vorigen Strecke.
   const streckeWechseln = (k) => {
     if (k === streckeName) return;
+    setOhneKi(false);
     try { Object.keys(STRECKEN).forEach((n) => localStorage.removeItem(speicherKey(n))); } catch { /* egal */ }
     if (welt.current) welt.current.besteKi = null;
     setStreckeName(k);
@@ -120,13 +124,18 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
   useEffect(() => {
     if (modus === "ki") return undefined;
     const PFEILE = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+    // WASD wirkt wie die Pfeile. `code` meint die Lage der Taste, nicht den
+    // Buchstaben; mit Strg/Cmd bleibt es ein Befehl des Browsers.
+    const WASD = { KeyW: "ArrowUp", KeyA: "ArrowLeft", KeyS: "ArrowDown", KeyD: "ArrowRight" };
+    const richtung = (e) => (PFEILE.includes(e.key) ? e.key : WASD[e.code]);
     const runter = (e) => {
-      if (!PFEILE.includes(e.key)) return;
+      const r = richtung(e);
+      if (!r || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();             // sonst scrollt die Seite mit
-      tasten.current[e.key] = true;
+      tasten.current[r] = true;
       if (!laeuftRef.current) setLaeuft(true);
     };
-    const hoch = (e) => { if (PFEILE.includes(e.key)) tasten.current[e.key] = false; };
+    const hoch = (e) => { const r = richtung(e); if (r) tasten.current[r] = false; };
     window.addEventListener("keydown", runter);
     window.addEventListener("keyup", hoch);
     return () => { window.removeEventListener("keydown", runter); window.removeEventListener("keyup", hoch); };
@@ -321,21 +330,27 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
     return () => mq.removeEventListener("change", f);
   }, []);
 
+  const waehleModus = (m) => {
+    const fehlt = m === "gegen" && !hatKi && modus !== "gegen";
+    setOhneKi(fehlt);
+    if (!fehlt) setModus(m);
+  };
+
   return (
     <div style={pageFull}>
       <Werkzeugleiste style={{ marginBottom: 12 }}
         links={(
           // Vier Betriebsarten nebeneinander sind auf dem Handy breiter als das Fenster: dort eine Auswahl.
           schmal ? (
-            <select value={modus} onChange={(e) => setModus(e.target.value)} style={{ ...selectStyle, minWidth: 0, maxWidth: "100%" }} aria-label={t("rennen.titel")}>
+            <select value={modus} onChange={(e) => waehleModus(e.target.value)} style={{ ...selectStyle, minWidth: 0, maxWidth: "100%" }} aria-label={t("rennen.titel")}>
               {["selbst", "ki", "gegen", "experiment"].map((m) => (
-                <option key={m} value={m} disabled={m === "gegen" && !hatKi && modus !== "gegen"}>{t(`rennen.modus.${m}`)}</option>
+                <option key={m} value={m}>{t(`rennen.modus.${m}`)}</option>
               ))}
             </select>
           ) : (
           <Segment>
             {["selbst", "ki", "gegen", "experiment"].map((m) => (
-              <button key={m} onClick={() => setModus(m)} aria-pressed={modus === m} disabled={m === "gegen" && !hatKi && modus !== "gegen"}
+              <button key={m} onClick={() => waehleModus(m)} aria-pressed={modus === m}
                 title={m === "gegen" && !hatKi ? t("rennen.erstLernen") : undefined}
                 style={{ ...segmentBtn, fontWeight: modus === m ? 700 : 500, color: modus === m ? "var(--accent)" : "var(--text2)" }}>
                 {t(`rennen.modus.${m}`)}
@@ -361,8 +376,17 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
         </Segment>
       </Werkzeugleiste>
 
+      {ohneKi && !hatKi && (
+        <div role="alert" style={{ ...cardStyle, padding: "8px 12px", marginBottom: 12, color: COLORS.danger, fontSize: 14 }}>
+          {t("rennen.erstLernen")}
+        </div>
+      )}
+
       {modus === "experiment" && <RennenExperiment strecke={strecke} t={t} />}
-      <div style={{ ...cardStyle, padding: 0, overflow: "hidden", position: "relative", display: modus === "experiment" ? "none" : "block" }}>
+      <div style={{ ...cardStyle, padding: 0, overflow: "hidden", position: "relative", display: modus === "experiment" ? "none" : "block",
+        // Die Strecke muss ganz ins Fenster passen: auf breiten Schirmen bestimmt die HOEHE die
+        // Breite. Nicht unter 560 px, sonst liegen die Felder auf der Karte uebereinander.
+        width: `min(100%, max(560px, calc((100dvh - 180px) * ${BREITE / HOEHE})))`, margin: "0 auto" }}>
         <canvas ref={canvas} width={BREITE} height={HOEHE} style={{ width: "100%", height: "auto", display: "block" }} />
 
         {/* Startbild mit Erklaerung — beim Oeffnen und bei jeder Pause. Es liegt UNTER
