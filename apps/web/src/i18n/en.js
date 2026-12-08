@@ -1709,6 +1709,8 @@ export default {
   "foerder.kindWaehlen": "Choose child …",
   "foerder.fachAnderes": "Other",
   "foerder.suche": "Search child or subject",
+  "foerder.alleKinder": "Show all children",
+  "foerder.keinBedarf": "No child has a support focus or measure recorded yet.",
   "foerder.fach": "Subject",
   "foerder.art.fach": "Subject",
   "foerder.art.allgemein": "General",

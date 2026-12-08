@@ -1694,6 +1694,8 @@ export default {
   "foerder.kindWaehlen": "Kind wählen …",
   "foerder.fachAnderes": "Anderes",
   "foerder.suche": "Kind oder Fach suchen",
+  "foerder.alleKinder": "Alle Kinder zeigen",
+  "foerder.keinBedarf": "Noch bei keinem Kind ist ein Förderschwerpunkt oder eine Maßnahme vermerkt.",
   "foerder.fach": "Fach",
   "foerder.art.fach": "Fach",
   "foerder.art.allgemein": "Allgemein",

@@ -103,8 +103,12 @@ function NeuDialog({ onClose, onFertig }) {
   const [art, setArt] = useState("fach");
   const [fach, setFach] = useState("Mathematik");
   const [fehler, setFehler] = useState("");
+  const [alle, setAlle] = useState(false);
   useEffect(() => { hol("/api/personen", []).then((d) => setPersonen(Array.isArray(d) ? d : [])); }, []);
   const sortiert = useMemo(() => [...personen].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })), [personen]);
+  // Nur Kinder, bei denen ein Förderschwerpunkt oder eine Maßnahme vermerkt ist;
+  // wer noch nichts vermerkt hat, findet sein Kind über „Alle Kinder".
+  const kandidaten = useMemo(() => (alle ? sortiert : sortiert.filter((p) => p.foerderbedarf)), [alle, sortiert]);
   const anlegen = async () => {
     setFehler("");
     const r = await fetch(API, alsJson("POST", { person_id: Number(personId), art, fach: art === "fach" ? fach : "", inhalt: leererPlan() })).catch(() => null);
@@ -115,7 +119,11 @@ function NeuDialog({ onClose, onFertig }) {
     <Modal onClose={onClose} width={440} title={t("foerder.neu")}>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <SuchSelect value={personId} onChange={setPersonId} leerLabel={t("foerder.kindWaehlen")} style={{ width: "100%" }}
-          optionen={sortiert.map((p) => ({ wert: String(p.id), label: `${p.name}${p.kurse?.length ? ` · ${p.kurse.join(", ")}` : ""}` }))} />
+          optionen={kandidaten.map((p) => ({ wert: String(p.id), label: p.name }))} />
+        <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, cursor: "pointer" }}>
+          <input type="checkbox" checked={alle} onChange={(e) => setAlle(e.target.checked)} />{t("foerder.alleKinder")}
+        </label>
+        {!alle && sortiert.length > 0 && kandidaten.length === 0 && <p style={{ fontSize: 13, color: "var(--text3)", margin: 0 }}>{t("foerder.keinBedarf")}</p>}
         <Segment>
           {["fach", "allgemein"].map((a) => (
             <button key={a} onClick={() => setArt(a)} aria-pressed={art === a}

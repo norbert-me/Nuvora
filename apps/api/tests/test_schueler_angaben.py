@@ -128,3 +128,23 @@ async def test_kursliste_markiert_weitere_foerderschwerpunkte(s):
     k = (await KU.list_kinder(kurs.id, user=u, db=s))[0]
     assert k.foerder is False and k.sonder == ["LRS"], "LRS hat ein eigenes Kuerzel"
     assert "Hören" not in str(k.model_dump())
+
+
+@pytest.mark.asyncio
+async def test_personenliste_sagt_nur_ob_foerderbedarf_besteht(s):
+    from app.models import Person
+    from app.routers import personen as PE
+
+    u, kind, _ = await _welt(s)
+    p = Person(owner_id=u.id, name="Mia")
+    s.add(p)
+    await s.flush()
+    kind.person_id = p.id
+    await s.commit()
+    liste = await PE.list_personen(user=u, db=s)
+    assert [x.foerderbedarf for x in liste] == [False]
+    p.foerder = ["Lernen"]
+    await s.commit()
+    liste = await PE.list_personen(user=u, db=s)
+    assert [x.foerderbedarf for x in liste] == [True]
+    assert "Lernen" not in str([x.model_dump() for x in liste]), "welcher Schwerpunkt, steht nicht in der Liste"

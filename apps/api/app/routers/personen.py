@@ -32,6 +32,9 @@ class PersonOut(BaseModel):
     niveau: str = ""
     kurse: List[str] = []
     has_photo: bool = False
+    # Nur DASS ein Foerderschwerpunkt oder eine Massnahme vermerkt ist, nie welche
+    # (Art. 9) — damit der Foerderplan nur Kinder mit Bedarf anbieten kann.
+    foerderbedarf: bool = False
     model_config = {"from_attributes": True}
 
 
@@ -129,7 +132,9 @@ async def list_personen(user: User = Depends(get_current_user), db: AsyncSession
         for k in je_zeile.get(z.id, []):
             if k.name not in namen:
                 namen.append(k.name)
-    return [PersonOut(id=p.id, name=p.name, niveau=p.niveau or "",
+    bedarf = {p.id for p in leute if p.foerder or p.massnahmen}
+    bedarf |= {z.person_id for z in zeilen if z.foerder or z.massnahmen}
+    return [PersonOut(id=p.id, name=p.name, niveau=p.niveau or "", foerderbedarf=p.id in bedarf,
                       kurse=je_person.get(p.id, []), has_photo=p.has_photo) for p in leute]
 
 

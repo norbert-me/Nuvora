@@ -1710,6 +1710,8 @@ export default {
   "foerder.kindWaehlen": "Elegir alumno …",
   "foerder.fachAnderes": "Otra",
   "foerder.suche": "Buscar alumno o asignatura",
+  "foerder.alleKinder": "Mostrar todos los alumnos",
+  "foerder.keinBedarf": "Aún no hay ningún alumno con enfoque o medida de apoyo registrado.",
   "foerder.fach": "Asignatura",
   "foerder.art.fach": "Asignatura",
   "foerder.art.allgemein": "General",
