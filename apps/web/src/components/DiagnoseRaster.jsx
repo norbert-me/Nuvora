@@ -11,6 +11,7 @@ import { useThemen } from "../core/topics.js";
 import { FAECHER, bereicheFuer, einKey, fachVonKurs } from "../core/foerdervorlagen.js";
 import { planErgaenzen } from "../core/foerderplanApi.js";
 import { stufeAusPct, themenErgebnis } from "../core/diagnose.js";
+import { BLOECKE, aufgabenFuer } from "../core/standortcheck.js";
 import { useLanguage } from "../i18n/index.jsx";
 
 const REIHE = [undefined, 2, 1, 0];          // Tipp-Reihenfolge: leer → sicher → teils → nicht
@@ -38,6 +39,8 @@ export default function DiagnoseRaster() {
   const [zuordnung, setZuordnung] = useState(() => lokal("foerder_themen") || {});
   const [belege, setBelege] = useState({});     // { personId: { pct, n } } — woraus der Vorschlag entstand
   const [holt, setHolt] = useState(false);
+  // Standortcheck von Papier: die Spalten sind die Aufgaben des Blocks (je eine Teilkompetenz) statt der Teilkompetenzen eines Themas.
+  const [check, setCheck] = useState("");
 
   useEffect(() => { hol("/api/kurse", []).then((d) => setKurse(Array.isArray(d) ? d : [])); }, []);
   useEffect(() => {
@@ -79,9 +82,15 @@ export default function DiagnoseRaster() {
     setHolt(false);
   };
 
+  // Bei den Aufgaben des Checks gibt es kein „teils“: richtig, falsch oder nicht gewertet.
+  const reihe = check ? [undefined, 2, 0] : REIHE;
+  const spalten = check
+    ? aufgabenFuer(check).map((a, i) => ({ key: einKey(a.bereich, a.aussage), kopf: `${i + 1}.`, titel: `${a.frage} — ${a.aussage}` }))
+    : (bereich ? bereich.bausteine.map((b) => ({ key: einKey(bereich.bereich, b), kopf: b, titel: b })) : []);
+  useEffect(() => { if (check) setFach("Mathematik"); }, [check]);
   const tipp = (pid, key) => setWerte((w) => {
     const jetzt = w[pid]?.[key];
-    const naechste = REIHE[(REIHE.indexOf(jetzt) + 1) % REIHE.length];
+    const naechste = reihe[(reihe.indexOf(jetzt) + 1) % reihe.length];
     const neu = { ...(w[pid] || {}) };
     if (naechste === undefined) delete neu[key]; else neu[key] = naechste;
     return { ...w, [pid]: neu };
@@ -104,22 +113,26 @@ export default function DiagnoseRaster() {
           <option value="">{t("foerder.raster.kursWaehlen")}</option>
           {kurse.map((k) => <option key={k.id} value={k.id}>{k.fach ? `${k.fach} · ` : ""}{k.name}</option>)}
         </select>
-        {!kursFach && (
+        <select value={check} onChange={(e) => { setCheck(e.target.value); setWerte({}); setBelege({}); setErgebnis(null); }} style={{ ...selectStyle, maxWidth: 280 }} aria-label={t("foerder.raster.quelle")}>
+          <option value="">{t("foerder.raster.nachThema")}</option>
+          {BLOECKE.map((b) => <option key={b.key} value={b.key}>{t("foerder.raster.checkBlock", { block: b.name })}</option>)}
+        </select>
+        {!kursFach && !check && (
           <select value={fach} onChange={(e) => setFach(e.target.value)} style={selectStyle} aria-label={t("foerder.fach")}>
             {FAECHER.map((f) => <option key={f} value={f}>{f}</option>)}
           </select>
         )}
-        {gruppen.length > 1 && (
+        {!check && gruppen.length > 1 && (
           <select value={gruppe} onChange={(e) => setGruppe(e.target.value)} style={{ ...selectStyle, maxWidth: 260 }} aria-label={t("foerder.gruppe")}>
             {gruppen.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
         )}
-        <select value={bereich?.bereich || ""} onChange={(e) => { setBereichName(e.target.value); setWerte({}); setBelege({}); setErgebnis(null); }} style={{ ...selectStyle, maxWidth: 300 }} aria-label={t("foerder.raster.thema")}>
+        {!check && <select value={bereich?.bereich || ""} onChange={(e) => { setBereichName(e.target.value); setWerte({}); setBelege({}); setErgebnis(null); }} style={{ ...selectStyle, maxWidth: 300 }} aria-label={t("foerder.raster.thema")}>
           {sichtbar.map((b) => <option key={b.bereich} value={b.bereich}>{b.bereich}</option>)}
-        </select>
+        </select>}
       </div>
 
-      {kursId && bereich && (
+      {kursId && bereich && !check && (
         <div style={{ ...cardStyle, padding: 12, marginBottom: 12 }}>
           <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>{t("foerder.raster.belege")}</div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -131,14 +144,14 @@ export default function DiagnoseRaster() {
       )}
       {!kursId && <p style={{ fontSize: 13, color: "var(--text3)" }}>{t("foerder.raster.hinweis")}</p>}
       {kursId && kinder.length === 0 && <p style={{ fontSize: 13, color: "var(--text3)" }}>{t("foerder.raster.keineKinder")}</p>}
-      {kursId && kinder.length > 0 && bereich && (
+      {kursId && kinder.length > 0 && spalten.length > 0 && (
         <div style={{ overflowX: "auto" }}>
           <table style={{ borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
               <tr>
                 <th style={{ textAlign: "left", padding: "4px 8px", position: "sticky", left: 0, background: "var(--bg)" }} />
-                {bereich.bausteine.map((b) => (
-                  <th key={b} style={{ padding: "4px 8px", fontWeight: 600, fontSize: 12, maxWidth: 150, verticalAlign: "bottom", textAlign: "left" }} title={b}>{b}</th>
+                {spalten.map((c) => (
+                  <th key={c.key} style={{ padding: "4px 8px", fontWeight: 600, fontSize: 12, maxWidth: 150, verticalAlign: "bottom", textAlign: check ? "center" : "left" }} title={c.titel}>{c.kopf}</th>
                 ))}
               </tr>
             </thead>
@@ -149,12 +162,12 @@ export default function DiagnoseRaster() {
                     {k.name}
                     {belege[k.person_id] && <span style={{ fontSize: 11, color: "var(--text3)", marginLeft: 6 }} title={t("foerder.raster.beleg", { n: belege[k.person_id].n })}>{Math.round(belege[k.person_id].pct)} %</span>}
                   </td>
-                  {bereich.bausteine.map((b) => {
-                    const key = einKey(bereich.bereich, b);
+                  {spalten.map((c) => {
+                    const key = c.key;
                     const w = k.person_id ? werte[k.person_id]?.[key] : undefined;
                     return (
-                      <td key={b} style={{ padding: 2, textAlign: "center" }}>
-                        <button onClick={() => k.person_id && tipp(k.person_id, key)} disabled={!k.person_id} aria-label={`${k.name}: ${b}`}
+                      <td key={c.key} style={{ padding: 2, textAlign: "center" }}>
+                        <button onClick={() => k.person_id && tipp(k.person_id, key)} disabled={!k.person_id} aria-label={`${k.name}: ${c.titel}`}
                           style={{ width: 36, height: 30, borderRadius: CONTROL_R, border: "1px solid var(--border2)", background: w === undefined ? "var(--card)" : "var(--bg2)", color: w === undefined ? "var(--text3)" : FARBE[w], fontWeight: 700, cursor: "pointer" }}>
                           {w === undefined ? "·" : ZEICHEN[w]}
                         </button>
@@ -170,7 +183,7 @@ export default function DiagnoseRaster() {
       {kursId && kinder.length > 0 && (
         <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: 14, flexWrap: "wrap" }}>
           <button onClick={uebernehmen} disabled={!mitWerten.length || laeuft} style={{ ...btnPrimary, opacity: mitWerten.length && !laeuft ? 1 : 0.5 }}>{t("foerder.raster.uebernehmen")}</button>
-          <span style={{ fontSize: 12, color: "var(--text3)" }}>{t("foerder.raster.legende")}</span>
+          <span style={{ fontSize: 12, color: "var(--text3)" }}>{t(check ? "foerder.raster.legendeCheck" : "foerder.raster.legende")}</span>
           {ergebnis && (
             <span style={{ fontSize: 13, color: ergebnis.fehler ? C.danger : "var(--text2)" }}>
               {t("foerder.raster.ergebnis", { neu: ergebnis.neu, erg: ergebnis.ergaenzt, ohne: ergebnis.uebersprungen })}{ergebnis.fehler ? ` · ${t("foerder.raster.fehler", { n: ergebnis.fehler })}` : ""}
