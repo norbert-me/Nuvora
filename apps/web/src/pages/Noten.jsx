@@ -854,7 +854,7 @@ export default function Noten() {
         );
       })()}
 
-      {statOffen && <NotenStatistik noten={statNoten} stufung={stufung} stellen={stellen} t={t} />}
+      {statOffen && !susModus && <NotenStatistik noten={statNoten} stufung={stufung} stellen={stellen} t={t} />}
 
       {ladefehler && loadedOnce.current && (
         <div role="alert" style={{ fontSize: 13, color: C.danger, marginBottom: 8 }}>{t("noten.ladefehlerAlt")} <button onClick={() => load(classId)} style={linkBtn}>{t("noten.nochmalLaden")}</button></div>
@@ -911,7 +911,9 @@ export default function Noten() {
               aller Angaben weg. */}
           {/* SuS-Modus: alle Zellen ausser dem Namen bleiben leer — Platz und
               Raster bleiben, nur die Zahlen sind weg. */}
-          {susModus && <style>{".sus-modus tbody td:not(:first-child) > * { visibility: hidden; }"}</style>}
+          {/* `color` faengt nackten Text (Quartalsnote), Hintergrund und Rahmen verrieten sonst, wo
+              eine Note fehlt, wer gefehlt hat und wer LE ist. */}
+          {susModus && <style>{".sus-modus tbody td:not(:first-child) { color: transparent !important; background: var(--card) !important; box-shadow: none !important; } .sus-modus tbody td:not(:first-child) > * { visibility: hidden; }"}</style>}
           {/* Die Spalte der offenen Zelle: als Tönung ÜBER der Zelle, per CSS. Als Inline-Stil
               je Zelle hing die Hervorhebung an jeder Zeile — jede geöffnete Zelle zeichnete
               die ganze Tabelle neu. Die Tönung ist durchsichtig, Markierungen darunter bleiben sichtbar. */}
@@ -1082,8 +1084,8 @@ export default function Noten() {
                       {/* Nummer in fester Breite, rechtsbuendig: sonst faengt
                           „10. Jamiro" weiter rechts an als „7. Selina" und die
                           Namensspalte franst aus. */}
-                      <span style={{ display: "inline-block", width: 26, textAlign: "right", color: "var(--text3)", fontWeight: 400, marginRight: 8, fontVariantNumeric: "tabular-nums" }}>{si + 1}.</span><span title={notenFehlen(s.student_id) ? t("noten.notenFehlen") : undefined}
-                        style={notenFehlen(s.student_id) ? { background: `${C.warning}33`, borderRadius: 6, padding: "1px 6px", margin: "0 -6px" } : undefined}>{kurz.name(s.name)}</span>{s.le && <span title={t("kurse.leHint")} style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: C.warning }}>LE</span>}
+                      <span style={{ display: "inline-block", width: 26, textAlign: "right", color: "var(--text3)", fontWeight: 400, marginRight: 8, fontVariantNumeric: "tabular-nums" }}>{si + 1}.</span><span title={!susModus && notenFehlen(s.student_id) ? t("noten.notenFehlen") : undefined}
+                        style={!susModus && notenFehlen(s.student_id) ? { background: `${C.warning}33`, borderRadius: 6, padding: "1px 6px", margin: "0 -6px" } : undefined}>{kurz.name(s.name)}</span>{s.le && !susModus && <span title={t("kurse.leHint")} style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: C.warning }}>LE</span>}
                     </button>
                   </td>
                   {qTag && (
@@ -1451,18 +1453,24 @@ function NotenStatistik({ noten, stufung, stellen = 2, t }) {
   // derselben Sache (Wert gross, Beschriftung klein, getoente Flaeche). Der
   // Umschlag traegt nur die Breitenverteilung der Zeile.
   const tile = (label, value) => (
-    <div style={{ flex: "1 1 90px", minWidth: 80 }}><StatCard label={label} value={value} /></div>
+    <div style={{ flex: "1 0 auto", minWidth: 80 }}><StatCard label={label} value={value} /></div>
   );
   return (
     <div style={{ padding: 16, background: "var(--card)", borderRadius: cardStyle.borderRadius, border: "1px solid var(--border)", marginBottom: 16 }}>
       <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>{t("noten.statTitle")}</div>
       {/* Nachkommastellen wie in der Tabelle (Ansicht) — vorher fest zwei. */}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-        {tile(t("noten.statAvg"), kommaRund(avg, stellen))}
-        {tile(t("noten.statMedian"), kommaRund(median, stellen))}
-        {tile(t("noten.statSd"), `±${kommaRund(sd, stellen)}`)}
+      {/* Kennzahlen links, Verteilung daneben: untereinander war das Feld doppelt so hoch und schob
+          die Tabelle aus dem Bild. Auf schmalem Fenster bricht es um. */}
+      <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "stretch" }}>
+        <div style={{ flex: "0 1 140px", display: "flex", flexDirection: "column", gap: 8, justifyContent: "space-between" }}>
+          {tile(t("noten.statAvg"), kommaRund(avg, stellen))}
+          {tile(t("noten.statMedian"), kommaRund(median, stellen))}
+          {tile(t("noten.statSd"), `±${kommaRund(sd, stellen)}`)}
+        </div>
+        <div style={{ flex: "1 1 280px", minWidth: 0 }}>
+          <NotenVerteilung werte={noten} stufung={stufung} />
+        </div>
       </div>
-      <NotenVerteilung werte={noten} stufung={stufung} />
     </div>
   );
 }
