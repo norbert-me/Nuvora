@@ -115,3 +115,18 @@ async def test_fortschreiben_leert_ergebnisse(s):
     z = k.inhalt["ziele"][0]
     assert z["ziel"] == "a" and z["ergebnis"] == "" and z["erreicht"] == ""
     assert k.inhalt["eltern"] == {"datum": "", "weg": ""} and k.id != pl.id
+
+
+@pytest.mark.asyncio
+async def test_beobachtungen_mit_datum_leere_fallen_weg_und_gehoeren_zur_fassung(s):
+    u, p = await _konto(s)
+    pl = await F.anlegen(F.PlanIn(person_id=p.id, inhalt={"beobachtungen": [
+        {"datum": "2026-10-05", "text": "Hat die Aufgabe allein gelöst"}, {"datum": "kaputt", "text": "ohne Datum"},
+        {"datum": "2026-10-06", "text": "   "}]}), user=u, db=s)
+    d = await F.lesen(pl.id, user=u, db=s)
+    assert d.inhalt["beobachtungen"] == [{"datum": "2026-10-05", "text": "Hat die Aufgabe allein gelöst"},
+                                         {"datum": "", "text": "ohne Datum"}]
+    k = await F.kopie(pl.id, user=u, db=s)
+    assert k.inhalt["beobachtungen"] == []
+    with pytest.raises(HTTPException):
+        await F.anlegen(F.PlanIn(person_id=p.id, inhalt={"beobachtungen": [{"text": "x"}] * (F.MAX_BEOBACHTUNGEN + 1)}), user=u, db=s)

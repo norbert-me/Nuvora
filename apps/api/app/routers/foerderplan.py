@@ -38,6 +38,7 @@ ARTEN = ("allgemein", "fach")
 ERREICHT = ("", "ja", "teilweise", "nein")
 ELTERN_WEGE = ("", "persoenlich", "telefon", "schriftlich")
 MAX_ZIELE = 40
+MAX_BEOBACHTUNGEN = 200
 MAX_TEXT = 4000
 MAX_KURZ = 400
 
@@ -76,6 +77,14 @@ def _inhalt(roh) -> dict:
             "erreicht": erreicht,
         })
     out["ziele"] = zs
+    # Beobachtungen: ein Protokoll mit Datum — was im Unterricht auffiel, solange
+    # der Plan laeuft. Der Plan sagt, was erreicht werden soll; hier steht, was
+    # man gesehen hat.
+    beo = roh.get("beobachtungen") or []
+    if not isinstance(beo, list) or len(beo) > MAX_BEOBACHTUNGEN:
+        raise HTTPException(400, f"Höchstens {MAX_BEOBACHTUNGEN} Beobachtungen je Plan")
+    out["beobachtungen"] = [{"datum": _datum(b.get("datum")), "text": _t(b.get("text"), 2000)}
+                            for b in beo if isinstance(b, dict) and _t(b.get("text"), 2000)]
     e = roh.get("eltern") if isinstance(roh.get("eltern"), dict) else {}
     out["eltern"] = {"datum": _t(e.get("datum"), 10),
                      "weg": e.get("weg") if e.get("weg") in ELTERN_WEGE else ""}
@@ -208,6 +217,7 @@ async def kopie(plan_id: int, user: User = Depends(require_module), db: AsyncSes
     for z in inh["ziele"]:
         z["ergebnis"], z["erreicht"] = "", ""
     inh["eltern"] = {"datum": "", "weg": ""}
+    inh["beobachtungen"] = []      # sie gehoeren zur Fassung, in der sie entstanden
     neu = Foerderplan(owner_id=user.id, person_id=pl.person_id, kurs_id=pl.kurs_id, art=pl.art,
                       fach=pl.fach, von="", bis="", inhalt=inh)
     db.add(neu)

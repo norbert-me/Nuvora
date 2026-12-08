@@ -30,6 +30,7 @@ import { useLanguage } from "../i18n/index.jsx";
 
 const API = "/api/foerderplan";
 const ERREICHT = ["", "ja", "teilweise", "nein"];
+const heute = () => new Date().toISOString().slice(0, 10);
 
 export default function Foerderplan() {
   const [params] = useSearchParams();
@@ -165,6 +166,7 @@ const alsBasis = (d) => ({
   art: d.art || "fach", fach: d.fach || "", kurs_id: d.kurs_id ?? null, von: d.von || "", bis: d.bis || "",
   ...leererPlan(), ...(d.inhalt || {}),
   ziele: (d.inhalt?.ziele || []).map((z) => ({ ...leeresZiel(), ...z })),
+  beobachtungen: (d.inhalt?.beobachtungen || []).map((b) => ({ datum: "", text: "", ...b })),
   eltern: { datum: "", weg: "", ...(d.inhalt?.eltern || {}) },
 });
 
@@ -282,6 +284,20 @@ function Editor({ id }) {
       {w.ziele.map((z, i) => (
         <ZielKarte key={i} z={z} i={i} n={w.ziele.length} bereiche={bereiche} t={t}
           set={(teil) => setZiel(i, teil)} weg={() => weg(i)} schieben={(d) => schieben(i, d)} />
+      ))}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "18px 0 8px" }}>
+        <span style={{ fontSize: 16, fontWeight: 700, flex: 1 }}>{t("foerder.beobachtungen")}</span>
+        <AddButton onClick={() => e.setz({ beobachtungen: [...w.beobachtungen, { datum: heute(), text: "" }] })} title={t("foerder.beobachtungNeu")} />
+      </div>
+      {w.beobachtungen.length === 0 && <p style={{ fontSize: 13, color: "var(--text3)" }}>{t("foerder.keineBeobachtungen")}</p>}
+      {w.beobachtungen.map((b, i) => (
+        <div key={i} style={{ ...cardStyle, display: "flex", gap: 8, alignItems: "flex-start", padding: 10, marginBottom: 6 }}>
+          <input type="date" value={b.datum} onChange={(ev) => e.setz({ beobachtungen: w.beobachtungen.map((x, k) => (k === i ? { ...x, datum: ev.target.value } : x)) })} style={{ ...inputStyle, flex: "0 0 auto" }} />
+          <AutoTextarea value={b.text} onChange={(ev) => e.setz({ beobachtungen: w.beobachtungen.map((x, k) => (k === i ? { ...x, text: ev.target.value } : x)) })}
+            rows={1} placeholder={t("foerder.beobachtungHint")} style={{ ...feld, flex: 1, minWidth: 0 }} />
+          <button onClick={() => e.setz({ beobachtungen: w.beobachtungen.filter((_, k) => k !== i) })} className="icon-btn" style={iconBtn} title={t("common.delete")} aria-label={t("common.delete")}><Icon d={ICONS.trash} size={16} color={C.danger} /></button>
+        </div>
       ))}
 
       {fach && (<>

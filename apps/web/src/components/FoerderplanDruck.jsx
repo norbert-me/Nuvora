@@ -70,6 +70,9 @@ export default function FoerderplanDruck({ plan, name }) {
           </table>
         )}
 
+        {(plan.beobachtungen || []).length > 0 && (
+          <Block titel={t("foerder.beobachtungen")} text={plan.beobachtungen.map((b) => `${tag(b.datum) || "–"}: ${b.text}`).join("\n")} />
+        )}
         {fach && <Block titel={t("foerder.absprache.lehrkraft")} text={plan.absprache_lehrkraft} />}
         {fach && <Block titel={t("foerder.absprache.kind")} text={plan.absprache_kind} />}
         <Block titel={t("foerder.ausserschulisch")} text={plan.ausserschulisch} />

@@ -120,7 +120,7 @@ export const leeresZiel = (bereich = "", ziel = "") => ({
 export const leererPlan = () => ({
   staerken: "", foerderbereiche: "", interessen: "", besonderheiten: "", absprache_lehrkraft: "",
   absprache_kind: "", ausserschulisch: "", bisherige_massnahmen: "", familie: "", zusammenarbeit_eltern: "",
-  ziele: [], eltern: { datum: "", weg: "" },
+  ziele: [], beobachtungen: [], eltern: { datum: "", weg: "" },
 });
 
 const nummer = (x) => String(x).replace(".", ",");
