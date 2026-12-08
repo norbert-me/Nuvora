@@ -3,10 +3,14 @@
 // teils → nicht sicher → leer). „Übernehmen" schreibt die Stufen in die Pläne: vorhandene Pläne
 // werden ergänzt, Kinder mit Lücken bekommen einen neuen, Kinder ohne Lücken keinen.
 import { useEffect, useMemo, useState } from "react";
-import { COLORS as C, CONTROL_R, btnPrimary, selectStyle } from "./Icons.jsx";
+import { COLORS as C, CONTROL_R, btnPrimary, btnSecondary, cardStyle, selectStyle } from "./Icons.jsx";
+import ThemenWahl from "./ThemenWahl.jsx";
+import { lokal, sichern } from "../core/ansichten.js";
 import { hol } from "../core/melden.js";
+import { useThemen } from "../core/topics.js";
 import { FAECHER, bereicheFuer, einKey } from "../core/foerdervorlagen.js";
 import { planErgaenzen } from "../core/foerderplanApi.js";
+import { stufeAusPct, themenErgebnis } from "../core/diagnose.js";
 import { useLanguage } from "../i18n/index.jsx";
 
 const REIHE = [undefined, 2, 1, 0];          // Tipp-Reihenfolge: leer → sicher → teils → nicht
@@ -26,6 +30,11 @@ export default function DiagnoseRaster() {
   const [werte, setWerte] = useState({});       // { personId: { key: stufe } }
   const [ergebnis, setErgebnis] = useState(null);
   const [laeuft, setLaeuft] = useState(false);
+  const topics = useThemen();
+  // Welche Nuvora-Themen zu welchem Bereich gehören — am Konto gemerkt, je Fach.
+  const [zuordnung, setZuordnung] = useState(() => lokal("foerder_themen") || {});
+  const [belege, setBelege] = useState({});     // { personId: { pct, n } } — woraus der Vorschlag entstand
+  const [holt, setHolt] = useState(false);
 
   useEffect(() => { hol("/api/kurse", []).then((d) => setKurse(Array.isArray(d) ? d : [])); }, []);
   useEffect(() => {
@@ -34,8 +43,37 @@ export default function DiagnoseRaster() {
   }, [kursId]);
   useEffect(() => { setGruppe(gruppen[0] || ""); }, [gruppen]);
   const sichtbar = gruppe ? bereiche.filter((b) => b.gruppe === gruppe) : bereiche;
-  useEffect(() => { setBereichName(sichtbar[0]?.bereich || ""); setWerte({}); setErgebnis(null); }, [gruppe, fach]);
+  useEffect(() => { setBereichName(sichtbar[0]?.bereich || ""); setWerte({}); setBelege({}); setErgebnis(null); }, [gruppe, fach]);
   const bereich = sichtbar.find((b) => b.bereich === bereichName) || sichtbar[0];
+
+  const gewaehlteThemen = zuordnung[fach]?.[bereich?.bereich] || [];
+  const themenSetzen = (ids) => {
+    const neu = { ...zuordnung, [fach]: { ...(zuordnung[fach] || {}), [bereich.bereich]: ids } };
+    setZuordnung(neu);
+    sichern("foerder_themen", neu);
+  };
+  // Vorschlag aus Klassenarbeiten, Quizzen und Karten: je Kind der gewichtete Stand in den
+  // zugeordneten Themen → ✓ ab 75 %, ~ ab 50 %, ✗ darunter. Wo zu wenig vorliegt, bleibt die Zelle leer.
+  const ausErgebnissen = async () => {
+    const kurs = kurse.find((k) => String(k.id) === String(kursId));
+    setHolt(true);
+    const je = {};
+    for (const c of kurs?.classes || []) {
+      const d = await hol(`/api/classes/${c.id}/themenprofil?kurs_id=${kursId}`, null);
+      for (const sch of d?.schueler || []) je[sch.student_id] = sch.themen || [];
+    }
+    const neueWerte = {}, neueBelege = {};
+    for (const k of kinder) {
+      if (!k.person_id) continue;
+      const r = themenErgebnis(je[k.student_id] || [], gewaehlteThemen);
+      if (!r) continue;
+      neueBelege[k.person_id] = r;
+      neueWerte[k.person_id] = Object.fromEntries(bereich.bausteine.map((b) => [einKey(bereich.bereich, b), stufeAusPct(r.pct)]));
+    }
+    setWerte((w) => ({ ...w, ...neueWerte }));
+    setBelege(neueBelege);
+    setHolt(false);
+  };
 
   const tipp = (pid, key) => setWerte((w) => {
     const jetzt = w[pid]?.[key];
@@ -70,11 +108,21 @@ export default function DiagnoseRaster() {
             {gruppen.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
         )}
-        <select value={bereich?.bereich || ""} onChange={(e) => { setBereichName(e.target.value); setWerte({}); setErgebnis(null); }} style={{ ...selectStyle, maxWidth: 300 }} aria-label={t("foerder.raster.thema")}>
+        <select value={bereich?.bereich || ""} onChange={(e) => { setBereichName(e.target.value); setWerte({}); setBelege({}); setErgebnis(null); }} style={{ ...selectStyle, maxWidth: 300 }} aria-label={t("foerder.raster.thema")}>
           {sichtbar.map((b) => <option key={b.bereich} value={b.bereich}>{b.bereich}</option>)}
         </select>
       </div>
 
+      {kursId && bereich && (
+        <div style={{ ...cardStyle, padding: 12, marginBottom: 12 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>{t("foerder.raster.belege")}</div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <ThemenWahl topics={topics} value={gewaehlteThemen} onChange={themenSetzen} />
+            <button onClick={ausErgebnissen} disabled={!gewaehlteThemen.length || holt} style={{ ...btnSecondary, opacity: gewaehlteThemen.length && !holt ? 1 : 0.5 }}>{t("foerder.raster.vorschlag")}</button>
+          </div>
+          <p style={{ fontSize: 12, color: "var(--text3)", margin: "6px 0 0" }}>{t("foerder.raster.belegeHinweis")}</p>
+        </div>
+      )}
       {!kursId && <p style={{ fontSize: 13, color: "var(--text3)" }}>{t("foerder.raster.hinweis")}</p>}
       {kursId && kinder.length === 0 && <p style={{ fontSize: 13, color: "var(--text3)" }}>{t("foerder.raster.keineKinder")}</p>}
       {kursId && kinder.length > 0 && bereich && (
@@ -91,7 +139,10 @@ export default function DiagnoseRaster() {
             <tbody>
               {kinder.map((k) => (
                 <tr key={k.student_id} style={{ borderTop: "1px solid var(--border)" }}>
-                  <td style={{ padding: "4px 8px", whiteSpace: "nowrap", position: "sticky", left: 0, background: "var(--bg)" }}>{k.name}</td>
+                  <td style={{ padding: "4px 8px", whiteSpace: "nowrap", position: "sticky", left: 0, background: "var(--bg)" }}>
+                    {k.name}
+                    {belege[k.person_id] && <span style={{ fontSize: 11, color: "var(--text3)", marginLeft: 6 }} title={t("foerder.raster.beleg", { n: belege[k.person_id].n })}>{Math.round(belege[k.person_id].pct)} %</span>}
+                  </td>
                   {bereich.bausteine.map((b) => {
                     const key = einKey(bereich.bereich, b);
                     const w = k.person_id ? werte[k.person_id]?.[key] : undefined;
