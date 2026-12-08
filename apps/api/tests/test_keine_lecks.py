@@ -64,9 +64,6 @@ MARKIERUNGEN = [NOTIZ, DETAIL] + FOERDER + [MASSNAHME_ART]
 # Routen, in denen die Felder erscheinen DÜRFEN — jede mit ihrem Grund.
 # Wer hier etwas einträgt, trifft eine Entscheidung und schreibt sie auf.
 ERLAUBT = {
-    "/api/changelog":
-        "Die Release-Notizen sind ein fester Text fuer alle Konten; Woerter wie „LRS“ stehen dort "
-        "als Begriff (Nachteilsausgleich, Foerderschwerpunkte), nicht als Angabe zu einem Kind.",
     "/api/classes":
         "Die Verwaltungsansicht der Lehrkraft für ihre eigenen Schüler — genau "
         "hier werden die Angaben gepflegt.",
@@ -107,6 +104,10 @@ ERLAUBT = {
 # Routen, die der Rundlauf nicht sinnvoll aufrufen kann — mit Begründung.
 # Ohne diese Liste würde ein „geht halt nicht" still zum blinden Fleck.
 NICHT_AUTOMATISCH = {
+    "/api/changelog":
+        "Die Release-Notizen sind ein fester Text fuer alle Konten, kein Schuelerdatum; Woerter wie „LRS“ "
+        "stehen dort als Begriff, und ob eine Fassung sie enthaelt, aendert sich mit jedem Release — als "
+        "ERLAUBT-Eintrag wuerde der Test abwechselnd das Wort und den Eintrag bemaengeln.",
     "/api/selftest":
         "verlangt Administrationsrechte bzw. SELFTEST_TOKEN; prüft die "
         "Installation, nicht Schülerdaten.",
