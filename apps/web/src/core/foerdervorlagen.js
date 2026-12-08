@@ -24,7 +24,24 @@ const NZ = "Natürliche Zahlen (Klasse 3–5)";
 const BP = "Brüche, Prozente, Dezimalzahlen (ab Klasse 6)";
 const SR = "Sachrechnen (Klasse 4–7)";
 const WF = "Weiterführend (nicht aus dem Material)";
-const MATHE = [
+const DK = "Grundlagen bei Rechenschwäche (Dyskalkulie)";
+const DYSKALKULIE = [
+  { gruppe: DK, bereich: "Mengen und Zahlen", bausteine: [
+    "Kleine Anzahlen auf einen Blick erfassen, ohne abzuzählen", "Die Zahlwortreihe vorwärts und rückwärts sicher aufsagen",
+    "In Schritten zählen (2er, 5er, 10er)", "Zahlen bis 20 in Teile zerlegen (Teil-Ganzes)"] },
+  { gruppe: DK, bereich: "Rechnen ohne Abzählen", bausteine: [
+    "Plus- und Minusaufgaben bis 20 mit Material und Bildern erklären", "Den Zehnerübergang verstehen und ohne Abzählen rechnen",
+    "Kernaufgaben (Verdoppeln, Halbieren, Nachbaraufgaben) zum Ableiten nutzen", "Basisfakten bis 20 automatisiert abrufen",
+    "Vom zählenden Rechnen zu Rechenstrategien kommen"] },
+  { gruppe: DK, bereich: "Stellenwert und Zahlenraum", bausteine: [
+    "Zehner und Hunderter als Bündel verstehen (nicht nur Ziffern lesen)", "Sich im Zahlenraum bis 100 und 1000 orientieren",
+    "Zahlen mit Material darstellen und in Worten beschreiben"] },
+  { gruppe: DK, bereich: "Operationsvorstellung und Sprache", bausteine: [
+    "Fachwörter verstehen (mehr, weniger, doppelt, halb, Rest, Unterschied)", "Zu Rechnungen eine Geschichte erzählen und umgekehrt",
+    "Eine Rechnung mit eigenen Worten und Bildern erklären"] },
+];
+
+const MATHE_MSK = [
   { gruppe: NZ, bereich: "N1 · Stellenwertverständnis", bausteine: [
     "Zahlen mit Material (Plättchen, Stellenwerttafel) darstellen und lesen", "Bündeln und Entbündeln"] },
   { gruppe: NZ, bereich: "N2 · Zahlenstrahl", bausteine: [
@@ -75,33 +92,120 @@ const MATHE = [
     "Umfang und Flächeninhalt berechnen", "Volumen und Oberfläche von Körpern bestimmen"] },
 ];
 
+// NRW: Kernlehrplan Mathematik Sekundarstufe I (Realschule 2022). Fünf prozessbezogene
+// Kompetenzbereiche, vier Inhaltsfelder, Erwartungen bis zum Ende der Doppeljahrgangsstufen
+// 5/6, 7/8 und 9/10. Die Zeilen sind eigene Kurzfassungen der Erwartungen, keine Wortlaute;
+// der Wortlaut steht im Lehrplan (lehrplannavigator.nrw.de).
+const NP = "NRW · Prozessbezogene Kompetenzen";
+const N56 = "NRW · Ende Klasse 6";
+const N78 = "NRW · Ende Klasse 8";
+const N910 = "NRW · Ende Klasse 10";
+const MATHE_NRW = [
+  { gruppe: NP, bereich: "Operieren", bausteine: [
+    "Rechenverfahren und Routineaufgaben hilfsmittelfrei sicher ausführen", "Zwischen Darstellungen wechseln (Text, Tabelle, Graph, Term)",
+    "Digitale Werkzeuge sinnvoll einsetzen (Taschenrechner, Tabellenkalkulation, Geometriesoftware)"] },
+  { gruppe: NP, bereich: "Modellieren", bausteine: [
+    "Eine Sachsituation strukturieren und die Frage herausarbeiten", "Die Situation in ein mathematisches Modell übersetzen",
+    "Im Modell rechnen und das Ergebnis auf die Situation zurückbeziehen", "Prüfen, ob Modell und Antwort zur Frage passen"] },
+  { gruppe: NP, bereich: "Problemlösen", bausteine: [
+    "Eine Problemsituation erkunden", "Einen Lösungsplan entwickeln und umsetzen", "Lösungsansätze reflektieren und vergleichen"] },
+  { gruppe: NP, bereich: "Argumentieren", bausteine: [
+    "Vermutungen aufstellen", "Zusammenhänge begründen (auf Bekanntes zurückgreifen)", "Argumentationen anderer nachvollziehen und beurteilen"] },
+  { gruppe: NP, bereich: "Kommunizieren", bausteine: [
+    "Sachverhalte und Lösungswege in Fachsprache erklären", "In Worten, Bildern und Symbolen darstellen", "Bearbeitungen anderer verstehen und besprechen"] },
+  { gruppe: N56, bereich: "5/6 · Arithmetik/Algebra", bausteine: [
+    "Grundrechenarten im Kopf und schriftlich ausführen und die Schritte nachvollziehbar darstellen",
+    "Runden, Überschlag und Probe als Kontrolle nutzen", "Rechengesetze für vorteilhaftes Rechnen begründen und nutzen",
+    "Sachsituationen in Rechenterme übersetzen und umgekehrt", "Variablen für einfache Zusammenhänge und Rechengesetze nutzen",
+    "Teiler bestimmen und Teilbarkeitsregeln anwenden", "Brüche als Anteil, Operator, Quotient und Verhältnis deuten",
+    "Bruchteil, Anteil und Ganzes im Kontext berechnen", "Brüche kürzen und erweitern", "Einfache Brüche addieren und subtrahieren",
+    "Ganze Zahlen für Zustände und Veränderungen nutzen", "Zahlen in verschiedenen Darstellungen vergleichen und wechseln",
+    "Größen schätzen, Einheiten wählen und umwandeln"] },
+  { gruppe: N56, bereich: "5/6 · Funktionen", bausteine: [
+    "Zusammenhang zweier Größen in Worten, Tabelle und Diagramm beschreiben", "Zusammenhänge in Sachproblemen erkennen und durch Rechnen lösen",
+    "Muster in Zahlenfolgen erkunden und beschreiben", "Maßstäbe verstehen und Zeichnungen im Maßstab anfertigen"] },
+  { gruppe: N56, bereich: "5/6 · Geometrie", bausteine: [
+    "Grundbegriffe zur Beschreibung von Figuren und Körpern verwenden", "Dreiecke und Vierecke charakterisieren und einordnen",
+    "Mit Zirkel, Lineal und Geodreieck genau zeichnen", "Symmetrische Figuren erzeugen, Symmetrieachsen finden",
+    "Figuren im Koordinatensystem darstellen, verschieben und spiegeln", "Winkel schätzen, messen und benennen",
+    "Umfang und Flächeninhalt von Rechteck, Dreieck und Vierecken berechnen", "Oberfläche und Volumen von Quadern berechnen",
+    "Quader und Würfel als Netz, Schrägbild und Modell darstellen"] },
+  { gruppe: N56, bereich: "5/6 · Stochastik", bausteine: [
+    "Daten erheben und in Listen und Klassen ordnen", "Häufigkeiten in Tabellen und Diagrammen darstellen",
+    "Mittelwert, Median und Spannweite bestimmen und deuten", "Diagramme lesen und kritisch beurteilen"] },
+  { gruppe: N78, bereich: "7/8 · Arithmetik/Algebra", bausteine: [
+    "Brüche multiplizieren und dividieren", "Rationale Zahlen auf der Zahlengeraden darstellen und ordnen",
+    "Vorzeichenregeln herleiten und anwenden", "Variablen als Veränderliche, Platzhalter und Unbekannte deuten",
+    "Terme für Zuordnungen, Flächen und Volumen aufstellen und umformen", "Lineare Gleichungen algebraisch lösen",
+    "Binomische Formeln anwenden"] },
+  { gruppe: N78, bereich: "7/8 · Funktionen", bausteine: [
+    "Proportionale und antiproportionale Zuordnungen erkennen und nutzen", "Grundwert, Prozentwert und Prozentsatz unterscheiden und berechnen",
+    "Prozent- und Zinsrechnung auf Sachprobleme anwenden", "Prozentuale Veränderungen mit Wachstumsfaktoren beschreiben"] },
+  { gruppe: N78, bereich: "7/8 · Geometrie", bausteine: [
+    "Geometrische Sätze zur Winkelbestimmung nutzen", "Umfang und Flächeninhalt ebener Figuren berechnen",
+    "Prismen beschreiben und Oberfläche und Volumen bestimmen", "Mit Zirkel und Lineal konstruieren",
+    "Dreiecke aus Seiten und Winkeln zeichnen und die Lösbarkeit begründen", "Geometrische Zusammenhänge mit dynamischer Software erkunden"] },
+  { gruppe: N78, bereich: "7/8 · Stochastik", bausteine: [
+    "Wahrscheinlichkeiten schätzen und bei einstufigen Zufallsversuchen bestimmen", "Laplace-Versuche von anderen Zufallsversuchen unterscheiden",
+    "Zufallserscheinungen simulieren", "Spannweite und Quartile in Darstellungen deuten"] },
+  { gruppe: N910, bereich: "9/10 · Arithmetik/Algebra", bausteine: [
+    "Zahlen in Zehnerpotenz-Schreibweise darstellen", "Rationale und irrationale Zahlen unterscheiden", "Potenzgesetze anwenden",
+    "Quadratwurzeln berechnen und überschlagen", "Lineare Gleichungen und Gleichungssysteme algebraisch und grafisch lösen",
+    "Quadratische Gleichungen mit geeigneten Verfahren lösen", "Radizieren und Logarithmieren als Umkehrungen verstehen"] },
+  { gruppe: N910, bereich: "9/10 · Funktionen", bausteine: [
+    "Funktionen als eindeutige Zuordnungen beschreiben", "Lineare, quadratische und exponentielle Funktionen darstellen",
+    "Lineares, quadratisches und exponentielles Wachstum unterscheiden", "Den Einfluss von Parametern auf den Graphen erklären",
+    "Nullstellen quadratischer Funktionen berechnen", "Funktionen als Modell für Sachsituationen wählen und nutzen"] },
+  { gruppe: N910, bereich: "9/10 · Geometrie", bausteine: [
+    "Figuren maßstabsgetreu vergrößern und verkleinern", "Länge und Fläche bei Kreisen und Kreissektoren berechnen",
+    "Oberfläche und Volumen von Körpern schätzen und berechnen", "Den Satz des Pythagoras beweisen und anwenden",
+    "Trigonometrische Beziehungen im rechtwinkligen Dreieck nutzen", "Mit Ähnlichkeit Größen berechnen"] },
+  { gruppe: N910, bereich: "9/10 · Stochastik", bausteine: [
+    "Statistische Datenerhebungen planen und auswerten", "Zweistufige Zufallsversuche mit Baumdiagrammen darstellen",
+    "Kombinatorische Überlegungen durchführen", "Wahrscheinlichkeiten mit Pfadregeln berechnen", "Daten und statistische Aussagen beurteilen"] },
+];
+
+const MATHE = [...DYSKALKULIE, ...MATHE_MSK, ...MATHE_NRW];
+
+// Informatik: NRW-Kernlehrplan Sekundarstufe I (Wahlpflichtfach Informatik, Hauptschule 2023;
+// die Inhaltsfelder gleichen denen der Klasse-5/6-Vorgabe; Gymnasium und Gesamtschule können im Zuschnitt
+// abweichen). Vier Kompetenzbereiche, sechs Inhaltsfelder; eigene Kurzfassungen, keine Wortlaute.
+const IP = "NRW · Prozessbezogene Kompetenzen";
+const IF = "NRW · Inhaltsfelder";
+const IA = "Allgemein (Nuvora-Vorschlag)";
 const INFORMATIK = [
-  { bereich: "Algorithmen und Programmieren", bausteine: [
-    "Einen Ablauf als Programmablaufplan darstellen",
-    "Schleifen und Verzweigungen verwenden",
-    "Fehler im Programm finden und beheben",
-  ] },
-  { bereich: "Daten und Codierung", bausteine: [
-    "Binärzahlen und Codierung von Zeichen verstehen",
-    "Daten in Tabellen ordnen und auswerten",
-  ] },
-  { bereich: "Informatiksysteme und Netze", bausteine: [
-    "Den Aufbau eines Computers beschreiben (Eingabe, Verarbeitung, Ausgabe)",
-    "Grundlagen von Netzwerken und Internet erklären",
-  ] },
-  { bereich: "Digitale Werkzeuge", bausteine: [
-    "Textverarbeitung sicher bedienen",
-    "Tabellenkalkulation für einfache Aufgaben nutzen",
-    "Dateien ordnen, benennen und speichern",
-  ] },
-  { bereich: "Datenschutz und Gesellschaft", bausteine: [
-    "Sichere Passwörter wählen und Daten schützen",
-    "Folgen digitaler Medien einschätzen",
-  ] },
-  { bereich: "Problemlösen und Modellieren", bausteine: [
-    "Ein Problem in Teilschritte zerlegen",
-    "Eine Lösung planen und schrittweise umsetzen",
-  ] },
+  { gruppe: IP, bereich: "Argumentieren", bausteine: [
+    "Informatische Vorgehensweisen erläutern und begründen", "Lösungsansätze und Informatiksysteme nach Kriterien bewerten",
+    "Eine eigene Position zu Auswirkungen von Informatiksystemen vertreten"] },
+  { gruppe: IP, bereich: "Modellieren und Implementieren", bausteine: [
+    "Den informatischen Kern eines Problems herausarbeiten (Abstraktion, Reduktion)", "Ein Modell entwickeln",
+    "Das Modell blockbasiert oder textbasiert programmieren", "Das Ergebnis prüfen und selbstkritisch hinterfragen"] },
+  { gruppe: IP, bereich: "Darstellen und Interpretieren", bausteine: [
+    "Ergebnisse in passenden Darstellungen zeigen (Text, Diagramm, Grafik, Modell)", "Darstellungen anderer lesen und deuten"] },
+  { gruppe: IP, bereich: "Kommunizieren und Kooperieren", bausteine: [
+    "Vorgehen sach- und adressatengerecht dokumentieren", "Ein Problem im Team in Teilaufgaben zerlegen und zusammenführen",
+    "Absprachen einhalten und sich gegenseitig helfen"] },
+  { gruppe: IF, bereich: "Information und Daten", bausteine: [
+    "Datenmengen anschaulich vergleichen", "Daten codieren und decodieren", "Substitutionsverfahren zum Verschlüsseln anwenden",
+    "Verschlüsselungsverfahren unter Sicherheitsaspekten vergleichen"] },
+  { gruppe: IF, bereich: "Algorithmen", bausteine: [
+    "Handlungsvorschriften mit Sequenz, Verzweigung und Schleife darstellen", "Das Ergebnis eines Algorithmus durch Analyse ermitteln",
+    "Einfache Algorithmen mit Variablen entwerfen und programmieren", "Einen Programmablaufplan oder ein Struktogramm in Programmcode überführen",
+    "Algorithmen auf Funktionalität prüfen und Fehler finden"] },
+  { gruppe: IF, bereich: "Automaten und formale Sprachen", bausteine: [
+    "Zustände von Automaten erkennen", "Abläufe in Automaten erklären", "Einen Automaten für ein konkretes Problem entwickeln"] },
+  { gruppe: IF, bereich: "Künstliche Intelligenz und maschinelles Lernen", bausteine: [
+    "Das Grundprinzip eines Entscheidungsbaums erklären", "Ein Anwendungsbeispiel künstlicher Intelligenz beschreiben"] },
+  { gruppe: IF, bereich: "Informatiksysteme", bausteine: [
+    "Beispiele vernetzter Informatiksysteme aus dem Alltag nennen", "Dateien strukturiert ablegen und verwalten",
+    "Erklären, wie vernetzte Systeme kommunizieren und Daten austauschen"] },
+  { gruppe: IF, bereich: "Informatik, Mensch und Gesellschaft", bausteine: [
+    "Das Recht auf informationelle Selbstbestimmung an Beispielen erklären", "Rechtliche Rahmen zum Schutz personenbezogener Daten benennen",
+    "Formen von Datenmissbrauch an Beispielen darstellen", "Folgen im Umgang mit eigenen und fremden Daten beschreiben"] },
+  { gruppe: IA, bereich: "Digitale Werkzeuge", bausteine: [
+    "Textverarbeitung sicher bedienen", "Tabellenkalkulation für einfache Aufgaben nutzen", "Dateien ordnen, benennen und speichern"] },
+  { gruppe: IA, bereich: "Problemlösen", bausteine: [
+    "Ein Problem in Teilschritte zerlegen", "Eine Lösung planen und schrittweise umsetzen"] },
 ];
 
 // Allgemeiner Plan: die sechs Entwicklungsbereiche der Entwicklungsplanung mit
@@ -234,13 +338,20 @@ export const FORMULIERUNGEN = {
     "arbeitet nur mit Hilfestellung", "macht häufig Flüchtigkeitsfehler", "verliert beim Bearbeiten den Faden",
     "Ergebnis der letzten Arbeit unter 50 %", "kommt mit dem Arbeitstempo nicht mit", "zeigt Unsicherheit beim Anfangen",
   ],
+  // Ziele sind überprüfbar: ein Zahlenwert oder ein Zeitpunkt, an dem man nachsehen kann.
   ziel: [
-    "kann die Aufgaben selbstständig beginnen", "erreicht in der nächsten Arbeit mindestens 50 %",
-    "hält die Aufmerksamkeit 15 Minuten", "erklärt den Lösungsweg mit eigenen Worten",
-    "bringt das Material vollständig mit",
+    "meldet sich mindestens 3-mal pro Stunde freiwillig", "zeigt in jeder Stunde mindestens 3-mal, dass die Aufgabe verstanden wurde",
+    "bis zum nächsten Gespräch zeigt sich eine Verbesserung bei …", "kann die Aufgaben selbstständig beginnen",
+    "erreicht in der nächsten Arbeit mindestens 50 %", "hält die Aufmerksamkeit 15 Minuten",
+    "erklärt den Lösungsweg mit eigenen Worten", "bringt das Material an mindestens 4 von 5 Tagen vollständig mit",
+    "löst täglich 5 Übungsaufgaben und zeigt sie vor", "schreibt bis zur nächsten Arbeit jede Woche eine Lernkarte",
+  ],
+  zeitraum: [
+    "bis zum nächsten Elterngespräch", "bis zur nächsten Klassenarbeit", "4 Wochen", "bis zu den nächsten Ferien",
+    "bis zum Halbjahresende", "bis zur Zeugniskonferenz", "laufend, Überprüfung nach 6 Wochen",
   ],
   ergebnis: [
-    "Ziel erreicht", "deutliche Fortschritte, weiter üben", "kleine Fortschritte", "Ziel nicht erreicht — Maßnahme anpassen",
+    "Beim nächsten Gespräch wird sich die Entwicklung zeigen — bis dahin wird weiter geübt.", "Ziel erreicht", "deutliche Fortschritte, weiter üben", "kleine Fortschritte", "Ziel nicht erreicht — Maßnahme anpassen",
   ],
   absprache_lehrkraft: [
     "Ich gebe zusätzliche Erklärungen und Beispiele.", "Ich kontrolliere regelmäßig den Lernstand.",

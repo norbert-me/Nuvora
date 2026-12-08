@@ -1730,7 +1730,7 @@ export default {
   "foerder.nichtDa": "Diesen Förderplan gibt es nicht (mehr).",
   "foerder.zurueck": "Zur Liste",
   "foerder.zeitraum": "Gilt vom",
-  "foerder.matheHinweis": "Gegliedert nach „Mathe sicher können“: die Teilkompetenzen stehen in der Reihenfolge, in der sie aufeinander aufbauen. Diagnose- und Fördermaterial zu jedem Thema:",
+  "foerder.matheHinweis": "Die Einschätzung ist nach Gruppen gegliedert: Grundlagen bei Rechenschwäche, „Mathe sicher können“ (Teilkompetenzen in aufbauender Reihenfolge) und der NRW-Kernlehrplan je Stufe. Diagnose- und Fördermaterial zu jedem Thema von „Mathe sicher können“:",
   "foerder.gruppe": "Gruppe",
   "foerder.interessen": "Interessen und Vorlieben",
   "foerder.staerken": "Besondere Stärken",

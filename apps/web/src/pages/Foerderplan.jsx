@@ -162,12 +162,13 @@ function FachFeld({ fach, set }) {
 
 // Formulierungshilfen: kurze Bausteine zum Anklicken unter einem Textfeld. Ein
 // Klick hängt den Baustein an (neue Zeile), nichts wird überschrieben.
-function Hilfe({ feld, wert, setze, einzeilig = false }) {
+function Hilfe({ feld, wert, setze, einzeilig = false, ersetzen = false }) {
   const { t } = useLanguage();
   const [offen, setOffen] = useState(false);
   const liste = FORMULIERUNGEN[feld] || [];
   if (!liste.length) return null;
   const an = (x) => {
+    if (ersetzen) { setze(x); return; }
     const trenn = einzeilig ? ", " : "\n";
     setze(wert && wert.trim() ? `${wert.replace(/\s+$/, "")}${trenn}${x}` : x);
   };
@@ -206,7 +207,6 @@ function Editor({ id }) {
   const [detail, setDetail] = useState(null);
   const [fehler, setFehler] = useState("");
   const [vorschlag, setVorschlag] = useState(false);
-  const [vorlage, setVorlage] = useState(false);
   const [einsch, setEinsch] = useState(false);
   const [druck, setDruck] = useState(false);
 
@@ -325,7 +325,6 @@ function Editor({ id }) {
         <span style={{ fontSize: 16, fontWeight: 700, flex: 1 }}>{t("foerder.ziele")}</span>
         {bereiche.length > 0 && <button onClick={() => setEinsch(true)} style={btnSecondary}>{t("foerder.einschaetzung")}</button>}
         {datenQuelle && <button onClick={() => setVorschlag(true)} style={btnSecondary}>{t("foerder.ausDaten")}</button>}
-        {bereiche.some((b) => b.bausteine.length) && <button onClick={() => setVorlage(true)} style={btnSecondary}>{t("foerder.ausVorlage")}</button>}
         <button onClick={() => anhaengen([leeresZiel(bereiche[0]?.bereich || "")])} style={btnSecondary}>+ {t("foerder.zielNeu")}</button>
       </div>
       {w.ziele.length === 0 && <p style={{ fontSize: 13, color: "var(--text3)" }}>{t("foerder.keineZiele")}</p>}
@@ -382,7 +381,6 @@ function Editor({ id }) {
           e.setz({ einschaetzung: ratings, ziele: [...w.ziele, ...neueZiele], staerken: stk.length ? [w.staerken, ...stk].filter(Boolean).join("\n") : w.staerken });
           setEinsch(false);
         }} />}
-      {vorlage && <VorlageDialog bereiche={bereiche} onClose={() => setVorlage(false)} onUebernehmen={(ziele) => { anhaengen(ziele); setVorlage(false); }} />}
       {druck && <FoerderplanDruck plan={w} name={detail.person_name} />}
     </div>
   );
@@ -455,7 +453,13 @@ function ZielKarte({ z, i, n, bereiche, art, set, weg, schieben, t }) {
           <AutoTextarea value={z.massnahme} onChange={(ev) => set({ massnahme: ev.target.value })} rows={2} style={feld} />
           <Hilfe feld="massnahme" wert={z.massnahme} setze={(v) => set({ massnahme: v })} />
         </div>
-        {!allg && <div><div style={kopf}>{L("zeitraum")}</div><input value={z.zeitraum} onChange={(ev) => set({ zeitraum: ev.target.value })} maxLength={100} style={feld} /></div>}
+        {!allg && (
+          <div>
+            <div style={kopf}>{L("zeitraum")}</div>
+            <input value={z.zeitraum} onChange={(ev) => set({ zeitraum: ev.target.value })} maxLength={100} style={feld} />
+            <Hilfe feld="zeitraum" wert={z.zeitraum} setze={(v) => set({ zeitraum: v })} ersetzen />
+          </div>
+        )}
       </div>
       <div style={kopf}>{L("ergebnis")}</div>
       <AutoTextarea value={z.ergebnis} onChange={(ev) => set({ ergebnis: ev.target.value })} rows={2} style={feld} />
@@ -533,33 +537,6 @@ function VorschlagDialog({ personId, kursId, art, onClose, onUebernehmen }) {
         </div>
       )}
       <DialogFuss onAbbrechen={onClose} onSpeichern={uebernehmen} aus={leer || !teil} speichern={t("foerder.uebernehmen")} />
-    </Modal>
-  );
-}
-
-// Aus der Vorlage: Bausteine zum Anhaken, je Bereich gruppiert.
-function VorlageDialog({ bereiche, onClose, onUebernehmen }) {
-  const { t } = useLanguage();
-  const [gew, setGew] = useState([]);
-  const key = (b, s) => `${b}|${s}`;
-  const an = (k) => setGew((g) => (g.includes(k) ? g.filter((x) => x !== k) : [...g, k]));
-  const uebernehmen = () => onUebernehmen(bereiche.flatMap((b) => b.bausteine.filter((s) => gew.includes(key(b.bereich, s))).map((s) => leeresZiel(b.bereich, s))));
-  return (
-    <Modal onClose={onClose} width={560} title={t("foerder.ausVorlage")}>
-      <div style={{ maxHeight: "60vh", overflowY: "auto", paddingRight: 4 }}>
-        {bereiche.map((b, i) => (
-          <div key={b.bereich} style={{ marginBottom: 10 }}>
-            {b.gruppe && b.gruppe !== bereiche[i - 1]?.gruppe && <div style={{ fontSize: 14, fontWeight: 700, margin: "14px 0 4px", color: "var(--accent)" }}>{b.gruppe}</div>}
-            <div style={{ ...sectionLabel, margin: "6px 0 3px" }}>{b.bereich}</div>
-            {b.bausteine.map((s) => (
-              <label key={s} style={{ display: "flex", gap: 8, alignItems: "center", padding: "3px 0", cursor: "pointer", fontSize: 13 }}>
-                <input type="checkbox" checked={gew.includes(key(b.bereich, s))} onChange={() => an(key(b.bereich, s))} />{s}
-              </label>
-            ))}
-          </div>
-        ))}
-      </div>
-      <DialogFuss onAbbrechen={onClose} onSpeichern={uebernehmen} aus={gew.length === 0} speichern={t("foerder.uebernehmen")} />
     </Modal>
   );
 }

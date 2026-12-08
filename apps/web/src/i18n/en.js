@@ -1746,7 +1746,7 @@ export default {
   "foerder.nichtDa": "This support plan does not exist (any more).",
   "foerder.zurueck": "Back to list",
   "foerder.zeitraum": "Valid from",
-  "foerder.matheHinweis": "Structured after “Mathe sicher können”: the sub-skills are listed in the order in which they build on each other. Diagnostic and support material for each topic:",
+  "foerder.matheHinweis": "The assessment is grouped: basics for dyscalculia, “Mathe sicher können” (sub-skills in building order) and the NRW core curriculum per level. Diagnostic and support material for each “Mathe sicher können” topic:",
   "foerder.gruppe": "Group",
   "foerder.interessen": "Interests and preferences",
   "foerder.staerken": "Particular strengths",

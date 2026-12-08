@@ -1747,7 +1747,7 @@ export default {
   "foerder.nichtDa": "Este plan de apoyo ya no existe.",
   "foerder.zurueck": "Volver a la lista",
   "foerder.zeitraum": "Vigente desde",
-  "foerder.matheHinweis": "Estructurado según «Mathe sicher können»: las subcompetencias van en el orden en que se apoyan unas en otras. Material de diagnóstico y apoyo para cada tema:",
+  "foerder.matheHinweis": "La valoración está agrupada: bases para la discalculia, «Mathe sicher können» (subcompetencias en orden ascendente) y el currículo central de NRW por nivel. Material de diagnóstico y apoyo para cada tema de «Mathe sicher können»:",
   "foerder.gruppe": "Grupo",
   "foerder.interessen": "Intereses y preferencias",
   "foerder.staerken": "Fortalezas especiales",

@@ -57,14 +57,29 @@ describe("Einschätzung", () => {
     expect(e.ziele[0]).toMatchObject({ bereich: b.bereich, ziel: b.bausteine[1] });
     expect(e.ziele[0].ausgangslage).toContain(`Danach: ${b.bausteine[2]}`);
   });
+  it("Dyskalkulie-Grundlagen stehen vor den Verstehensgrundlagen, und NRW hat die vier Inhaltsfelder je Stufe", () => {
+    expect(mathe[0].gruppe).toContain("Dyskalkulie");
+    for (const g of ["NRW · Ende Klasse 6", "NRW · Ende Klasse 8", "NRW · Ende Klasse 10"]) {
+      expect(mathe.filter((b) => b.gruppe === g).map((b) => b.bereich.split(" · ")[1])).toEqual(["Arithmetik/Algebra", "Funktionen", "Geometrie", "Stochastik"]);
+    }
+    expect(mathe.filter((b) => b.gruppe === "NRW · Prozessbezogene Kompetenzen").map((b) => b.bereich)).toEqual(["Operieren", "Modellieren", "Problemlösen", "Argumentieren", "Kommunizieren"]);
+  });
+  it("Informatik: vier Kompetenzbereiche und sechs Inhaltsfelder aus dem NRW-Lehrplan", () => {
+    const inf = bereicheFuer("fach", "Informatik");
+    expect(inf.filter((b) => b.gruppe === "NRW · Prozessbezogene Kompetenzen")).toHaveLength(4);
+    expect(inf.filter((b) => b.gruppe === "NRW · Inhaltsfelder").map((b) => b.bereich)).toEqual([
+      "Information und Daten", "Algorithmen", "Automaten und formale Sprachen", "Künstliche Intelligenz und maschinelles Lernen", "Informatiksysteme", "Informatik, Mensch und Gesellschaft"]);
+    expect(inf.every((b) => b.gruppe && b.bausteine.length)).toBe(true);
+  });
   it("teils (1) ergibt weder Stärke noch Ziel", () => {
     const b = mathe[0];
     expect(ausEinschaetzung("fach", mathe, { [einKey(b.bereich, b.bausteine[0])]: 1 })).toEqual({ staerken: [], ziele: [] });
   });
   it("Mathematik ist nach Inhaltsbereichen gegliedert, die Reihenfolge ist die Abstufung", () => {
     const gruppen = [...new Set(mathe.map((b) => b.gruppe))];
-    expect(gruppen).toEqual(["Natürliche Zahlen (Klasse 3–5)", "Brüche, Prozente, Dezimalzahlen (ab Klasse 6)", "Sachrechnen (Klasse 4–7)", "Weiterführend (nicht aus dem Material)"]);
-    expect(mathe[0].bereich.startsWith("N1")).toBe(true);
+    expect(gruppen).toEqual(["Grundlagen bei Rechenschwäche (Dyskalkulie)", "Natürliche Zahlen (Klasse 3–5)", "Brüche, Prozente, Dezimalzahlen (ab Klasse 6)",
+      "Sachrechnen (Klasse 4–7)", "Weiterführend (nicht aus dem Material)", "NRW · Prozessbezogene Kompetenzen", "NRW · Ende Klasse 6", "NRW · Ende Klasse 8", "NRW · Ende Klasse 10"]);
+    expect(mathe.find((b) => b.gruppe.startsWith("Natürliche")).bereich.startsWith("N1")).toBe(true);
     expect(mathe.filter((b) => b.gruppe.startsWith("Natürliche")).map((b) => b.bereich.slice(0, 2))).toEqual(["N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8"]);
   });
   it("allgemein: höchstens zwei Bereiche, die mit den meisten Auffälligkeiten", () => {
@@ -86,7 +101,7 @@ describe("Einschätzung", () => {
     expect(ausEinschaetzung("allgemein", bereicheFuer("allgemein"), undefined)).toEqual({ staerken: [], ziele: [] });
   });
   it("es gibt Formulierungshilfen für die wichtigen Felder", () => {
-    for (const k of ["staerken", "massnahme", "ziel", "ausgangslage", "ergebnis", "absprache_lehrkraft", "absprache_kind", "ausserschulisch", "beobachtung"]) {
+    for (const k of ["staerken", "massnahme", "ziel", "ausgangslage", "ergebnis", "absprache_lehrkraft", "absprache_kind", "ausserschulisch", "beobachtung", "zeitraum"]) {
       expect(FORMULIERUNGEN[k].length).toBeGreaterThan(2);
     }
   });
