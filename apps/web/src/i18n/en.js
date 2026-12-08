@@ -1707,6 +1707,8 @@ export default {
   "foerder.anlegen": "Create",
   "foerder.leer": "No support plan yet. Create one for a child.",
   "foerder.kindWaehlen": "Choose child …",
+  "foerder.fachAnderes": "Other",
+  "foerder.suche": "Search child or subject",
   "foerder.fach": "Subject",
   "foerder.art.fach": "Subject",
   "foerder.art.allgemein": "General",

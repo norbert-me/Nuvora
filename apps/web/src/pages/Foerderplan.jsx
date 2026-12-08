@@ -18,6 +18,7 @@ import {
 } from "../components/Icons.jsx";
 import Werkzeugleiste from "../components/Werkzeugleiste.jsx";
 import AutoTextarea from "../components/AutoTextarea.jsx";
+import SuchSelect from "../components/SuchSelect.jsx";
 import SpeicherBalken from "../components/SpeicherBalken.jsx";
 import FoerderplanDruck from "../components/FoerderplanDruck.jsx";
 import { DialogFuss, useEntwurf } from "../components/Speichern.jsx";
@@ -43,21 +44,32 @@ function Liste() {
   const navigate = useNavigate();
   const [liste, setListe] = useState(null);
   const [neu, setNeu] = useState(false);
+  const [suche, setSuche] = useState("");
   const laden = () => hol(API, []).then((d) => setListe(Array.isArray(d) ? d : []));
   useEffect(() => { laden(); }, []);
 
   const gruppen = useMemo(() => {
     const m = new Map();
+    const worte = suche.trim().toLowerCase().split(/\s+/).filter(Boolean);
     for (const p of liste || []) {
+      const hay = `${p.person_name} ${p.fach}`.toLowerCase();
+      if (!worte.every((x) => hay.includes(x))) continue;
       if (!m.has(p.person_id)) m.set(p.person_id, { name: p.person_name, plaene: [] });
       m.get(p.person_id).plaene.push(p);
     }
     return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-  }, [liste]);
+  }, [liste, suche]);
+  const datum = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString() : "");
 
   return (
     <div>
-      <Werkzeugleiste><AddButton onClick={() => setNeu(true)} title={t("foerder.neu")} /></Werkzeugleiste>
+      <Werkzeugleiste>
+        <AddButton onClick={() => setNeu(true)} title={t("foerder.neu")} />
+        {(liste || []).length > 5 && (
+          <input value={suche} onChange={(e) => setSuche(e.target.value)} placeholder={t("foerder.suche")} aria-label={t("foerder.suche")}
+            style={{ ...inputStyle, flex: "1 1 200px", maxWidth: 320 }} />
+        )}
+      </Werkzeugleiste>
       {liste === null && <p style={{ color: "var(--text3)" }}>{t("common.loading")}</p>}
       {liste && liste.length === 0 && (
         <div style={{ ...panelStyle, padding: 24, textAlign: "center" }}>
@@ -72,7 +84,7 @@ function Liste() {
             <Link key={p.id} to={`/foerderplan?plan=${p.id}`} style={{ ...cardStyle, display: "flex", alignItems: "center", gap: 10, marginBottom: 8, textDecoration: "none", color: "var(--text)" }}>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ fontWeight: 700 }}>{p.art === "fach" ? (p.fach || t("foerder.art.fach")) : t("foerder.art.allgemein")}</span>
-                {(p.von || p.bis) && <span style={{ fontSize: 13, color: "var(--text3)" }}> · {p.von} – {p.bis}</span>}
+                {(p.von || p.bis) && <span style={{ fontSize: 13, color: "var(--text3)" }}> · {datum(p.von)} – {datum(p.bis)}</span>}
               </span>
               <span style={badge(p.erreicht === p.ziele && p.ziele > 0 ? C.success : C.info)}>{t("foerder.zielZahl", { n: p.ziele, m: p.erreicht })}</span>
             </Link>
@@ -102,10 +114,8 @@ function NeuDialog({ onClose, onFertig }) {
   return (
     <Modal onClose={onClose} width={440} title={t("foerder.neu")}>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <select value={personId} onChange={(e) => setPersonId(e.target.value)} style={{ ...selectStyle, width: "100%" }}>
-          <option value="">{t("foerder.kindWaehlen")}</option>
-          {sortiert.map((p) => <option key={p.id} value={p.id}>{p.name}{p.kurse?.length ? ` · ${p.kurse.join(", ")}` : ""}</option>)}
-        </select>
+        <SuchSelect value={personId} onChange={setPersonId} leerLabel={t("foerder.kindWaehlen")} style={{ width: "100%" }}
+          optionen={sortiert.map((p) => ({ wert: String(p.id), label: `${p.name}${p.kurse?.length ? ` · ${p.kurse.join(", ")}` : ""}` }))} />
         <Segment>
           {["fach", "allgemein"].map((a) => (
             <button key={a} onClick={() => setArt(a)} aria-pressed={art === a}
@@ -120,13 +130,24 @@ function NeuDialog({ onClose, onFertig }) {
   );
 }
 
+// Fach: die Vorlagen als Knöpfe (Mathematik, Informatik), „Anderes" öffnet ein
+// freies Feld. Ein Eingabefeld mit Vorschlagsliste zeigte nach dem ersten
+// Buchstaben nur noch den eigenen Eintrag — Informatik war dort nicht zu finden.
 function FachFeld({ fach, set }) {
   const { t } = useLanguage();
+  const [anders, setAnders] = useState(!!fach && !FAECHER.includes(fach));
   return (
-    <>
-      <input list="foerder-faecher" value={fach} onChange={(e) => set(e.target.value)} maxLength={60} placeholder={t("foerder.fach")} style={{ ...inputStyle, width: "100%" }} />
-      <datalist id="foerder-faecher">{FAECHER.map((f) => <option key={f} value={f} />)}</datalist>
-    </>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+      <Segment>
+        {FAECHER.map((f) => (
+          <button key={f} onClick={() => { setAnders(false); set(f); }} aria-pressed={!anders && fach === f}
+            style={{ ...segmentBtn, fontWeight: !anders && fach === f ? 700 : 500, color: !anders && fach === f ? "var(--accent)" : "var(--text2)" }}>{f}</button>
+        ))}
+        <button onClick={() => { setAnders(true); if (FAECHER.includes(fach)) set(""); }} aria-pressed={anders}
+          style={{ ...segmentBtn, fontWeight: anders ? 700 : 500, color: anders ? "var(--accent)" : "var(--text2)" }}>{t("foerder.fachAnderes")}</button>
+      </Segment>
+      {anders && <input value={fach} onChange={(e) => set(e.target.value)} maxLength={60} placeholder={t("foerder.fach")} style={{ ...inputStyle, flex: "1 1 160px" }} autoFocus />}
+    </div>
   );
 }
 
@@ -225,7 +246,7 @@ function Editor({ id }) {
                 style={{ ...segmentBtn, fontWeight: w.art === a ? 700 : 500, color: w.art === a ? "var(--accent)" : "var(--text2)" }}>{t(`foerder.art.${a}`)}</button>
             ))}
           </Segment>
-          {fach && <div style={{ flex: "1 1 180px" }}><FachFeld fach={w.fach} set={(v) => e.setz({ fach: v })} /></div>}
+          {fach && <FachFeld fach={w.fach} set={(v) => e.setz({ fach: v })} />}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 8, fontSize: 13, color: "var(--text2)" }}>
           <span>{t("foerder.zeitraum")}</span>

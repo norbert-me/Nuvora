@@ -1708,6 +1708,8 @@ export default {
   "foerder.anlegen": "Crear",
   "foerder.leer": "Aún no hay plan de apoyo. Crea uno para un alumno.",
   "foerder.kindWaehlen": "Elegir alumno …",
+  "foerder.fachAnderes": "Otra",
+  "foerder.suche": "Buscar alumno o asignatura",
   "foerder.fach": "Asignatura",
   "foerder.art.fach": "Asignatura",
   "foerder.art.allgemein": "General",

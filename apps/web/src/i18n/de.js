@@ -1692,6 +1692,8 @@ export default {
   "foerder.anlegen": "Anlegen",
   "foerder.leer": "Noch kein Förderplan. Lege einen für ein Kind an.",
   "foerder.kindWaehlen": "Kind wählen …",
+  "foerder.fachAnderes": "Anderes",
+  "foerder.suche": "Kind oder Fach suchen",
   "foerder.fach": "Fach",
   "foerder.art.fach": "Fach",
   "foerder.art.allgemein": "Allgemein",
