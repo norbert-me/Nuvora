@@ -337,6 +337,12 @@ export function ausEinschaetzung(art, bereiche, ratings) {
 
 /** Formulierungshilfen: kurze Bausteine zum Anklicken, je Feld. Sie sind
  *  Anregungen in der Ich-/Sachsprache der Pläne, keine fertigen Urteile über Kinder. */
+/** Absprachen, die bei Klassenarbeiten gelten — Anregungen zum Anklicken (die Lehrkraft schreibt sie um). */
+export const ARBEIT_HINWEISE = [
+  "bearbeitet mindestens die Hälfte der Aufgaben", "bekommt die Aufgaben in Teilschritten", "darf eine Formelsammlung benutzen",
+  "bekommt Aufgaben vorgelesen und erklärt", "bearbeitet zuerst die Grundaufgaben", "bekommt zusätzliche Zeit",
+];
+
 export const FORMULIERUNGEN = {
   staerken: [
     "arbeitet motiviert und ausdauernd", "hilft anderen gern", "zeigt gute Ideen und denkt selbstständig",

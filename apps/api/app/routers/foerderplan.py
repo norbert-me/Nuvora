@@ -42,6 +42,7 @@ MAX_BEOBACHTUNGEN = 200
 MAX_EINSCHAETZUNG = 400
 MAX_TEXT = 4000
 MAX_KURZ = 400
+MAX_HINWEISE = 12
 
 # Textfelder des Plans (Kopf der Vorlage: Staerken … Aussenschulisches).
 TEXTFELDER = ("staerken", "lernstand", "foerderbereiche", "interessen", "besonderheiten",
@@ -92,6 +93,12 @@ def _inhalt(roh) -> dict:
     ein = roh.get("einschaetzung") or {}
     if not isinstance(ein, dict) or len(ein) > MAX_EINSCHAETZUNG:
         raise HTTPException(400, "Einschätzung ungültig")
+    # Absprachen, die bei Klassenarbeiten gelten („bearbeitet die Hälfte der Aufgaben“): sie sollen
+    # auftauchen, wenn die Lehrkraft eine Arbeit entwirft — es gibt zu viel im Kopf zu behalten.
+    hw = roh.get("arbeit_hinweise") or []
+    if not isinstance(hw, list):
+        raise HTTPException(400, "Hinweise ungültig")
+    out["arbeit_hinweise"] = [_t(h, 300) for h in hw if isinstance(h, str) and _t(h, 300)][:MAX_HINWEISE]
     out["einschaetzung"] = {str(k)[:300]: v for k, v in ein.items() if v in (0, 1, 2) and not isinstance(v, bool)}
     e = roh.get("eltern") if isinstance(roh.get("eltern"), dict) else {}
     out["eltern"] = {"datum": _t(e.get("datum"), 10),
@@ -106,6 +113,7 @@ class PlanIn(BaseModel):
     fach: str = ""
     von: str = ""
     bis: str = ""
+    pruefung: str = ""
     inhalt: Optional[dict] = None
 
 
@@ -118,6 +126,7 @@ class PlanOut(BaseModel):
     fach: str = ""
     von: str = ""
     bis: str = ""
+    pruefung: str = ""
     ziele: int = 0
     erreicht: int = 0
     inhalt: Optional[dict] = None
@@ -152,7 +161,7 @@ def _out(pl: Foerderplan, name: str, voll: bool) -> PlanOut:
     ziele = inh.get("ziele") or []
     return PlanOut(
         id=pl.id, person_id=pl.person_id, person_name=name, kurs_id=pl.kurs_id, art=pl.art,
-        fach=pl.fach or "", von=pl.von or "", bis=pl.bis or "", ziele=len(ziele),
+        fach=pl.fach or "", von=pl.von or "", bis=pl.bis or "", pruefung=pl.pruefung or "", ziele=len(ziele),
         erreicht=sum(1 for z in ziele if z.get("erreicht") == "ja"),
         inhalt=_inhalt(inh) if voll else None)
 
@@ -184,11 +193,39 @@ async def anlegen(body: PlanIn, user: User = Depends(require_module), db: AsyncS
         raise HTTPException(400, "Art muss „allgemein“ oder „fach“ sein")
     pl = Foerderplan(owner_id=user.id, person_id=p.id, kurs_id=await _kurs_ok(db, user, body.kurs_id),
                      art=body.art, fach=(body.fach or "").strip()[:60] if body.art == "fach" else "",
-                     von=_datum(body.von), bis=_datum(body.bis), inhalt=_inhalt(body.inhalt))
+                     von=_datum(body.von), bis=_datum(body.bis), pruefung=_datum(body.pruefung),
+                     inhalt=_inhalt(body.inhalt))
     db.add(pl)
     await db.commit()
     await db.refresh(pl)
     return _out(pl, p.name, True)
+
+
+class HinweisOut(BaseModel):
+    person_id: int
+    name: str
+    fach: str = ""
+    hinweise: List[str] = []
+
+
+@router.get("/hinweise", response_model=List[HinweisOut])
+async def hinweise(kurs_id: int, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    """Absprachen zu Klassenarbeiten fuer die Kinder EINES Kurses — damit sie beim Entwerfen einer
+    Arbeit auftauchen. Nur Kinder, zu denen eine Absprache steht; der uebrige Plan bleibt zu."""
+    from ..schueler import roster_kurs
+    await _kurs_ok(db, user, kurs_id)
+    pids = {s.person_id for s in await roster_kurs(db, kurs_id) if s.person_id}
+    if not pids:
+        return []
+    q = (select(Foerderplan, Person.name).join(Person, Person.id == Foerderplan.person_id)
+         .where(Foerderplan.owner_id == user.id, Foerderplan.person_id.in_(pids), Person.deleted_at.is_(None))
+         .order_by(Person.name, Foerderplan.id))
+    out = []
+    for pl, name in (await db.execute(q)).all():
+        hw = (pl.inhalt or {}).get("arbeit_hinweise") or []
+        if hw:
+            out.append(HinweisOut(person_id=pl.person_id, name=name, fach=pl.fach or "", hinweise=[h for h in hw if isinstance(h, str)]))
+    return out
 
 
 @router.get("/{plan_id}", response_model=PlanOut)
@@ -207,7 +244,7 @@ async def aendern(plan_id: int, body: PlanIn, user: User = Depends(require_modul
     pl.art = body.art
     pl.fach = (body.fach or "").strip()[:60] if body.art == "fach" else ""
     pl.kurs_id = await _kurs_ok(db, user, body.kurs_id)
-    pl.von, pl.bis = _datum(body.von), _datum(body.bis)
+    pl.von, pl.bis, pl.pruefung = _datum(body.von), _datum(body.bis), _datum(body.pruefung)
     if body.inhalt is not None:
         pl.inhalt = _inhalt(body.inhalt)
     await db.commit()
@@ -240,7 +277,7 @@ async def kopie(plan_id: int, user: User = Depends(require_module), db: AsyncSes
     inh["eltern"] = {"datum": "", "weg": ""}
     inh["beobachtungen"] = []      # sie gehoeren zur Fassung, in der sie entstanden
     neu = Foerderplan(owner_id=user.id, person_id=pl.person_id, kurs_id=pl.kurs_id, art=pl.art,
-                      fach=pl.fach, von="", bis="", inhalt=inh)
+                      fach=pl.fach, von="", bis="", pruefung="", inhalt=inh)
     db.add(neu)
     await db.commit()
     await db.refresh(neu)

@@ -156,3 +156,33 @@ async def test_pdf_ist_ein_pdf_mit_umlauten_und_fremden_zeichen(s):
     v, q = await _konto(s, mail="g@b.de")
     with pytest.raises(HTTPException):
         await F.pdf(pl.id, user=v, db=s)
+
+
+@pytest.mark.asyncio
+async def test_wiedervorlage_und_klassenarbeits_absprachen(s):
+    from app.models import KursTag, SchoolClass, Student
+    u, p = await _konto(s)
+    k = Kurs(owner_id=u.id, name="7a", fach="Mathe")
+    s.add(k)
+    await s.flush()
+    c = SchoolClass(name="7a", owner_id=u.id)
+    s.add(c)
+    await s.flush()
+    s.add(KursTag(kurs_id=k.id, class_id=c.id))
+    s.add(Student(card_id=1, name="Anna Test", class_id=c.id, person_id=p.id))
+    await s.commit()
+    inh = {"arbeit_hinweise": ["bearbeitet die Hälfte der Aufgaben", "  ", 5, "x" * 400]}
+    pl = await F.anlegen(F.PlanIn(person_id=p.id, fach="Mathematik", pruefung="2027-01-15", inhalt=inh), user=u, db=s)
+    d = await F.lesen(pl.id, user=u, db=s)
+    assert d.pruefung == "2027-01-15"
+    assert d.inhalt["arbeit_hinweise"][0] == "bearbeitet die Hälfte der Aufgaben"
+    assert len(d.inhalt["arbeit_hinweise"]) == 2 and len(d.inhalt["arbeit_hinweise"][1]) == 300, "leere und Nicht-Texte fallen weg, Länge gekappt"
+    assert (await F.liste(user=u, db=s))[0].pruefung == "2027-01-15"
+    assert (await F.aendern(pl.id, F.PlanIn(fach="Mathematik", pruefung="kein Datum"), user=u, db=s)).pruefung == ""
+    h = await F.hinweise(kurs_id=k.id, user=u, db=s)
+    assert [x.name for x in h] == ["Anna Test"] and h[0].hinweise[0].startswith("bearbeitet")
+    # fremder Kurs: 404; Kind ohne Absprache: kein Eintrag
+    u2, _ = await _konto(s, mail="g@b.de")
+    with pytest.raises(HTTPException) as f:
+        await F.hinweise(kurs_id=k.id, user=u2, db=s)
+    assert f.value.status_code == 404

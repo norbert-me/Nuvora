@@ -1690,6 +1690,9 @@ class Foerderplan(Base):
     fach: Mapped[str] = mapped_column(String(60), default="", server_default="")
     von: Mapped[str] = mapped_column(String(10), default="", server_default="")
     bis: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    # Wann der Plan wieder angeschaut werden muss (Wiedervorlage) — Datum, steht in der Liste und
+    # loest dort den Hinweis „faellig“ aus.
+    pruefung: Mapped[str] = mapped_column(String(10), default="", server_default="")
     inhalt: Mapped[Optional[dict]] = mapped_column(EncJSON("foerderplaene.inhalt"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

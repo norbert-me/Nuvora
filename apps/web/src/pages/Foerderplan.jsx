@@ -23,16 +23,18 @@ import FoerderDiagnose from "../components/FoerderDiagnose.jsx";
 import SpeicherBalken from "../components/SpeicherBalken.jsx";
 import FoerderplanDruck from "../components/FoerderplanDruck.jsx";
 import { DialogFuss, useEntwurf } from "../components/Speichern.jsx";
-import { heuteYmd } from "../core/datum.js";
+import { addDays, heuteYmd, ymd } from "../core/datum.js";
 import { alsJson, hol } from "../core/melden.js";
 import { askConfirm } from "../core/dialog.jsx";
 import { useAktiv } from "../core/modules.js";
-import { FAECHER, FORMULIERUNGEN, aussagen, ausEinschaetzung, bereicheFuer, einKey, leeresZiel, leererPlan, vorschlaege } from "../core/foerdervorlagen.js";
+import { ARBEIT_HINWEISE, FAECHER, FORMULIERUNGEN, aussagen, ausEinschaetzung, bereicheFuer, einKey, leeresZiel, leererPlan, vorschlaege } from "../core/foerdervorlagen.js";
 import { useLanguage } from "../i18n/index.jsx";
 
 const API = "/api/foerderplan";
 const ERREICHT = ["", "ja", "teilweise", "nein"];
-const heute = heuteYmd;   // lokaler Tag, nicht UTC (siehe core/datum.js)
+const heute = heuteYmd;
+const inTagen = (n) => ymd(addDays(new Date(), n));
+const faellig = (p) => !!p.pruefung && p.pruefung <= heute();   // lokaler Tag, nicht UTC (siehe core/datum.js)
 
 export default function Foerderplan() {
   const [params] = useSearchParams();
@@ -75,6 +77,11 @@ function Liste() {
             style={{ ...inputStyle, flex: "1 1 200px", maxWidth: 320 }} />
         )}
       </Werkzeugleiste>
+      {(liste || []).some(faellig) && (
+        <div style={{ ...panelStyle, padding: 12, marginBottom: 12, borderColor: C.danger }}>
+          {t("foerder.pruefungBanner", { n: liste.filter(faellig).length })}
+        </div>
+      )}
       {liste === null && <p style={{ color: "var(--text3)" }}>{t("common.loading")}</p>}
       {liste && liste.length === 0 && (
         <div style={{ ...panelStyle, padding: 24, textAlign: "center" }}>
@@ -92,6 +99,8 @@ function Liste() {
                 <span style={{ fontWeight: 700 }}>{p.art === "fach" ? (p.fach || t("foerder.art.fach")) : t("foerder.art.allgemein")}</span>
                 {(p.von || p.bis) && <span style={{ fontSize: 13, color: "var(--text3)" }}> · {datum(p.von)} – {datum(p.bis)}</span>}
               </span>
+              {faellig(p) ? <span style={badge(C.danger)}>{t("foerder.pruefungFaellig")}</span>
+                : p.pruefung ? <span style={{ fontSize: 12, color: "var(--text3)" }}>{t("foerder.pruefungAm", { d: datum(p.pruefung) })}</span> : null}
               <span style={badge(p.erreicht === p.ziele && p.ziele > 0 ? C.success : C.info)}>{t("foerder.zielZahl", { n: p.ziele, m: p.erreicht })}</span>
             </Link>
           ))}
@@ -198,8 +207,8 @@ function Hilfe({ feld, wert, setze, einzeilig = false, ersetzen = false }) {
 // ─── Editor ──────────────────────────────────────────────────────────────
 
 const alsBasis = (d) => ({
-  art: d.art || "fach", fach: d.fach || "", kurs_id: d.kurs_id ?? null, von: d.von || "", bis: d.bis || "",
-  ...leererPlan(), ...(d.inhalt || {}),
+  art: d.art || "fach", fach: d.fach || "", kurs_id: d.kurs_id ?? null, von: d.von || "", bis: d.bis || "", pruefung: d.pruefung || "",
+  ...leererPlan(), arbeit_hinweise: [], ...(d.inhalt || {}),
   ziele: (d.inhalt?.ziele || []).map((z) => ({ ...leeresZiel(), ...z })),
   beobachtungen: (d.inhalt?.beobachtungen || []).map((b) => ({ datum: "", text: "", ...b })),
   eltern: { datum: "", weg: "", ...(d.inhalt?.eltern || {}) },
@@ -220,8 +229,8 @@ function Editor({ id }) {
   const basis = useMemo(() => (detail ? alsBasis(detail) : alsBasis({})), [detail]);
 
   const e = useEntwurf(basis, async (w) => {
-    const { art, fach, kurs_id, von, bis, ...inhalt } = w;
-    const r = await fetch(`${API}/${id}`, alsJson("PUT", { art, fach, kurs_id, von, bis, inhalt })).catch(() => null);
+    const { art, fach, kurs_id, von, bis, pruefung, ...inhalt } = w;
+    const r = await fetch(`${API}/${id}`, alsJson("PUT", { art, fach, kurs_id, von, bis, pruefung, inhalt })).catch(() => null);
     if (!r || !r.ok) return false;
     await laden();
     return true;
@@ -313,6 +322,13 @@ function Editor({ id }) {
           <span>–</span>
           <input type="date" value={w.bis} onChange={(ev) => e.setz({ bis: ev.target.value })} style={inputStyle} />
         </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 8, fontSize: 13, color: "var(--text2)" }}>
+          <span>{t("foerder.pruefung")}</span>
+          <input type="date" value={w.pruefung} onChange={(ev) => e.setz({ pruefung: ev.target.value })} style={inputStyle} aria-label={t("foerder.pruefung")} />
+          {[[6, "wochen"], [3, "monate"]].map(([n, einheit]) => (
+            <button key={einheit} type="button" onClick={() => e.setz({ pruefung: inTagen(einheit === "wochen" ? n * 7 : n * 30) })} style={btnSmall}>{t(`foerder.pruefungIn.${einheit}`, { n })}</button>
+          ))}
+        </div>
       </div>
 
       {!fach && text("interessen", t("foerder.interessen"))}
@@ -346,6 +362,21 @@ function Editor({ id }) {
           <button onClick={() => e.setz({ beobachtungen: w.beobachtungen.filter((_, k) => k !== i) })} className="icon-btn" style={iconBtn} title={t("common.delete")} aria-label={t("common.delete")}><Icon d={ICONS.trash} size={16} color={C.danger} /></button>
         </div>
       ))}
+
+      <div style={{ ...sectionLabel, margin: "14px 0 4px" }}>{t("foerder.arbeitHinweise")}</div>
+      {w.arbeit_hinweise.map((h, i) => (
+        <div key={i} style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+          <input value={h} onChange={(ev) => e.setz({ arbeit_hinweise: w.arbeit_hinweise.map((x, k) => (k === i ? ev.target.value : x)) })} style={{ ...inputStyle, flex: 1, minWidth: 0 }} aria-label={t("foerder.arbeitHinweise")} />
+          <button onClick={() => e.setz({ arbeit_hinweise: w.arbeit_hinweise.filter((_, k) => k !== i) })} className="icon-btn" style={iconBtn} title={t("common.delete")} aria-label={t("common.delete")}><Icon d={ICONS.trash} size={16} color={C.danger} /></button>
+        </div>
+      ))}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+        <button type="button" onClick={() => e.setz({ arbeit_hinweise: [...w.arbeit_hinweise, ""] })} style={btnSmall}>+ {t("foerder.arbeitHinweisNeu")}</button>
+        {ARBEIT_HINWEISE.filter((x) => !w.arbeit_hinweise.includes(x)).map((x) => (
+          <button key={x} type="button" onClick={() => e.setz({ arbeit_hinweise: [...w.arbeit_hinweise.filter(Boolean), x] })}
+            style={{ border: "1px solid var(--border2)", background: "var(--card)", color: "var(--text2)", borderRadius: "999px", padding: "3px 10px", fontSize: 12, cursor: "pointer" }}>+ {x}</button>
+        ))}
+      </div>
 
       {fach && (<>
         {text("absprache_lehrkraft", t("foerder.absprache.lehrkraft"))}
