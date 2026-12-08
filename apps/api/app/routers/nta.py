@@ -11,8 +11,12 @@ und zeigt, wo es steht und was faellig ist.
 * **Alles Inhaltliche liegt verschluesselt in EINEM Feld** (`inhalt`). Anlass und
   Stand sind Spalten — die Liste braucht sie zum Sortieren und enthaelt sonst
   nur Zahlen.
-* Gewaehrte NTAs wirken in Nuvora (noch) nicht von selbst: die Massnahmen je Kurs
-  pflegt weiter der Kurs, der Kalender zeigt sie am Klassenarbeitstermin.
+* **Ein gewaehrter NTA wirkt in Nuvora** (`_uebernehmen`): bei Anlass „LRS“ steht das Kind
+  danach als LRS in den Foerderangaben, und die Formen stehen als Massnahmen
+  (`students.massnahmen`/`persons.massnahmen`, mit `kurs_id`) in den gewaehlten Kursen —
+  **ein NTA gilt je Fach**, nicht pauschal. Der Kalender zeigt sie am Klassenarbeitstermin.
+  Endet das Verfahren oder wird es geloescht, gehen ihre Massnahmen wieder; die LRS-Marke
+  bleibt (die Diagnose ist nicht an das Verfahren gebunden).
 """
 from typing import List, Optional
 
@@ -22,7 +26,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
-from ..models import NtaVerfahren, Person, User
+from ..kurslabel import kurs_label
+from ..kursmitglieder import class_kurs_ids, student_kurs_ids
+from ..models import Kurs, NtaVerfahren, Person, Student, User
 from .modules import modul_pflicht
 
 MODULE_KEY = "nta"
@@ -79,6 +85,10 @@ def _inhalt(roh) -> dict:
         "eltern_informiert": _datum(roh.get("eltern_informiert")),
         "beratung": _t(roh.get("beratung")),
         "foerderunterricht": bool(roh.get("foerderunterricht")),
+        # Fuer welche Kurse (Faecher) der NTA gilt: alle des Kindes oder eine Auswahl.
+        "alle_kurse": roh.get("alle_kurse") is not False,
+        "kurse": [k for k in (roh.get("kurse") or []) if isinstance(k, int) and not isinstance(k, bool)][:60]
+                 if isinstance(roh.get("kurse"), list) else [],
         "notiz": _t(roh.get("notiz")),
     }
 
@@ -137,6 +147,77 @@ async def _eigenes(db: AsyncSession, user: User, nta_id: int) -> NtaVerfahren:
     return v
 
 
+# Formen -> Massnahmen im Vokabular des Kerns (`MASSNAHMEN_VALUES` in classes.py). Hier eine
+# eigene Zuordnung, weil ein Router den anderen nicht importieren darf.
+_ART_JE_FORM = {"zeitlich": "Zeitzuschlag", "technisch": "Hilfsmittel", "raeumlich": "Eigener Raum", "personell": "Assistenz"}
+_ART_JE_OPTION = {"Verlängerung der Pausenzeiten": "Zusätzliche Pausen", "Vorlesen von Aufgaben": "Vorlesen"}
+
+
+def _massnahmen_aus(inhalt: dict) -> list:
+    """[(art, detail)] aus Formen und „Rechtschreibung nicht bewertet“."""
+    out = []
+    for f in inhalt["formen"]:
+        art = _ART_JE_OPTION.get(f["option"]) or _ART_JE_FORM[f["form"]]
+        detail = " — ".join(x for x in (f["option"], f["detail"]) if x)[:300]
+        out.append((art, detail))
+    if inhalt["rechtschreibung_ausgesetzt"]:
+        out.append(("Rechtschreibung nicht bewertet", ""))
+    return out
+
+
+async def _kurse_des_kindes(db: AsyncSession, user: User, person_id: int) -> list:
+    zeilen = (await db.execute(select(Student).where(Student.person_id == person_id))).scalars().all()
+    ids = set()
+    for z in zeilen:
+        # Drei Wege in einen Kurs: einzeln, ueber die Klasse, ueber die alte Spalte.
+        ids |= await student_kurs_ids(db, z.id)
+        if z.class_id:
+            ids |= await class_kurs_ids(db, z.class_id)
+        if z.kurs_id:
+            ids.add(z.kurs_id)
+    if not ids:
+        return []
+    kurse = (await db.execute(select(Kurs).where(Kurs.id.in_(ids), Kurs.owner_id == user.id,
+                                                 Kurs.deleted_at.is_(None)))).scalars().all()
+    return sorted(kurse, key=lambda k: kurs_label(k).casefold())
+
+
+async def _uebernehmen(db: AsyncSession, user: User, v: NtaVerfahren, person: Person, aktiv: bool) -> None:
+    """Das Verfahren in die Angaben des Kindes schreiben (aktiv) oder daraus nehmen.
+
+    Geschrieben wird auf die Person UND auf jede ihrer Listenzeilen — die Ansichten lesen
+    verschieden —, je Kurs ein Eintrag mit `kurs_id`. Ersetzt wird, was `nta == v.id` traegt
+    oder dieselbe Art im selben Kurs: die Kurs-Maske schreibt Eintraege ohne die Marke zurueck,
+    und sonst stuenden sie nach dem naechsten Speichern doppelt da.
+    """
+    inh = _inhalt(v.inhalt)
+    zeilen = (await db.execute(select(Student).where(Student.person_id == person.id))).scalars().all()
+    kurse = await _kurse_des_kindes(db, user, person.id)
+    wahl = {k.id for k in kurse} if inh["alle_kurse"] else {k.id for k in kurse} & set(inh["kurse"])
+    neu = []
+    if aktiv:
+        for kid in sorted(wahl):
+            for art, detail in _massnahmen_aus(inh):
+                neu.append({"art": art, "detail": detail, "arbeit": True, "kurs_id": kid, "nta": v.id})
+    schluessel = {(m["art"], m["kurs_id"]) for m in neu}
+
+    def umbauen(alt):
+        rest = [m for m in (alt or []) if m.get("nta") != v.id and (m.get("art"), m.get("kurs_id")) not in schluessel]
+        return (rest + neu) or None
+
+    for ziel in [person, *zeilen]:
+        ziel.massnahmen = umbauen(ziel.massnahmen)
+        if aktiv and v.anlass == "lrs" and "LRS" not in (ziel.foerder or []):
+            ziel.foerder = [*(ziel.foerder or []), "LRS"]
+
+
+@router.get("/kurse")
+async def kurse_des_kindes(person_id: int, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    """Die Kurse (Faecher) eines Kindes — dort kann ein NTA gelten."""
+    p = await _person(db, user, person_id)
+    return [{"id": k.id, "name": kurs_label(k)} for k in await _kurse_des_kindes(db, user, p.id)]
+
+
 @router.get("", response_model=List[VerfahrenOut])
 async def liste(person_id: Optional[int] = None, user: User = Depends(require_module),
                 db: AsyncSession = Depends(get_db)):
@@ -157,6 +238,8 @@ async def anlegen(body: VerfahrenIn, user: User = Depends(require_module), db: A
                      von=_datum(body.von), bis=_datum(body.bis), pruefung=_datum(body.pruefung),
                      inhalt=_inhalt(body.inhalt))
     db.add(v)
+    await db.flush()
+    await _uebernehmen(db, user, v, p, v.status == "gewaehrt")
     await db.commit()
     await db.refresh(v)
     return _out(v, p.name, True)
@@ -178,9 +261,11 @@ async def aendern(nta_id: int, body: VerfahrenIn, user: User = Depends(require_m
     v.von, v.bis, v.pruefung = _datum(body.von), _datum(body.bis), _datum(body.pruefung)
     if body.inhalt is not None:
         v.inhalt = _inhalt(body.inhalt)
+    p = await db.get(Person, v.person_id)
+    if p:
+        await _uebernehmen(db, user, v, p, v.status == "gewaehrt")
     await db.commit()
     await db.refresh(v)
-    p = await db.get(Person, v.person_id)
     return _out(v, p.name if p else "", True)
 
 
@@ -189,5 +274,8 @@ async def loeschen(nta_id: int, user: User = Depends(require_module), db: AsyncS
     """Hart und sofort (nach Rueckfrage in der Oberflaeche): Gesundheits- und Foerderdaten
     liegen nicht 30 Tage im Papierkorb."""
     v = await _eigenes(db, user, nta_id)
+    p = await db.get(Person, v.person_id)
+    if p:
+        await _uebernehmen(db, user, v, p, False)
     await db.delete(v)
     await db.commit()

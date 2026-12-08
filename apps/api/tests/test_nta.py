@@ -5,7 +5,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import text
 
-from app.models import Person, User, UserModule
+from app.models import Kurs, KursTag, Person, SchoolClass, Student, User, UserModule
 from app.routers import nta as N
 
 
@@ -96,3 +96,65 @@ async def test_inhalt_liegt_verschluesselt_und_liste_zeigt_nur_zahlen(s):
     p.deleted_at = datetime.now(timezone.utc)
     await s.commit()
     assert await N.liste(user=u, db=s) == [], "Kinder im Papierkorb erscheinen nicht"
+
+
+async def _mit_kursen(s):
+    u, p = await _konto(s)
+    k1, k2 = Kurs(owner_id=u.id, name="7a", fach="Deutsch"), Kurs(owner_id=u.id, name="7a", fach="Mathe")
+    s.add_all([k1, k2])
+    await s.flush()
+    zeilen = []
+    for k in (k1, k2):
+        c = SchoolClass(name=f"7a {k.fach}", owner_id=u.id)
+        s.add(c)
+        await s.flush()
+        s.add(KursTag(kurs_id=k.id, class_id=c.id))
+        z = Student(card_id=1, name="Ben Test", class_id=c.id, person_id=p.id)
+        s.add(z)
+        zeilen.append(z)
+    await s.commit()
+    return u, p, k1, k2, zeilen
+
+
+@pytest.mark.asyncio
+async def test_gewaehrter_nta_markiert_lrs_und_schreibt_massnahmen_je_kurs(s):
+    u, p, k1, k2, zeilen = await _mit_kursen(s)
+    assert [k["id"] for k in await N.kurse_des_kindes(p.id, user=u, db=s)] == [k1.id, k2.id]
+    inh = {"formen": [{"form": "zeitlich", "option": "Verlängerung der Arbeitszeit", "detail": "+25 %"},
+                      {"form": "personell", "option": "Vorlesen von Aufgaben"}],
+           "rechtschreibung_ausgesetzt": True, "alle_kurse": False, "kurse": [k1.id]}
+    v = await N.anlegen(N.VerfahrenIn(person_id=p.id, anlass="lrs", status="beobachtung", inhalt=inh), user=u, db=s)
+    await s.refresh(p)
+    assert not p.massnahmen and "LRS" not in (p.foerder or []), "vor der Entscheidung wirkt nichts"
+    await N.aendern(v.id, N.VerfahrenIn(anlass="lrs", status="gewaehrt", inhalt=inh), user=u, db=s)
+    for ziel in [p, *zeilen]:
+        await s.refresh(ziel)
+        assert "LRS" in ziel.foerder
+        arten = sorted((m["art"], m["kurs_id"]) for m in ziel.massnahmen)
+        assert arten == sorted([("Zeitzuschlag", k1.id), ("Vorlesen", k1.id), ("Rechtschreibung nicht bewertet", k1.id)]), "nur im gewaehlten Fach"
+        assert all(m["arbeit"] and m["nta"] == v.id for m in ziel.massnahmen)
+    z = [m for m in p.massnahmen if m["art"] == "Zeitzuschlag"][0]
+    assert z["detail"] == "Verlängerung der Arbeitszeit — +25 %"
+
+
+@pytest.mark.asyncio
+async def test_alle_kurse_ersetzt_und_dupliziert_nicht_und_ende_nimmt_zurueck(s):
+    u, p, k1, k2, zeilen = await _mit_kursen(s)
+    p.massnahmen = [{"art": "Zeitzuschlag", "detail": "von Hand", "arbeit": False, "kurs_id": k2.id},
+                    {"art": "Hilfsmittel", "detail": "Taschenrechner", "arbeit": True, "kurs_id": k2.id}]
+    await s.commit()
+    inh = {"formen": [{"form": "zeitlich", "option": "Verlängerung der Arbeitszeit", "detail": "+25 %"}]}
+    v = await N.anlegen(N.VerfahrenIn(person_id=p.id, anlass="sprache", status="gewaehrt", inhalt=inh), user=u, db=s)
+    await N.aendern(v.id, N.VerfahrenIn(anlass="sprache", status="gewaehrt", inhalt=inh), user=u, db=s)   # zweimal speichern
+    await s.refresh(p)
+    zeit = [m for m in p.massnahmen if m["art"] == "Zeitzuschlag"]
+    assert sorted(m["kurs_id"] for m in zeit) == sorted([k1.id, k2.id]), "je Kurs genau einer, der handgeschriebene ist ersetzt"
+    assert [m["detail"] for m in p.massnahmen if m["art"] == "Hilfsmittel"] == ["Taschenrechner"], "Fremdes bleibt"
+    assert "LRS" not in (p.foerder or []), "LRS nur beim Anlass LRS"
+    await N.aendern(v.id, N.VerfahrenIn(anlass="sprache", status="beendet", inhalt=inh), user=u, db=s)
+    await s.refresh(p)
+    assert [m["art"] for m in p.massnahmen] == ["Hilfsmittel"], "beendet nimmt die Massnahmen des Verfahrens wieder weg"
+    v2 = await N.anlegen(N.VerfahrenIn(person_id=p.id, anlass="sprache", status="gewaehrt", inhalt=inh), user=u, db=s)
+    await N.loeschen(v2.id, user=u, db=s)
+    await s.refresh(p)
+    assert [m["art"] for m in p.massnahmen] == ["Hilfsmittel"], "Loeschen auch"

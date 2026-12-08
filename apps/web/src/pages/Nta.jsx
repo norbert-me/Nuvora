@@ -142,8 +142,10 @@ function Editor({ id }) {
   const navigate = useNavigate();
   const [detail, setDetail] = useState(null);
   const [fehler, setFehler] = useState("");
+  const [kurse, setKurse] = useState([]);
   const laden = () => hol(`${API}/${id}`, null).then((d) => { if (d) setDetail(d); else setFehler(t("nta.nichtDa")); });
   useEffect(() => { laden(); }, [id]);
+  useEffect(() => { if (detail?.person_id) hol(`${API}/kurse?person_id=${detail.person_id}`, []).then((d) => setKurse(Array.isArray(d) ? d : [])); }, [detail?.person_id]);
   const basis = useMemo(() => (detail ? alsBasis(detail) : alsBasis({})), [detail]);
 
   const e = useEntwurf(basis, async (w) => {
@@ -274,6 +276,18 @@ function Editor({ id }) {
         {eigene.map((f, i) => (
           <div key={i} style={{ fontSize: 13, color: "var(--text2)" }}>{t(`nta.form.${f.form}`)}: {f.option}{f.detail ? ` — ${f.detail}` : ""}</div>
         ))}
+        <div style={lbl}>{t("nta.geltungKurse")}</div>
+        <label style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer", fontSize: 13 }}>
+          <input type="checkbox" checked={w.alle_kurse} onChange={(ev) => e.setz({ alle_kurse: ev.target.checked })} />{t("nta.alleKurse")}
+        </label>
+        {!w.alle_kurse && kurse.length === 0 && <p style={{ fontSize: 12, color: "var(--text3)", margin: "4px 0 0 24px" }}>{t("nta.keineKurse")}</p>}
+        {!w.alle_kurse && kurse.map((k) => (
+          <label key={k.id} style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer", fontSize: 13, margin: "2px 0 0 24px" }}>
+            <input type="checkbox" checked={w.kurse.includes(k.id)}
+              onChange={() => e.setz({ kurse: w.kurse.includes(k.id) ? w.kurse.filter((x) => x !== k.id) : [...w.kurse, k.id] })} />{k.name}
+          </label>
+        ))}
+        <p style={{ fontSize: 12, color: "var(--text3)", margin: "6px 0 0" }}>{t("nta.wirkung")}</p>
         <label style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer", fontSize: 13, marginTop: 8 }}>
           <input type="checkbox" checked={w.rechtschreibung_ausgesetzt} onChange={(ev) => e.setz({ rechtschreibung_ausgesetzt: ev.target.checked })} />
           {t("nta.rechtschreibung")}

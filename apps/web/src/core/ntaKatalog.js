@@ -46,5 +46,5 @@ export function faelligkeiten(v, heute) {
 export const leeresVerfahren = () => ({
   antrag: { von: "", datum: "", text: "" }, auftrag_datum: "", beobachtungen: [], formen: [],
   rechtschreibung_ausgesetzt: false, konferenz: { datum: "", ergebnis: "" }, entscheidung: { datum: "", text: "" },
-  eltern_informiert: "", beratung: "", foerderunterricht: false, notiz: "",
+  eltern_informiert: "", beratung: "", foerderunterricht: false, notiz: "", alle_kurse: true, kurse: [],
 });
