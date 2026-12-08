@@ -48,6 +48,8 @@ export const MODULE_ICONS = {
   // Zahlenstrahl: Achse mit Teilstrichen und einem Bogenpfeil.
   zahlenstrahl: ["M2.5 14h15", "M5 12v4M10 12v4M15 12v4", "M5 11c0-5 5-5 5 0", "M9 9.5l1 1.5 1.3-1.6"],
   reihen: ["M4 4h12", "M4 8h12", "M4 12h8", "M4 16h5", "M14 13l2 2 3-3.5"],
+  // Foerderplan: Klemmbrett mit einer ansteigenden Linie — der Weg nach oben.
+  foerderplan: ["M5 4.5h10a1 1 0 011 1V16a1 1 0 01-1 1H5a1 1 0 01-1-1V5.5a1 1 0 011-1z", "M8 3h4v3H8z", "M6.8 14l2.4-2.8 2 1.6 2.6-3.6", "M12.4 9.2h1.6v1.6"],
   waage: ["M10 3v13", "M6 17h8", "M3 6h14", "M5 6l-2.5 5h5z", "M15 6l-2.5 5h5z"],
   rennen: ["M3 13l1.5-4.5A2 2 0 016.4 7h7.2a2 2 0 011.9 1.5L17 13", "M2.5 13h15v3h-15z", "M5.5 16v1.5M14.5 16v1.5", "M6 13.2h.01M14 13.2h.01"],
   tafel: ["M3 4h14v10H3z", "M7 8h6", "M7 11h4", "M8 17l2-3 2 3"],
