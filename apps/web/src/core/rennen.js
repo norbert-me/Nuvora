@@ -182,7 +182,7 @@ export function zufallsGehirn(rnd = Math.random, form = netzForm()) {
 }
 
 // Wo die Gewichte der Schicht l beginnen.
-function versatz(form, l) {
+export function versatz(form, l) {
   let o = 0;
   for (let k = 0; k < l; k++) o += form[k + 1] * form[k] + form[k + 1];
   return o;

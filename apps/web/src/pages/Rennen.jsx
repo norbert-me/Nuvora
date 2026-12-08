@@ -13,14 +13,14 @@
 import { useEffect, useRef, useState } from "react";
 import { showAlert } from "../core/dialog.jsx";
 import RennenTeilen from "../components/RennenTeilen.jsx";
-import { CONTROL_R, Segment, segmentBtn, selectStyle, cardStyle, pageFull, toolbarBtn, toolbarBtnPrimary } from "../components/Icons.jsx";
+import { CONTROL_R, Icon, ICONS, Segment, segmentBtn, selectStyle, cardStyle, pageFull, toolbarBtn, toolbarBtnPrimary } from "../components/Icons.jsx";
 import Werkzeugleiste from "../components/Werkzeugleiste.jsx";
 import RennenExperiment from "../components/RennenExperiment.jsx";
 import RennenErklaerung from "../components/RennenErklaerung.jsx";
 import { zeichneAuto } from "../core/rennauto.js";
 import { useLanguage } from "../i18n/index.jsx";
 import {
-  BREITE, HOEHE, PHYSIK, SPUR, STRAHLEN, STRAHL_MAX, ZEITGRENZE, STRECKEN, strecke as streckeVon, denkeInnen, fahre, fitness, gewicht,
+  BREITE, HOEHE, PHYSIK, SPUR, STRAHLEN, STRAHL_MAX, ZEITGRENZE, STRECKEN, strecke as streckeVon, denkeInnen, versatz, fahre, fitness, gewicht,
   gehirnAusJson, gehirnZuJson, netzForm,
   kiSchritt, mutiere, rundenSchnitt, naechsteGeneration, neuesAuto, sensoren, zeitText, zufallsGehirn,
   genAnzahl, rechnungen, rechnungenText,
@@ -366,7 +366,6 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
           )
         )}>
         {modus !== "experiment" && (<>
-          <button onClick={() => setLaeuft((x) => !x)} style={toolbarBtnPrimary}>{laeuft ? t("rennen.pause") : t("rennen.los")}</button>
           <button onClick={neuStart} style={toolbarBtn}>{t("rennen.neu")}</button>
           <button onClick={erklaerungZeigen} style={toolbarBtn} title={t("rennen.erklaerungZeigen")} aria-label={t("rennen.erklaerungZeigen")}>?</button>
         </>)}
@@ -388,6 +387,12 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
         // Breite. Nicht unter 560 px, sonst liegen die Felder auf der Karte uebereinander.
         width: `min(100%, max(560px, calc((100dvh - 180px) * ${BREITE / HOEHE})))`, margin: "0 auto" }}>
         <canvas ref={canvas} width={BREITE} height={HOEHE} style={{ width: "100%", height: "auto", display: "block" }} />
+
+        {/* Play/Pause mitten oben im Spielfeld — dort, wo man hinschaut. */}
+        <button onClick={() => setLaeuft((x) => !x)} title={laeuft ? t("rennen.pause") : t("rennen.los")} aria-label={laeuft ? t("rennen.pause") : t("rennen.los")}
+          style={{ ...toolbarBtnPrimary, position: "absolute", top: 10, left: "50%", transform: "translateX(-50%)", width: 44, height: 44, padding: 0, zIndex: 3, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+          <Icon d={laeuft ? ICONS.pause : ICONS.play} size={26} color="#fff" />
+        </button>
 
         {/* Startbild mit Erklaerung — beim Oeffnen und bei jeder Pause. Es liegt UNTER
             den Feldern auf der Karte: die Einstellungen sollen vor dem Start erreichbar sein. Wer
@@ -502,8 +507,9 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
         )}
 
         {/* Unten links: das Gehirn der besten KI, live. */}
-        {modus === "ki" && hud.netz && laeuft && !hilfeOffen && (
-          <div style={{ ...ueber, bottom: 10, left: 10, width: 270, fontSize: 12 }}>
+        {modus === "ki" && hud.netz && !hilfeOffen && (
+          <div style={{ ...ueber, bottom: 10, left: 10, width: 270, fontSize: 12, zIndex: 2 }}>
+            <div style={{ fontWeight: 700, marginBottom: 2 }} title={t("rennen.netzHinweis")}>{t("rennen.netzTitel")}</div>
             <NetzBild netz={hud.netz} t={t} />
             <NetzLegende t={t} />
           </div>
@@ -543,6 +549,7 @@ const chip = { border: "1px solid rgba(255,255,255,0.5)", borderRadius: CONTROL_
 // dicker desto staerker; Knoten: je heller, desto staerker gerade aktiv.
 function NetzBild({ netz, t }) {
   const { g, werte } = netz;
+  const [hover, setHover] = useState(null);   // [Spalte, Knoten]
   const form = g.form;
   const B = 260, H = 170;
   // Spalten gleichmaessig zwischen Eingaengen (links) und Ausgaengen (rechts).
@@ -562,11 +569,37 @@ function NetzBild({ netz, t }) {
   const einNamen = [...STRAHLEN.map((_, i) => strahlName(t, i)), t("rennen.eigenesTempo")];
   const ausNamen = [t("rennen.lenken"), t("rennen.gasAus")];
   const letzte = form.length - 1;
+  const eingaben = (l, i) => {
+    if (l === 0) return null;
+    const vor = werte.schichten[l - 1];
+    const zeilen = vor.map((x, k) => ({ name: l === 1 ? einNamen[k] : `${k + 1}`, x, f: gewicht(g, l - 1, k, i) }));
+    const schwelle = g.w[versatz(g.form, l - 1) + g.form[l] * g.form[l - 1] + i];
+    const summe = zeilen.reduce((a, z) => a + z.x * z.f, 0) + schwelle;
+    return { zeilen, schwelle, summe };
+  };
+  const info = hover ? { l: hover[0], i: hover[1], e: eingaben(hover[0], hover[1]), wert: werte.schichten[hover[0]][hover[1]] } : null;
+  const f2 = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2);
   return (
+    <div style={{ position: "relative" }}>
+      {info && (
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: "100%", marginBottom: 6, background: "rgba(0,0,0,0.88)", borderRadius: CONTROL_R, padding: "6px 8px", fontSize: 11, lineHeight: 1.4, pointerEvents: "none", zIndex: 5 }}>
+          {!info.e ? (<>
+            <b>{einNamen[info.i]}</b>
+            <div>{t("rennen.neuron.eingangSensor")}: {info.wert.toFixed(2)}</div>
+          </>) : (<>
+            <b>{info.l === letzte ? ausNamen[info.i] : t("rennen.neuron.knoten", { n: info.i + 1 })}</b>
+            {info.e.zeilen.map((z, k) => <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 6 }}><span style={{ opacity: 0.8 }}>{z.name}</span><span>{z.x.toFixed(2)} × {f2(z.f)}</span></div>)}
+            <div style={{ opacity: 0.8 }}>{t("rennen.neuron.schwelle")} {f2(info.e.schwelle)}</div>
+            <div>{t("rennen.neuron.eingang")}: {f2(info.e.summe)}</div>
+            <div><b>{t("rennen.neuron.endwert")}: {info.wert.toFixed(2)}</b> <span style={{ opacity: 0.7 }}>(tanh)</span></div>
+          </>)}
+        </div>
+      )}
     <svg viewBox={`0 0 ${B} ${H}`} style={{ width: "100%", display: "block" }}>
       {form.slice(0, -1).flatMap((_, l) => pos[l].flatMap((p, i) => pos[l + 1].map((q, j) => linie(gewicht(g, l, i, j), p, q, `${l}-${i}-${j}`))))}
       {pos.map((spalteP, l) => spalteP.map((p, i) => (
-        <g key={`k${l}-${i}`}>
+        <g key={`k${l}-${i}`} onMouseEnter={() => setHover([l, i])} onMouseLeave={() => setHover(null)} style={{ cursor: "help" }}>
+          <circle cx={p[0]} cy={p[1]} r={Math.max(r + 3, 7)} fill="transparent" />
           {knoten(werte.schichten[l][i], p, `n${l}-${i}`)}
           {l === 0 && <text x={p[0] - 9} y={p[1] + 3} fontSize={8.5} textAnchor="end" fill="rgba(255,255,255,0.85)">{einNamen[i]}</text>}
           {l === letzte && (<>
@@ -576,6 +609,7 @@ function NetzBild({ netz, t }) {
         </g>
       )))}
     </svg>
+    </div>
   );
 }
 
