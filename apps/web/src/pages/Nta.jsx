@@ -15,6 +15,7 @@ import AutoTextarea from "../components/AutoTextarea.jsx";
 import SuchSelect from "../components/SuchSelect.jsx";
 import SpeicherBalken from "../components/SpeicherBalken.jsx";
 import { DialogFuss, useEntwurf } from "../components/Speichern.jsx";
+import { heuteYmd } from "../core/datum.js";
 import { alsJson, hol } from "../core/melden.js";
 import { askConfirm } from "../core/dialog.jsx";
 import {
@@ -23,7 +24,7 @@ import {
 import { useLanguage } from "../i18n/index.jsx";
 
 const API = "/api/nta";
-const heute = () => new Date().toISOString().slice(0, 10);
+const heute = heuteYmd;   // lokaler Tag, nicht UTC (siehe core/datum.js)
 const tag = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString() : "");
 const statusFarbe = (s) => (s === "gewaehrt" ? C.success : s === "abgelehnt" || s === "beendet" ? "var(--text3)" : C.info);
 
@@ -156,6 +157,17 @@ function Editor({ id }) {
     return true;
   });
   const w = e.wert;
+  // PDF vom Server (Mitteilung an die Erziehungsberechtigten): fetch + Blob statt <a href>.
+  const pdfLaden = async () => {
+    if (e.geaendert) { await askConfirm(t("nta.erstSpeichern"), { ok: t("common.ok") }); return; }
+    const r = await fetch(`${API}/${id}/pdf`).catch(() => null);
+    if (!r || !r.ok) { await askConfirm(t("common.notWork"), { ok: t("common.ok") }); return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await r.blob());
+    a.download = `Nachteilsausgleich-${detail.person_name.replace(/\s+/g, "_")}.pdf`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
   const loeschen = async () => {
     if (!await askConfirm(t("nta.loeschenFrage", { name: detail.person_name }), { danger: true, ok: t("common.delete") })) return;
     const r = await fetch(`${API}/${id}`, { method: "DELETE" }).catch(() => null);
@@ -177,17 +189,26 @@ function Editor({ id }) {
   );
   const frist = beobachtungsFrist(w.auftrag_datum);
   const faellig = faelligkeiten({ status: w.status, auftrag_datum: w.auftrag_datum, pruefung: w.pruefung, bis: w.bis }, heute());
-  const formWahl = (form, option) => w.formen.find((f) => f.form === form && f.option === option);
+  // Eine Form gilt allgemein (kein kurs_id) und kann in einzelnen Fächern abweichen (kurs_id gesetzt).
+  const formWahl = (form, option) => w.formen.find((f) => f.form === form && f.option === option && !f.kurs_id);
   const formUm = (form, option) => e.setz({
-    formen: formWahl(form, option) ? w.formen.filter((f) => !(f.form === form && f.option === option)) : [...w.formen, { form, option, detail: "" }],
+    formen: formWahl(form, option) ? w.formen.filter((f) => !(f.form === form && f.option === option)) : [...w.formen, { form, option, detail: "", kurs_id: null }],
   });
-  const formDetail = (form, option, detail) => e.setz({ formen: w.formen.map((f) => (f.form === form && f.option === option ? { ...f, detail } : f)) });
+  const formDetail = (form, option, detail, kursId = null) => e.setz({
+    formen: w.formen.map((f) => (f.form === form && f.option === option && (f.kurs_id || null) === kursId ? { ...f, detail } : f)),
+  });
+  const imFach = (form, option) => w.formen.filter((f) => f.form === form && f.option === option && f.kurs_id);
+  const fachName = (id) => kurse.find((k) => k.id === id)?.name || "";
+  const fachDazu = (form, option, kursId) => e.setz({ formen: [...w.formen, { form, option, detail: "", kurs_id: kursId }] });
+  const fachWeg = (form, option, kursId) => e.setz({ formen: w.formen.filter((f) => !(f.form === form && f.option === option && f.kurs_id === kursId)) });
   const eigene = w.formen.filter((f) => f.form && !FORMEN[f.form].includes(f.option));
 
   return (
     <div>
       <Werkzeugleiste links={<Link to="/nta" style={{ color: "var(--accent)", textDecoration: "none", fontSize: 14 }}>← {t("nta.title")}</Link>}
-        mehr={[{ key: "weg", label: t("common.delete"), icon: ICONS.trash, onClick: loeschen, gefahr: true }]} />
+        mehr={[{ key: "weg", label: t("common.delete"), icon: ICONS.trash, onClick: loeschen, gefahr: true }]}>
+        <button onClick={pdfLaden} className="icon-btn" style={iconBtn} title={t("nta.pdf")} aria-label={t("nta.pdf")}><Icon d={ICONS.export} size={18} /></button>
+      </Werkzeugleiste>
 
       <div style={karte}>
         <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 8 }}>{detail.person_name}</div>
@@ -263,11 +284,26 @@ function Editor({ id }) {
             {FORMEN[form].map((option) => {
               const an = formWahl(form, option);
               return (
-                <div key={option} style={{ display: "flex", gap: 8, alignItems: "center", padding: "2px 0", flexWrap: "wrap" }}>
+                <div key={option}>
+                <div style={{ display: "flex", gap: 8, alignItems: "center", padding: "2px 0", flexWrap: "wrap" }}>
                   <label style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer", fontSize: 13, flex: "1 1 260px" }}>
                     <input type="checkbox" checked={!!an} onChange={() => formUm(form, option)} />{option}
                   </label>
                   {an && <input value={an.detail} onChange={(ev) => formDetail(form, option, ev.target.value)} placeholder={t("nta.detail")} maxLength={300} style={{ ...inputStyle, flex: "1 1 200px" }} />}
+                  {an && kurse.length > 0 && (
+                    <select value="" onChange={(ev) => { if (ev.target.value) fachDazu(form, option, Number(ev.target.value)); }} style={{ ...selectStyle, flex: "0 0 auto" }} aria-label={t("nta.jeFach")}>
+                      <option value="">{t("nta.jeFach")}</option>
+                      {kurse.filter((k) => !imFach(form, option).some((f) => f.kurs_id === k.id)).map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+                    </select>
+                  )}
+                </div>
+                {an && imFach(form, option).map((f) => (
+                  <div key={f.kurs_id} style={{ display: "flex", gap: 8, alignItems: "center", margin: "2px 0 2px 24px", flexWrap: "wrap" }}>
+                    <span style={{ fontSize: 12, color: "var(--text2)", minWidth: 120 }}>{t("nta.nurIn", { fach: fachName(f.kurs_id) })}</span>
+                    <input value={f.detail} onChange={(ev) => formDetail(form, option, ev.target.value, f.kurs_id)} placeholder={t("nta.detail")} maxLength={300} style={{ ...inputStyle, flex: "1 1 160px" }} />
+                    <button onClick={() => fachWeg(form, option, f.kurs_id)} className="icon-btn" style={iconBtn} title={t("common.delete")} aria-label={t("common.delete")}><Icon d={ICONS.trash} size={14} color={C.danger} /></button>
+                  </div>
+                ))}
                 </div>
               );
             })}

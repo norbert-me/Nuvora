@@ -402,6 +402,7 @@ def _ensure_columns(sync_conn):
         ("materials", "quelle_id", "INTEGER"),
         ("work_analyses", "source_id", "INTEGER"),
         ("work_analyses", "partner_id", "INTEGER REFERENCES work_analyses(id) ON DELETE SET NULL"),
+        ("work_analyses", "foerder_id", "INTEGER REFERENCES work_analyses(id) ON DELETE SET NULL"),
         ("school_classes", "archived_at", "TIMESTAMPTZ"),
         ("students", "position", "INTEGER DEFAULT 0 NOT NULL"),
         ("kurse", "archived_at", "TIMESTAMPTZ"),

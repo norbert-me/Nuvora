@@ -138,7 +138,7 @@ async def test_gewaehrter_nta_markiert_lrs_und_schreibt_massnahmen_je_kurs(s):
 
 
 @pytest.mark.asyncio
-async def test_alle_kurse_ersetzt_und_dupliziert_nicht_und_ende_nimmt_zurueck(s):
+async def test_alle_kurse_dupliziert_nicht_fremdes_bleibt_und_ende_nimmt_nur_eigenes_weg(s):
     u, p, k1, k2, zeilen = await _mit_kursen(s)
     p.massnahmen = [{"art": "Zeitzuschlag", "detail": "von Hand", "arbeit": False, "kurs_id": k2.id},
                     {"art": "Hilfsmittel", "detail": "Taschenrechner", "arbeit": True, "kurs_id": k2.id}]
@@ -148,13 +148,82 @@ async def test_alle_kurse_ersetzt_und_dupliziert_nicht_und_ende_nimmt_zurueck(s)
     await N.aendern(v.id, N.VerfahrenIn(anlass="sprache", status="gewaehrt", inhalt=inh), user=u, db=s)   # zweimal speichern
     await s.refresh(p)
     zeit = [m for m in p.massnahmen if m["art"] == "Zeitzuschlag"]
-    assert sorted(m["kurs_id"] for m in zeit) == sorted([k1.id, k2.id]), "je Kurs genau einer, der handgeschriebene ist ersetzt"
-    assert [m["detail"] for m in p.massnahmen if m["art"] == "Hilfsmittel"] == ["Taschenrechner"], "Fremdes bleibt"
+    assert sorted(m["kurs_id"] for m in zeit) == sorted([k1.id, k2.id, k2.id]), "je Kurs einer vom Verfahren, der handgeschriebene bleibt"
+    assert [m["detail"] for m in zeit if not m.get("nta")] == ["von Hand"]
     assert "LRS" not in (p.foerder or []), "LRS nur beim Anlass LRS"
+    # ein zweites Verfahren mit demselben Zeitzuschlag verdraengt das erste nicht
+    v2 = await N.anlegen(N.VerfahrenIn(person_id=p.id, anlass="adhs", status="gewaehrt", inhalt=inh), user=u, db=s)
+    await s.refresh(p)
+    assert len([m for m in p.massnahmen if m.get("nta") == v.id]) == 2 and len([m for m in p.massnahmen if m.get("nta") == v2.id]) == 2
     await N.aendern(v.id, N.VerfahrenIn(anlass="sprache", status="beendet", inhalt=inh), user=u, db=s)
     await s.refresh(p)
-    assert [m["art"] for m in p.massnahmen] == ["Hilfsmittel"], "beendet nimmt die Massnahmen des Verfahrens wieder weg"
-    v2 = await N.anlegen(N.VerfahrenIn(person_id=p.id, anlass="sprache", status="gewaehrt", inhalt=inh), user=u, db=s)
+    assert not [m for m in p.massnahmen if m.get("nta") == v.id], "beendet nimmt die Massnahmen DIESES Verfahrens weg"
+    assert len([m for m in p.massnahmen if m.get("nta") == v2.id]) == 2 and any(m["detail"] == "von Hand" for m in p.massnahmen)
     await N.loeschen(v2.id, user=u, db=s)
     await s.refresh(p)
-    assert [m["art"] for m in p.massnahmen] == ["Hilfsmittel"], "Loeschen auch"
+    assert sorted(m["art"] for m in p.massnahmen) == ["Hilfsmittel", "Zeitzuschlag"], "nur Handgepflegtes bleibt"
+
+
+@pytest.mark.asyncio
+async def test_die_marke_ueberlebt_die_kurs_maske(s):
+    from app.routers import kurse as KU
+    u, p, k1, k2, zeilen = await _mit_kursen(s)
+    v = await N.anlegen(N.VerfahrenIn(person_id=p.id, anlass="lrs", status="gewaehrt",
+                        inhalt={"formen": [{"form": "zeitlich", "option": "Verlängerung der Arbeitszeit", "detail": "+25 %"}]}), user=u, db=s)
+    await s.refresh(p)
+    eintraege = [dict(m) for m in p.massnahmen if m["kurs_id"] == k1.id]
+    await KU.set_kurs_massnahmen(k1.id, KU.MassnahmenIn(name="Ben Test", massnahmen=eintraege), user=u, db=s)
+    for z in zeilen:
+        await s.refresh(z)
+    assert any(m.get("nta") == v.id for z in zeilen for m in (z.massnahmen or []) if m["kurs_id"] == k1.id), "Marke erhalten"
+    await N.aendern(v.id, N.VerfahrenIn(anlass="lrs", status="beendet", inhalt=v and {"formen": []}), user=u, db=s)
+    for z in zeilen:
+        await s.refresh(z)
+        assert not [m for m in (z.massnahmen or []) if m.get("nta") == v.id]
+
+
+@pytest.mark.asyncio
+async def test_form_je_fach_ueberschreibt_die_allgemeine_nur_dort(s):
+    u, p, k1, k2, zeilen = await _mit_kursen(s)
+    inh = {"formen": [{"form": "zeitlich", "option": "Verlängerung der Arbeitszeit", "detail": "+25 %"},
+                      {"form": "zeitlich", "option": "Verlängerung der Arbeitszeit", "detail": "+10 %", "kurs_id": k2.id},
+                      {"form": "raeumlich", "option": "Separater Raum", "detail": "", "kurs_id": k2.id}]}
+    await N.anlegen(N.VerfahrenIn(person_id=p.id, anlass="lrs", status="gewaehrt", inhalt=inh), user=u, db=s)
+    await s.refresh(p)
+    je = {}
+    for m in p.massnahmen:
+        je.setdefault(m["kurs_id"], []).append((m["art"], m["detail"]))
+    assert je[k1.id] == [("Zeitzuschlag", "Verlängerung der Arbeitszeit — +25 %")], "Deutsch: allgemein"
+    assert sorted(je[k2.id]) == [("Eigener Raum", "Separater Raum"), ("Zeitzuschlag", "Verlängerung der Arbeitszeit — +10 %")], "Mathe: eigene Angabe und nur dort der Raum"
+
+
+@pytest.mark.asyncio
+async def test_abgelaufene_geltung_beendet_das_verfahren_beim_lesen(s):
+    u, p, k1, k2, zeilen = await _mit_kursen(s)
+    inh = {"formen": [{"form": "zeitlich", "option": "Verlängerung der Arbeitszeit", "detail": "+25 %"}]}
+    v = await N.anlegen(N.VerfahrenIn(person_id=p.id, anlass="lrs", status="gewaehrt", bis="2020-07-31", inhalt=inh), user=u, db=s)
+    await s.refresh(p)
+    assert p.massnahmen, "beim Gewaehren steht sie da"
+    liste = await N.liste(user=u, db=s)
+    assert liste[0].status == "beendet"
+    await s.refresh(p)
+    assert not p.massnahmen, "abgelaufen: die Massnahmen gehen von selbst"
+    v2 = await N.anlegen(N.VerfahrenIn(person_id=p.id, anlass="lrs", status="gewaehrt", bis="2999-07-31", inhalt=inh), user=u, db=s)
+    assert [x.status for x in await N.liste(user=u, db=s) if x.id == v2.id] == ["gewaehrt"]
+
+
+@pytest.mark.asyncio
+async def test_pdf_mitteilung_ist_ein_pdf_und_nur_fuer_den_eigenen(s):
+    u, p, k1, k2, zeilen = await _mit_kursen(s)
+    inh = {"formen": [{"form": "zeitlich", "option": "Verlängerung der Arbeitszeit", "detail": "+25 %"},
+                      {"form": "raeumlich", "option": "Separater Raum", "kurs_id": k2.id}],
+           "rechtschreibung_ausgesetzt": True, "alle_kurse": False, "kurse": [k2.id],
+           "konferenz": {"datum": "2026-11-20"}, "entscheidung": {"datum": "2026-11-25"}, "foerderunterricht": True}
+    v = await N.anlegen(N.VerfahrenIn(person_id=p.id, anlass="lrs", status="gewaehrt", von="2026-12-01", bis="2027-07-31", pruefung="2027-01-25", inhalt=inh), user=u, db=s)
+    antwort = await N.pdf(v.id, user=u, db=s)
+    daten = b"".join([c async for c in antwort.body_iterator])
+    assert daten.startswith(b"%PDF") and len(daten) > 1500
+    assert "Nachteilsausgleich-Ben_Test.pdf" in antwort.headers["content-disposition"]
+    fremd, _ = await _konto(s, mail="x@b.de")
+    with pytest.raises(HTTPException):
+        await N.pdf(v.id, user=fremd, db=s)

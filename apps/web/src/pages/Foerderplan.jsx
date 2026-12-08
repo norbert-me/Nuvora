@@ -23,6 +23,7 @@ import FoerderDiagnose from "../components/FoerderDiagnose.jsx";
 import SpeicherBalken from "../components/SpeicherBalken.jsx";
 import FoerderplanDruck from "../components/FoerderplanDruck.jsx";
 import { DialogFuss, useEntwurf } from "../components/Speichern.jsx";
+import { heuteYmd } from "../core/datum.js";
 import { alsJson, hol } from "../core/melden.js";
 import { askConfirm } from "../core/dialog.jsx";
 import { useAktiv } from "../core/modules.js";
@@ -31,7 +32,7 @@ import { useLanguage } from "../i18n/index.jsx";
 
 const API = "/api/foerderplan";
 const ERREICHT = ["", "ja", "teilweise", "nein"];
-const heute = () => new Date().toISOString().slice(0, 10);
+const heute = heuteYmd;   // lokaler Tag, nicht UTC (siehe core/datum.js)
 
 export default function Foerderplan() {
   const [params] = useSearchParams();

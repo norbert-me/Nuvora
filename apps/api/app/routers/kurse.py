@@ -69,7 +69,7 @@ class KursIn(BaseModel):
 
 class NiveauIn(BaseModel):
     name: str            # Person (Anzeigename, kursweit eindeutig)
-    niveau: str = ""     # "" | "E" | "G"
+    niveau: str = ""     # "" | "E" | "G" | "F" (Foerder)
 
 
 class ClassRef(BaseModel):
@@ -633,7 +633,7 @@ async def set_niveau(kurs_id: int, body: NiveauIn, user: User = Depends(get_curr
     """E/G einer Person im Kurs setzen — wirkt auf ALLE ihre Fach-Klassen-Zeilen
     (gleicher Name), damit z.B. Karten je Niveau überall greifen."""
     await _owned_kurs(db, user, kurs_id)
-    niveau = body.niveau if body.niveau in ("E", "G") else ""
+    niveau = body.niveau if body.niveau in ("E", "G", "F") else ""
     name = (body.name or "").strip()
     if not name:
         raise HTTPException(400, "Name fehlt")
@@ -699,7 +699,10 @@ async def set_kurs_massnahmen(kurs_id: int, body: MassnahmenIn, user: User = Dep
         detail = (m.get("detail") or "").strip()
         if len(detail) > 300:
             raise HTTPException(400, "Beschreibung zu lang (max. 300 Zeichen)")
-        neu.append({"art": art, "detail": detail, "arbeit": bool(m.get("arbeit")), "kurs_id": kurs_id})
+        eintrag = {"art": art, "detail": detail, "arbeit": bool(m.get("arbeit")), "kurs_id": kurs_id}
+        if isinstance(m.get("nta"), int) and not isinstance(m.get("nta"), bool):
+            eintrag["nta"] = m["nta"]        # Marke des NTA-Verfahrens erhalten
+        neu.append(eintrag)
 
     # Dieselbe Menge wie beim Lesen: SuS der Mitgliedsklassen UND einzeln
     # hinzugefügte. Über member_class_ids allein blieb ein Kurs aus Teilen von

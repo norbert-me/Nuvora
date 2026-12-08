@@ -1291,7 +1291,7 @@ async def import_grades(body: ImportGradesBody, user: User = Depends(require_mod
 
 async def _verknuepfte_spalten(db, user, work_id: int) -> list:
     w = await eigenes(db, WorkAnalysis, work_id, user, "Arbeit nicht gefunden")
-    ids = [w.id] + ([w.partner_id] if w.partner_id else [])
+    ids = [w.id] + [i for i in (w.partner_id, w.foerder_id) if i]
     return list((await db.execute(select(GradeCategory).where(
         GradeCategory.owner_id == user.id, GradeCategory.source_work_id.in_(ids),
     ).order_by(GradeCategory.id))).scalars().all())

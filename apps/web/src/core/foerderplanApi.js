@@ -3,10 +3,11 @@
 // Gibt es zum Fach schon einen Plan, wird ergänzt (Einschätzung zusammengeführt, neue Ziele
 // angehängt, nichts überschrieben). Gibt es keinen, entsteht einer NUR, wenn etwas zu fördern
 // ist (ein Ziel aus der Einschätzung) — ein Kind ohne Lücken bekommt keinen Plan.
+import { heuteYmd } from "./datum.js";
 import { alsJson, hol } from "./melden.js";
 import { ausEinschaetzung, bereicheFuer, leererPlan } from "./foerdervorlagen.js";
 
-const heute = () => new Date().toISOString().slice(0, 10);
+const heute = heuteYmd;
 
 /**
  * @returns "neu" | "ergaenzt" | "uebersprungen" | "fehler"

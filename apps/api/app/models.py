@@ -464,7 +464,7 @@ class Person(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(EncStr("persons.name"))
-    niveau: Mapped[str] = mapped_column(String(1), default="", server_default="")  # "E" | "G" | ""
+    niveau: Mapped[str] = mapped_column(String(1), default="", server_default="")  # "E" | "G" | "F" (Foerder) | ""
     foerder: Mapped[Optional[list]] = mapped_column(EncJSON("persons.foerder"), nullable=True)
     massnahmen: Mapped[Optional[list]] = mapped_column(EncJSON("persons.massnahmen"), nullable=True)
     notizen: Mapped[str] = mapped_column(EncStr("persons.notizen"), default="", server_default="")
@@ -522,7 +522,7 @@ class Student(Base):
     # Sie duerfen NIE in Marktplatz-Veroeffentlichungen oder in Exporte
     # gelangen, die zum Teilen gedacht sind. Wer hier ein Feld ergaenzt,
     # prueft zuerst jeden Export- und Veroeffentlichungspfad.
-    niveau: Mapped[str] = mapped_column(String(1), default="", server_default="")  # "E" | "G" | ""
+    niveau: Mapped[str] = mapped_column(String(1), default="", server_default="")  # "E" | "G" | "F" (Foerder) | ""
     foerder: Mapped[Optional[list]] = mapped_column(EncJSON("students.foerder"), nullable=True)
     # Foerdermassnahmen zu den Schwerpunkten: was fuer dieses Kind konkret gilt
     # (abweichende Lernziele, laengere Bearbeitungszeit, Vorlesen, …).
@@ -1608,6 +1608,10 @@ class WorkAnalysis(Base):
     # Kinder ihres Niveaus), aber EINE Arbeit in der Auswahl — umgeschaltet
     # wird mit E | G. SET NULL: loescht jemand nur ein Blatt, bleibt das andere.
     partner_id: Mapped[Optional[int]] = mapped_column(ForeignKey("work_analyses.id", ondelete="SET NULL"), nullable=True)
+    # Das dritte Blatt einer Arbeit: „Foerder“ (niveau F). Zeigt von E-/G-Blatt auf das F-Blatt und
+    # umgekehrt auf das Blatt, an dem es haengt. Kein Partner im Sinne der Wahlaufgaben
+    # (`partner_id`, genau E <-> G) — das F-Blatt hat eigene Aufgaben und nur seine Kinder.
+    foerder_id: Mapped[Optional[int]] = mapped_column(ForeignKey("work_analyses.id", ondelete="SET NULL"), nullable=True)
     tasks: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
     results: Mapped[Optional[dict]] = mapped_column(EncJSON("work_analyses.results"), nullable=True)
     # Fehlerart je Wertungseinheit und Kind: {"<student_id>": {"t2": "ansatz"}}.

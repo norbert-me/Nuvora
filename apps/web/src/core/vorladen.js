@@ -34,6 +34,8 @@ const JE_MODUL = {
   pap: ["/api/pap/aufgaben"],
   waage: ["/api/waage/aufgaben"],
   reihen: ["/api/reihen"],
+  foerderplan: ["/api/foerderplan"],
+  nta: ["/api/nta"],
   tafel: ["/api/tafel"],
 };
 

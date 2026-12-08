@@ -57,15 +57,16 @@ export default function DiagnoseRaster() {
   const ausErgebnissen = async () => {
     const kurs = kurse.find((k) => String(k.id) === String(kursId));
     setHolt(true);
-    const je = {};
+    const je = {}, jeName = {};
     for (const c of kurs?.classes || []) {
       const d = await hol(`/api/classes/${c.id}/themenprofil?kurs_id=${kursId}`, null);
-      for (const sch of d?.schueler || []) je[sch.student_id] = sch.themen || [];
+      for (const sch of d?.schueler || []) { je[sch.student_id] = sch.themen || []; jeName[(sch.name || "").trim().toLowerCase()] = sch.themen || []; }
     }
     const neueWerte = {}, neueBelege = {};
     for (const k of kinder) {
       if (!k.person_id) continue;
-      const r = themenErgebnis(je[k.student_id] || [], gewaehlteThemen);
+      // Einzeln hinzugefügte Kinder haben eine eigene Zeile ohne Klasse im Kurs — dann über den Namen.
+      const r = themenErgebnis(je[k.student_id] || jeName[(k.name || "").trim().toLowerCase()] || [], gewaehlteThemen);
       if (!r) continue;
       neueBelege[k.person_id] = r;
       neueWerte[k.person_id] = Object.fromEntries(bereich.bausteine.map((b) => [einKey(bereich.bereich, b), stufeAusPct(r.pct)]));

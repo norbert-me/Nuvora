@@ -70,10 +70,12 @@ class WorkIn(BaseModel):
     class_id: int
     kurs_id: Optional[int] = None
     name: str = ""
-    # "" (alle), "E" oder "G" — siehe WorkAnalysis.niveau.
+    # "" (alle), "E", "G" oder "F" (Foerder) — siehe WorkAnalysis.niveau.
     niveau: str = ""
     # Das andere Blatt (E zu G oder umgekehrt) — beide werden verbunden.
     partner_id: Optional[int] = None
+    # Das Foerder-Blatt (niveau F) haengt an einem E-/G-Blatt dieser Arbeit.
+    foerder_id: Optional[int] = None
     # Tag der Arbeit — nur, um die Abwesenden vorzubelegen (Bruecke zu Orga).
     datum: Optional[str] = None
 
@@ -104,6 +106,7 @@ class WorkOut(BaseModel):
     wechsel: dict = {}
     niveau: str = ""
     partner_id: Optional[int] = None
+    foerder_id: Optional[int] = None
     # Tag der Arbeit: der Termin aus dem Kalender (wenn verknuepft), sonst der
     # Tag, an dem sie angelegt wurde. Nur zur Anzeige in der Auswahl.
     datum: Optional[str] = None
@@ -159,7 +162,7 @@ async def list_works(class_id: int, kurs_id: Optional[int] = None, user: User = 
         return d.date().isoformat() if d else None
     # Nach Datum der Arbeit, neueste zuerst; gleicher Tag nach Anlage (E/G-Paare bleiben beieinander).
     rows = sorted(rows, key=lambda w: (_tag(w) or "", w.id), reverse=True)
-    return [WorkOut(id=w.id, partner_id=w.partner_id, source_id=w.source_id, class_id=w.class_id, kurs_id=w.kurs_id, name=w.name, tasks=w.tasks or [], results=w.results or {}, scale=w.scale, absent=w.absent or [], unbewertet=w.unbewertet or [], fehler=w.fehler or {}, wechsel=w.wechsel or {}, niveau=w.niveau or "", datum=_tag(w), freigegeben=w.freigegeben_at is not None) for w in rows]
+    return [WorkOut(id=w.id, partner_id=w.partner_id, foerder_id=w.foerder_id, source_id=w.source_id, class_id=w.class_id, kurs_id=w.kurs_id, name=w.name, tasks=w.tasks or [], results=w.results or {}, scale=w.scale, absent=w.absent or [], unbewertet=w.unbewertet or [], fehler=w.fehler or {}, wechsel=w.wechsel or {}, niveau=w.niveau or "", datum=_tag(w), freigegeben=w.freigegeben_at is not None) for w in rows]
 
 
 @router.post("/works", response_model=WorkOut, status_code=201)
@@ -170,7 +173,7 @@ async def create_work(body: WorkIn, user: User = Depends(require_module), db: As
         await eigener_kurs(db, user, body.kurs_id)
     w = WorkAnalysis(owner_id=user.id, class_id=body.class_id, kurs_id=body.kurs_id,
                      name=(body.name or "Klassenarbeit").strip()[:200], tasks=[], results={},
-                     niveau=body.niveau if body.niveau in ("E", "G") else "")
+                     niveau=body.niveau if body.niveau in ("E", "G", "F") else "")
 
     # Wer am Tag der Arbeit gefehlt hat, ist hier gleich als abwesend markiert
     # (Bruecke zu Orga, nur mit aktivem Modul). Vergisst man das, rutschen
@@ -178,6 +181,19 @@ async def create_work(body: WorkIn, user: User = Depends(require_module), db: As
     # Notenverteilung — genau die Zahlen, wegen derer man die Arbeit auswertet.
     # Es bleibt ein Vorschlag: die Markierung laesst sich je Kind umschalten.
     w.absent = await _abwesende_am_tag(db, user, body.class_id, body.datum) or None
+
+    foerder_basis = None
+    if w.niveau == "F":
+        # Das Foerder-Blatt: haengt an einem E-/G-Blatt dieser Arbeit, die noch keins hat.
+        # Name und Kurs kommen von dort; es ist KEIN Partner (kein Wahlaufgaben-Tausch).
+        if body.foerder_id is None or body.partner_id is not None:
+            raise HTTPException(400, "Das Förder-Blatt gehört zu einer Arbeit mit E- oder G-Blatt")
+        foerder_basis = await _owned_work(db, user, body.foerder_id)
+        if foerder_basis.niveau not in ("E", "G") or foerder_basis.foerder_id is not None:
+            raise HTTPException(400, "Zu dieser Arbeit passt kein Förder-Blatt")
+        w.name, w.class_id, w.kurs_id = foerder_basis.name, foerder_basis.class_id, foerder_basis.kurs_id
+    elif body.foerder_id is not None:
+        raise HTTPException(400, "foerder_id gilt nur für das Förder-Blatt")
 
     partner = None
     if body.partner_id is not None:
@@ -194,10 +210,36 @@ async def create_work(body: WorkIn, user: User = Depends(require_module), db: As
     if partner is not None:
         w.partner_id = partner.id
         partner.partner_id = w.id
+    if foerder_basis is not None:
+        # Alle Blaetter der Arbeit (E, G) zeigen auf das F-Blatt, und es auf das Blatt, an dem es haengt.
+        w.foerder_id = foerder_basis.id
+        for b in await _blaetter_der_arbeit(db, user, foerder_basis):
+            b.foerder_id = w.id
     await db.commit()
     await db.refresh(w)
-    return WorkOut(id=w.id, partner_id=w.partner_id, source_id=w.source_id, class_id=w.class_id, kurs_id=w.kurs_id,
+    return WorkOut(id=w.id, partner_id=w.partner_id, foerder_id=w.foerder_id, source_id=w.source_id, class_id=w.class_id, kurs_id=w.kurs_id,
                    name=w.name, tasks=[], results={}, absent=w.absent or [], niveau=w.niveau or "")
+
+
+async def _blaetter_der_arbeit(db, user, w: WorkAnalysis) -> list:
+    """E-, G- und F-Blatt EINER Arbeit (ohne `w` selbst): Partner und Foerder-Blatt, soweit vorhanden
+    und eigen. Die drei Verbindungen sind je ein Fremdschluessel; hier steht, wie man von einem Blatt
+    zu den anderen kommt."""
+    out, gesehen = [], {w.id}
+    ids = [i for i in (w.partner_id, w.foerder_id) if i]
+    for i in ids:
+        b = await db.get(WorkAnalysis, i)
+        if b is not None and b.owner_id == user.id and b.id not in gesehen:
+            gesehen.add(b.id)
+            out.append(b)
+    # Ist `w` das F-Blatt, haengt der Partner (G) des Blatts, an dem es haengt, mit dran.
+    if w.niveau == "F" and w.foerder_id:
+        basis = await db.get(WorkAnalysis, w.foerder_id)
+        if basis is not None and basis.partner_id:
+            p = await db.get(WorkAnalysis, basis.partner_id)
+            if p is not None and p.owner_id == user.id and p.id not in gesehen:
+                out.append(p)
+    return out
 
 
 async def _abwesende_am_tag(db, user, class_id: int, datum: Optional[str]) -> list:
@@ -293,10 +335,8 @@ async def update_work(work_id: int, body: WorkPut, user: User = Depends(require_
         w.name = body.name.strip()[:200]
         # Der Name gehoert der ARBEIT, nicht dem Blatt: beide Blaetter heissen
         # gleich, sonst stuende die Arbeit in der Auswahl zweimal.
-        if w.partner_id:
-            partner = await db.get(WorkAnalysis, w.partner_id)
-            if partner is not None and partner.owner_id == user.id:
-                partner.name = w.name
+        for b in await _blaetter_der_arbeit(db, user, w):
+            b.name = w.name
     if body.tasks is not None:
         # Themenbindung nur aufs eigene Thema; fremdes/unbekanntes → None.
         own = {t for (t,) in (await db.execute(select(Topic.id).where(Topic.owner_id == user.id))).all()}
@@ -412,7 +452,7 @@ async def update_work(work_id: int, body: WorkPut, user: User = Depends(require_
         w.unbewertet = list({str(x)[:40] for x in body.unbewertet[:400]}) or None
     await db.commit()
     await db.refresh(w)
-    return WorkOut(id=w.id, partner_id=w.partner_id, source_id=w.source_id, class_id=w.class_id, kurs_id=w.kurs_id, name=w.name, tasks=w.tasks or [], results=w.results or {}, scale=w.scale, absent=w.absent or [], unbewertet=w.unbewertet or [], fehler=w.fehler or {}, wechsel=w.wechsel or {}, niveau=w.niveau or "", freigegeben=w.freigegeben_at is not None)
+    return WorkOut(id=w.id, partner_id=w.partner_id, foerder_id=w.foerder_id, source_id=w.source_id, class_id=w.class_id, kurs_id=w.kurs_id, name=w.name, tasks=w.tasks or [], results=w.results or {}, scale=w.scale, absent=w.absent or [], unbewertet=w.unbewertet or [], fehler=w.fehler or {}, wechsel=w.wechsel or {}, niveau=w.niveau or "", freigegeben=w.freigegeben_at is not None)
 
 
 @router.post("/works/{work_id}/teilen", response_model=List[WorkOut])
@@ -456,7 +496,7 @@ async def split_work(work_id: int, user: User = Depends(require_module), db: Asy
     await db.commit()
     await db.refresh(w)
     await db.refresh(g)
-    return [WorkOut(id=x.id, partner_id=x.partner_id, source_id=x.source_id, class_id=x.class_id, kurs_id=x.kurs_id,
+    return [WorkOut(id=x.id, partner_id=x.partner_id, foerder_id=x.foerder_id, source_id=x.source_id, class_id=x.class_id, kurs_id=x.kurs_id,
                     name=x.name, tasks=x.tasks or [], results=x.results or {}, scale=x.scale,
                     absent=x.absent or [], fehler=x.fehler or {}, wechsel=x.wechsel or {}, niveau=x.niveau or "",
                     freigegeben=x.freigegeben_at is not None) for x in (w, g)]
@@ -475,11 +515,7 @@ async def freigabe(work_id: int, body: FreigabeIn, user: User = Depends(require_
     ihre Rueckmeldung und die andere Haelfte nicht."""
     from ..zeit import jetzt
     w = await _owned_work(db, user, work_id)
-    blaetter = [w]
-    if w.partner_id:
-        p = await db.get(WorkAnalysis, w.partner_id)
-        if p is not None and p.owner_id == user.id:
-            blaetter.append(p)
+    blaetter = [w, *await _blaetter_der_arbeit(db, user, w)]
     stempel = jetzt() if body.an else None
     for b in blaetter:
         b.freigegeben_at = stempel

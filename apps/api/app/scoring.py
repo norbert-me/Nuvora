@@ -214,6 +214,8 @@ def bewerte(questions, answers, *, niveau: str = "", niveau_aktiv: bool = False,
     gefehlt_topics: Themen, bei denen dieses Kind gefehlt hat (topic_ids)
     """
     regel = {**STANDARD_BONUS, **(regel or {})}
+    if niveau == "F":        # Foerder rechnet wie G: Grundanforderung, E-Fragen sind Zusatz
+        niveau = "G"
     w = weights or {}
     scale = {int(k): v for k, v in (scale or DEFAULT_SCALE).items()}
 

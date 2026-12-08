@@ -29,6 +29,7 @@ from ..database import get_db
 from ..kurslabel import kurs_label
 from ..kursmitglieder import class_kurs_ids, student_kurs_ids
 from ..models import Kurs, NtaVerfahren, Person, Student, User
+from ..zeit import jetzt, schul_datum
 from .modules import modul_pflicht
 
 MODULE_KEY = "nta"
@@ -77,7 +78,10 @@ def _inhalt(roh) -> dict:
         "auftrag_datum": _datum(roh.get("auftrag_datum")),
         "beobachtungen": [{"datum": _datum(b.get("datum")), "fach": _t(b.get("fach"), 60), "text": _t(b.get("text"), 2000)}
                           for b in beo if isinstance(b, dict) and _t(b.get("text"), 2000)],
-        "formen": [{"form": f.get("form"), "option": _t(f.get("option"), 200), "detail": _t(f.get("detail"), 300)}
+        # `kurs_id`: nur in diesem Fach (Kurs) — abweichend von der allgemeinen Angabe (+25 % in
+        # Deutsch, +10 % in Mathe). Ohne gilt die Form in allen gewaehlten Faechern.
+        "formen": [{"form": f.get("form"), "option": _t(f.get("option"), 200), "detail": _t(f.get("detail"), 300),
+                    "kurs_id": f.get("kurs_id") if isinstance(f.get("kurs_id"), int) and not isinstance(f.get("kurs_id"), bool) else None}
                    for f in formen if isinstance(f, dict) and f.get("form") in FORMEN],
         "rechtschreibung_ausgesetzt": bool(roh.get("rechtschreibung_ausgesetzt")),
         "konferenz": {"datum": _datum(konf.get("datum")), "ergebnis": _t(konf.get("ergebnis"))},
@@ -153,10 +157,17 @@ _ART_JE_FORM = {"zeitlich": "Zeitzuschlag", "technisch": "Hilfsmittel", "raeumli
 _ART_JE_OPTION = {"Verlängerung der Pausenzeiten": "Zusätzliche Pausen", "Vorlesen von Aufgaben": "Vorlesen"}
 
 
-def _massnahmen_aus(inhalt: dict) -> list:
-    """[(art, detail)] aus Formen und „Rechtschreibung nicht bewertet“."""
+def _massnahmen_aus(inhalt: dict, kurs_id: int) -> list:
+    """[(art, detail)] fuer EINEN Kurs: die allgemeinen Formen, ausser eine gilt hier abweichend,
+    dazu die Formen dieses Fachs allein; plus „Rechtschreibung nicht bewertet“."""
+    formen = inhalt["formen"]
+    eigene = {(f["form"], f["option"]) for f in formen if f.get("kurs_id") == kurs_id}
     out = []
-    for f in inhalt["formen"]:
+    for f in formen:
+        if f.get("kurs_id") not in (None, kurs_id):
+            continue
+        if f.get("kurs_id") is None and (f["form"], f["option"]) in eigene:
+            continue                   # in diesem Fach ueberschrieben
         art = _ART_JE_OPTION.get(f["option"]) or _ART_JE_FORM[f["form"]]
         detail = " — ".join(x for x in (f["option"], f["detail"]) if x)[:300]
         out.append((art, detail))
@@ -186,9 +197,10 @@ async def _uebernehmen(db: AsyncSession, user: User, v: NtaVerfahren, person: Pe
     """Das Verfahren in die Angaben des Kindes schreiben (aktiv) oder daraus nehmen.
 
     Geschrieben wird auf die Person UND auf jede ihrer Listenzeilen — die Ansichten lesen
-    verschieden —, je Kurs ein Eintrag mit `kurs_id`. Ersetzt wird, was `nta == v.id` traegt
-    oder dieselbe Art im selben Kurs: die Kurs-Maske schreibt Eintraege ohne die Marke zurueck,
-    und sonst stuenden sie nach dem naechsten Speichern doppelt da.
+    verschieden —, je Kurs ein Eintrag mit `kurs_id` und der Marke `nta`. Ersetzt wird NUR,
+    was die Marke dieses Verfahrens traegt: von Hand gepflegte Eintraege und die anderer
+    Verfahren (LRS und Dyskalkulie koennen beide einen Zeitzuschlag haben) bleiben stehen und
+    gehen nicht mit, wenn dieses Verfahren endet. Die Masken erhalten die Marke (`MassnahmeIn.nta`).
     """
     inh = _inhalt(v.inhalt)
     zeilen = (await db.execute(select(Student).where(Student.person_id == person.id))).scalars().all()
@@ -197,12 +209,10 @@ async def _uebernehmen(db: AsyncSession, user: User, v: NtaVerfahren, person: Pe
     neu = []
     if aktiv:
         for kid in sorted(wahl):
-            for art, detail in _massnahmen_aus(inh):
+            for art, detail in _massnahmen_aus(inh, kid):
                 neu.append({"art": art, "detail": detail, "arbeit": True, "kurs_id": kid, "nta": v.id})
-    schluessel = {(m["art"], m["kurs_id"]) for m in neu}
-
     def umbauen(alt):
-        rest = [m for m in (alt or []) if m.get("nta") != v.id and (m.get("art"), m.get("kurs_id")) not in schluessel]
+        rest = [m for m in (alt or []) if m.get("nta") != v.id]
         return (rest + neu) or None
 
     for ziel in [person, *zeilen]:
@@ -227,6 +237,17 @@ async def liste(person_id: Optional[int] = None, user: User = Depends(require_mo
     if person_id:
         q = q.where(NtaVerfahren.person_id == person_id)
     zeilen = (await db.execute(q.order_by(Person.name, NtaVerfahren.id))).all()
+    # Die Geltung endet von selbst: ein gewaehrter NTA, dessen „bis“ verstrichen ist, steht sonst
+    # weiter als Massnahme am Kind und am Klassenarbeitstermin, bis jemand ihn von Hand beendet.
+    heute = schul_datum(jetzt())
+    abgelaufen = [(v, n) for v, n in zeilen if v.status == "gewaehrt" and v.bis and v.bis < heute.isoformat()]
+    for v, n in abgelaufen:
+        p = await db.get(Person, v.person_id)
+        v.status = "beendet"
+        if p:
+            await _uebernehmen(db, user, v, p, False)
+    if abgelaufen:
+        await db.commit()
     return [_out(v, n, False) for v, n in zeilen]
 
 
@@ -267,6 +288,24 @@ async def aendern(nta_id: int, body: VerfahrenIn, user: User = Depends(require_m
     await db.commit()
     await db.refresh(v)
     return _out(v, p.name if p else "", True)
+
+
+@router.get("/{nta_id}/pdf")
+async def pdf(nta_id: int, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    """Die Mitteilung an die Erziehungsberechtigten als PDF — Ausgabe auf Wunsch, nie in einem Sammelexport."""
+    from ..nta_pdf import nta_pdf
+    from ..pdfdruck import als_anhang
+    v = await _eigenes(db, user, nta_id)
+    p = await db.get(Person, v.person_id)
+    name = p.name if p else ""
+    inh = _inhalt(v.inhalt)
+    ids = set(inh["kurse"]) | {f["kurs_id"] for f in inh["formen"] if f.get("kurs_id")}
+    kurse = {}
+    if ids:
+        for k in (await db.execute(select(Kurs).where(Kurs.id.in_(ids), Kurs.owner_id == user.id))).scalars().all():
+            kurse[k.id] = kurs_label(k)
+    daten = nta_pdf(name, v.anlass, v.status, v.von, v.bis, v.pruefung, inh, kurse)
+    return als_anhang(daten, f"Nachteilsausgleich-{name.replace(' ', '_')}.pdf")
 
 
 @router.delete("/{nta_id}", status_code=204)

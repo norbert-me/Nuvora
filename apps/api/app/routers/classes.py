@@ -54,6 +54,9 @@ class MassnahmeIn(BaseModel):
     # dasselbe wie in Sport. Gepflegt wird sie deshalb im Kurs (kurse.py);
     # NULL = Altbestand, gilt überall.
     kurs_id: Optional[int] = None
+    # Marke des Verfahrens (Modul Nachteilsausgleich), das diese Massnahme geschrieben hat:
+    # sie muss ein Speichern der Masken ueberleben, sonst nimmt „Beenden“ sie nicht mehr weg.
+    nta: Optional[int] = None
 
     @field_validator("art")
     @classmethod
@@ -101,8 +104,8 @@ class StudentIn(BaseModel):
     @field_validator("niveau")
     @classmethod
     def valid_niveau(cls, v: str) -> str:
-        if v not in ("", "E", "G"):
-            raise ValueError("Niveau muss E, G oder leer sein")
+        if v not in ("", "E", "G", "F"):
+            raise ValueError("Niveau muss E, G, F oder leer sein")
         return v
 
     @field_validator("foerder")
@@ -647,8 +650,8 @@ class PersonIn(BaseModel):
     @field_validator("niveau")
     @classmethod
     def valid_niveau(cls, v):
-        if v is not None and v not in ("", "E", "G"):
-            raise ValueError("Niveau muss E, G oder leer sein")
+        if v is not None and v not in ("", "E", "G", "F"):
+            raise ValueError("Niveau muss E, G, F oder leer sein")
         return v
 
     @field_validator("foerder")

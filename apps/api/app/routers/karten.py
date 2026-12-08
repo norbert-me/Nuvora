@@ -332,7 +332,7 @@ def _niveau_where(st):
     nur G und neutrale, ohne Niveau nur neutrale."""
     if st.niveau == "E":
         return CardDeck.niveau.in_(["", "E", "G"])
-    if st.niveau == "G":
+    if st.niveau in ("G", "F"):      # F (Foerder) sieht wie G: Grundstoff und neutrale
         return CardDeck.niveau.in_(["", "G"])
     return CardDeck.niveau == ""
 
@@ -360,7 +360,7 @@ def _sichtbar(schueler_niveau: str, *niveaus: str) -> bool:
     """
     # E sieht zusaetzlich G (die hoehere Stufe bekommt den Grundstoff mit),
     # G nur G, ohne Niveau nur neutrale.
-    erlaubt = {"E": {"", "E", "G"}, "G": {"", "G"}}.get(schueler_niveau, {""})
+    erlaubt = {"E": {"", "E", "G"}, "G": {"", "G"}, "F": {"", "G"}}.get(schueler_niveau, {""})
     return all((n or "") in erlaubt for n in niveaus)
 
 
@@ -377,7 +377,7 @@ def _karten_niveau_where(st, deck_ids_aktiv=None):
     """
     if st.niveau == "E":
         regel = Card.niveau.in_(["", "E", "G"])   # E bekommt G-Karten mit
-    elif st.niveau == "G":
+    elif st.niveau in ("G", "F"):
         regel = Card.niveau.in_(["", "G"])
     else:
         regel = Card.niveau == ""
