@@ -48,13 +48,24 @@ describe("vorschlaege", () => {
 
 describe("Einschätzung", () => {
   const mathe = bereicheFuer("fach", "Mathematik");
-  it("Fachplan: sichere Aussagen werden Stärken, unsichere je ein Ziel", () => {
-    const b = mathe[2];
-    const r = { [einKey(b.bereich, b.bausteine[0])]: 0, [einKey(b.bereich, b.bausteine[1])]: 2, [einKey(b.bereich, b.bausteine[2])]: 1 };
+  it("Fachplan: sichere Aussagen werden Stärken, je Thema EIN Ziel für die erste unsichere (abgestuft)", () => {
+    const b = mathe.find((x) => x.bereich.startsWith("N2"));
+    const r = { [einKey(b.bereich, b.bausteine[0])]: 2, [einKey(b.bereich, b.bausteine[1])]: 0, [einKey(b.bereich, b.bausteine[2])]: 0 };
     const e = ausEinschaetzung("fach", mathe, r);
-    expect(e.staerken).toEqual([b.bausteine[1]]);
+    expect(e.staerken).toEqual([b.bausteine[0]]);
     expect(e.ziele).toHaveLength(1);
-    expect(e.ziele[0]).toMatchObject({ bereich: b.bereich, ziel: b.bausteine[0] });
+    expect(e.ziele[0]).toMatchObject({ bereich: b.bereich, ziel: b.bausteine[1] });
+    expect(e.ziele[0].ausgangslage).toContain(`Danach: ${b.bausteine[2]}`);
+  });
+  it("teils (1) ergibt weder Stärke noch Ziel", () => {
+    const b = mathe[0];
+    expect(ausEinschaetzung("fach", mathe, { [einKey(b.bereich, b.bausteine[0])]: 1 })).toEqual({ staerken: [], ziele: [] });
+  });
+  it("Mathematik ist nach Inhaltsbereichen gegliedert, die Reihenfolge ist die Abstufung", () => {
+    const gruppen = [...new Set(mathe.map((b) => b.gruppe))];
+    expect(gruppen).toEqual(["Natürliche Zahlen (Klasse 3–5)", "Brüche, Prozente, Dezimalzahlen (ab Klasse 6)", "Sachrechnen (Klasse 4–7)", "Weiterführend (nicht aus dem Material)"]);
+    expect(mathe[0].bereich.startsWith("N1")).toBe(true);
+    expect(mathe.filter((b) => b.gruppe.startsWith("Natürliche")).map((b) => b.bereich.slice(0, 2))).toEqual(["N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8"]);
   });
   it("allgemein: höchstens zwei Bereiche, die mit den meisten Auffälligkeiten", () => {
     const al = bereicheFuer("allgemein");

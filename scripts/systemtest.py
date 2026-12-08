@@ -223,6 +223,7 @@ def endpunkte(u):
             ("GET", "/api/reihen"),
         ],
         "foerderplan": [("GET", "/api/foerderplan")],
+        "nta": [("GET", "/api/nta")],
         "rennen": [],
     }
 
@@ -259,6 +260,7 @@ def tore(u):
         "waage": [("GET", "/api/waage/aufgaben")],
         "reihen": [("GET", "/api/reihen")],
         "foerderplan": [("GET", "/api/foerderplan")],
+        "nta": [("GET", "/api/nta")],
         "rennen": [],
     }
 
@@ -1431,6 +1433,27 @@ def inhalt_waage(api, u, spuren):
     return "Blatt, Loesung ueber den Zugang, falscher Weg nicht als geloest gezaehlt"
 
 
+def inhalt_nta(api, u, spuren):
+    """Verfahren schreiben, unabhaengig neu lesen; die Liste zeigt nur Zahlen."""
+    kind = api.call("POST", "/api/personen", {"name": "ZZ-Selbsttest NTA-Kind"}, erwartet=(201,))
+    spuren.append(("NTA-Kind", lambda: api.call("DELETE", f"/api/personen/{kind['id']}", erwartet=(200, 204, 404))))
+    v = api.call("POST", "/api/nta", {
+        "person_id": kind["id"], "anlass": "lrs", "status": "beobachtung", "pruefung": "2027-01-25",
+        "inhalt": {"auftrag_datum": "2026-10-05",
+                   "beobachtungen": [{"datum": "2026-11-02", "fach": "Deutsch", "text": "Diktat: Auslassungen"}],
+                   "formen": [{"form": "zeitlich", "option": "Verlaengerung der Arbeitszeit", "detail": "+25 %"}]},
+    }, erwartet=(201,))
+    spuren.append(("NTA-Verfahren", lambda: api.call("DELETE", f"/api/nta/{v['id']}", erwartet=(204, 404))))
+    d = api.call("GET", f"/api/nta/{v['id']}", erwartet=(200,))
+    if (d["status"], d["pruefung"], d["inhalt"]["formen"][0]["detail"]) != ("beobachtung", "2027-01-25", "+25 %"):
+        raise AssertionError(f"NTA nach dem Lesen anders: {d}")
+    liste = api.call("GET", f"/api/nta?person_id={kind['id']}", erwartet=(200,))
+    if len(liste) != 1 or liste[0]["beobachtungen"] != 1 or liste[0].get("inhalt"):
+        raise AssertionError(f"Liste soll Zahlen ohne Inhalt zeigen: {liste}")
+    api.call("POST", "/api/nta", {"person_id": kind["id"], "anlass": "unbekannt"}, erwartet=(400,))
+    return "Verfahren geschrieben und gelesen, Liste ohne Inhalt, falscher Anlass abgelehnt"
+
+
 def inhalt_foerderplan(api, u, spuren):
     """Plan schreiben, unabhaengig neu lesen, Wert vergleichen — und dass der
     Inhalt nicht in der Liste steht (die braucht nur Zahlen)."""
@@ -1473,6 +1496,7 @@ INHALT = {
     "waage": inhalt_waage,
     "reihen": inhalt_reihen,
     "foerderplan": inhalt_foerderplan,
+    "nta": inhalt_nta,
     "rennen": None,
 }
 

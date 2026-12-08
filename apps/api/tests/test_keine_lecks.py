@@ -484,6 +484,11 @@ async def _daten_anlegen(Sitzung, user_id: int) -> dict:
                                                     "inhalt": {"staerken": "x", "ziele": [{"bereich": "a", "ziel": "b"}]}})
         if r.status in (200, 201):
             ids["plan_id"] = r.json().get("id")
+    if ids.get("person_id"):
+        r = await _ruf("POST", "/api/nta", {"person_id": ids["person_id"], "anlass": "lrs",
+                                            "inhalt": {"beobachtungen": [{"fach": "Deutsch", "text": "x"}]}})
+        if r.status in (200, 201):
+            ids["nta_id"] = r.json().get("id")
     # Material laedt per multipart hoch — hier direkt in die Datenbank, das
     # Hochladen selbst prueft `test_material.py`.
     if ids.get("topic_id"):
@@ -503,7 +508,7 @@ async def _daten_anlegen(Sitzung, user_id: int) -> dict:
     # statt einen halben Rundlauf als Erfolg zu melden.
     fehlt = [name for name in ("topic_id", "folder_id", "deck_id", "token", "ladder_id",
                                "method_id", "category_id", "work_id", "cd_code", "ics_token",
-                               "tafel_id", "aufgabe_id", "material_id", "reihe_id", "plan_id")
+                               "tafel_id", "aufgabe_id", "material_id", "reihe_id", "plan_id", "nta_id")
              if not ids.get(name)]
     assert not fehlt, f"Aufbau unvollständig, diese Testdaten fehlen: {fehlt}"
     assert len(veroeffentlicht) == 4, (

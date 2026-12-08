@@ -351,6 +351,14 @@ class KindIn(BaseModel):
     name: str = ""
 
 
+# Was in der Kursliste als „Förder“ erscheint: die Förderschwerpunkte im engeren Sinn.
+# Das Vokabular (`FOERDER_VALUES`) mischt sie mit Teilleistungsstörungen und
+# Beobachtungen — LRS und „Lernen“ tragen eigene Kürzel, und „Auditive Wahrnehmung“,
+# Dyskalkulie, Konzentration, Lesen oder DaZ sind keine Förderschwerpunkte. Ein Kürzel
+# „Förder“ für alles wäre bei fast jedem Kind zu sehen und sagte nichts mehr.
+FOERDERSCHWERPUNKTE = {"Sehen", "Hören", "Sprache", "Sozial-Emotional", "Motorik"}
+
+
 class KindOut(BaseModel):
     student_id: int
     person_id: Optional[int] = None
@@ -368,8 +376,8 @@ class KindOut(BaseModel):
     # zaehlt nicht) und „LE" (= Foerderschwerpunkt Lernen: keine Noten). Kuerzel
     # statt Freitext, wie `nta` ein blosses Ja/Nein — mehr gehoert nicht in eine Liste.
     sonder: List[str] = []
-    # Ein weiterer Foerderschwerpunkt (nicht LRS/Lernen, die tragen eigene
-    # Kuerzel): nur DASS es einen gibt, nie welchen.
+    # Ein Foerderschwerpunkt im engeren Sinn (`FOERDERSCHWERPUNKTE`; LRS und Lernen
+    # tragen eigene Kuerzel): nur DASS es einen gibt, nie welchen.
     foerder: bool = False
 
 
@@ -408,7 +416,7 @@ async def list_kinder(kurs_id: int, user: User = Depends(get_current_user), db: 
         sonder = [k for w, k in (("LRS", "LRS"), ("Lernen", "LE")) if w in foerder]
         out.append(KindOut(student_id=z.id, person_id=z.person_id, name=z.name,
                            card_id=z.card_id, position=z.position or 0, sonder=sonder,
-                           foerder=bool(foerder - {"LRS", "Lernen"}),
+                           foerder=bool(foerder & FOERDERSCHWERPUNKTE),
                            niveau=(p.niveau if p else z.niveau) or "",
                            has_photo=bool((p and p.has_photo) or z.has_photo),
                            nta=nta))

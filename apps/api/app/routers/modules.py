@@ -460,6 +460,24 @@ REGISTRY: List[ModuleDef] = [
         stage="beta",
     ),
     ModuleDef(
+        key="nta",
+        group="organisation",
+        name="Nachteilsausgleich",
+        description=(
+            "Das Verfahren zum Nachteilsausgleich je Kind, Schritt für Schritt: "
+            "Antrag (Eltern oder Lehrkraft), Beobachtungsauftrag an die "
+            "Fachlehrkräfte mit Frist, gesammelte Beobachtungen, vorgeschlagene "
+            "Formen (zeitlich, technisch, räumlich, personell, Rechtschreibung "
+            "nicht bewertet), Beschluss der Klassenkonferenz, Entscheidung der "
+            "Schulleitung, schriftliche Information der Eltern, Gültigkeit und "
+            "nächste Überprüfung. Die Übersicht zeigt, wo jedes Verfahren steht "
+            "und was fällig ist. Die Inhalte liegen verschlüsselt und stehen in "
+            "keinem Export (außer der Auskunft über die eigenen Daten)."
+        ),
+        path="/nta",
+        stage="beta",
+    ),
+    ModuleDef(
         key="rennen",
         group="unterricht",
         name="KI-Rennen",

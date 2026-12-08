@@ -309,7 +309,9 @@ function Editor({ id }) {
           <input type="date" value={w.bis} onChange={(ev) => e.setz({ bis: ev.target.value })} style={inputStyle} />
         </div>
         {fach && bereiche.length > 0 && w.fach === "Mathematik" && (
-          <p style={{ fontSize: 12, color: "var(--text3)", margin: "10px 0 0" }}>{t("foerder.matheHinweis")}</p>
+          <p style={{ fontSize: 12, color: "var(--text3)", margin: "10px 0 0" }}>
+            {t("foerder.matheHinweis")} <a href="https://mathe-sicher-koennen.dzlm.de/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>mathe-sicher-koennen.dzlm.de</a>
+          </p>
         )}
       </div>
 
@@ -545,8 +547,9 @@ function VorlageDialog({ bereiche, onClose, onUebernehmen }) {
   return (
     <Modal onClose={onClose} width={560} title={t("foerder.ausVorlage")}>
       <div style={{ maxHeight: "60vh", overflowY: "auto", paddingRight: 4 }}>
-        {bereiche.map((b) => (
+        {bereiche.map((b, i) => (
           <div key={b.bereich} style={{ marginBottom: 10 }}>
+            {b.gruppe && b.gruppe !== bereiche[i - 1]?.gruppe && <div style={{ fontSize: 14, fontWeight: 700, margin: "14px 0 4px", color: "var(--accent)" }}>{b.gruppe}</div>}
             <div style={{ ...sectionLabel, margin: "6px 0 3px" }}>{b.bereich}</div>
             {b.bausteine.map((s) => (
               <label key={s} style={{ display: "flex", gap: 8, alignItems: "center", padding: "3px 0", cursor: "pointer", fontSize: 13 }}>
@@ -568,6 +571,11 @@ function EinschaetzungDialog({ art, bereiche, start, onClose, onUebernehmen }) {
   const { t } = useLanguage();
   const allg = art === "allgemein";
   const [r, setR] = useState(start);
+  // Lange Vorlagen (Mathematik) sind nach Inhaltsbereichen gegliedert: je Durchgang
+  // einer, sonst sind es über fünfzig Zeilen auf einmal.
+  const gruppen = useMemo(() => [...new Set(bereiche.map((b) => b.gruppe).filter(Boolean))], [bereiche]);
+  const [gruppe, setGruppe] = useState(gruppen[0] || "");
+  const zeigen = gruppen.length ? bereiche.filter((b) => b.gruppe === gruppe) : bereiche;
   const setze = (k, v) => setR((x) => { const n = { ...x }; if (n[k] === v) delete n[k]; else n[k] = v; return n; });
   const ergebnis = useMemo(() => ausEinschaetzung(art, bereiche, r), [art, bereiche, r]);
   const stufen = allg ? [[2, "foerder.ein.staerke"], [1, "foerder.ein.teils"], [0, "foerder.ein.bedarf"]]
@@ -576,8 +584,13 @@ function EinschaetzungDialog({ art, bereiche, start, onClose, onUebernehmen }) {
   return (
     <Modal onClose={onClose} width={640} title={t("foerder.einschaetzung")}>
       <p style={{ fontSize: 13, color: "var(--text2)", margin: "0 0 10px" }}>{allg ? t("foerder.einHinweisAllg") : t("foerder.einHinweis")}</p>
-      <div style={{ maxHeight: "58vh", overflowY: "auto", paddingRight: 4 }}>
-        {bereiche.map((b) => (
+      {gruppen.length > 1 && (
+        <select value={gruppe} onChange={(ev) => setGruppe(ev.target.value)} style={{ ...selectStyle, width: "100%", marginBottom: 8 }} aria-label={t("foerder.gruppe")}>
+          {gruppen.map((g) => <option key={g} value={g}>{g}</option>)}
+        </select>
+      )}
+      <div style={{ maxHeight: "52vh", overflowY: "auto", paddingRight: 4 }}>
+        {zeigen.map((b) => (
           <div key={b.bereich} style={{ marginBottom: 12 }}>
             <div style={{ ...sectionLabel, margin: "6px 0 4px" }}>{b.bereich}</div>
             {aussagen(art, b).map((a) => {

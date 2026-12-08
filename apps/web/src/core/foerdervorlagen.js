@@ -12,49 +12,67 @@
 
 export const ARTEN = ["fach", "allgemein"];
 
+// Mathematik: gegliedert nach „Mathe sicher können" (DZLM) — Inhaltsbereiche, darin
+// Themen (N1 …, B1 …, S1 …), darin Teilkompetenzen. Die REIHENFOLGE ist die Abstufung:
+// innerhalb eines Themas bauen die Teilkompetenzen aufeinander auf (erst Verstehen,
+// dann Rechnen und Erklären), die Themen selbst von den natürlichen Zahlen über Brüche
+// und Dezimalzahlen zum Sachrechnen. Die Formulierungen sind eigene Kurzfassungen der
+// Titel, keine Übernahme des Materials; Diagnose- und Fördermaterial zu jedem Thema
+// gibt es dort (mathe-sicher-koennen.dzlm.de). Was nicht aus diesem Material stammt,
+// steht unter „Weiterführend".
+const NZ = "Natürliche Zahlen (Klasse 3–5)";
+const BP = "Brüche, Prozente, Dezimalzahlen (ab Klasse 6)";
+const SR = "Sachrechnen (Klasse 4–7)";
+const WF = "Weiterführend (nicht aus dem Material)";
 const MATHE = [
-  { bereich: "Zahlverständnis und Stellenwert", bausteine: [
-    "Zahlen lesen, schreiben und am Zahlenstrahl verorten",
-    "Stellenwerte benennen und Zahlen zerlegen",
-    "Zahlen vergleichen und ordnen (auch negative Zahlen)",
-  ] },
-  { bereich: "Grundrechenarten und Kopfrechnen", bausteine: [
-    "Einmaleins sicher und automatisiert abrufen",
-    "Addieren und Subtrahieren im Kopf mit Rechenvorteilen",
-    "Schriftlich addieren und subtrahieren",
-    "Schriftlich multiplizieren und dividieren",
-  ] },
-  { bereich: "Brüche, Dezimalzahlen, Prozente", bausteine: [
-    "Brüche als Anteile darstellen und am Zahlenstrahl zeigen",
-    "Brüche kürzen und erweitern",
-    "Brüche und Dezimalzahlen ineinander umwandeln",
-    "Prozentwert, Grundwert und Prozentsatz bestimmen",
-  ] },
-  { bereich: "Terme und Gleichungen", bausteine: [
-    "Terme aufstellen und vereinfachen",
-    "Einfache Gleichungen durch Umformen lösen (Waagemodell)",
-    "Vorzeichenregeln sicher anwenden",
-  ] },
-  { bereich: "Größen und Messen", bausteine: [
-    "Einheiten umrechnen (Länge, Gewicht, Zeit, Geld)",
-    "Umfang und Flächeninhalt berechnen",
-    "Volumen und Oberfläche von Körpern bestimmen",
-  ] },
-  { bereich: "Geometrie", bausteine: [
-    "Figuren und Körper benennen und beschreiben",
-    "Mit Lineal und Geodreieck genau zeichnen und konstruieren",
-    "Winkel messen und zeichnen",
-  ] },
-  { bereich: "Zuordnungen, Funktionen und Daten", bausteine: [
-    "Tabellen und Diagramme lesen und zeichnen",
-    "Proportionale Zuordnungen erkennen und rechnen",
-    "Mittelwert und Häufigkeiten bestimmen",
-  ] },
-  { bereich: "Sachaufgaben und Problemlösen", bausteine: [
-    "Einen Aufgabentext in eine Rechnung übersetzen",
-    "Den Lösungsweg nachvollziehbar aufschreiben",
-    "Das Ergebnis auf Sinnhaftigkeit prüfen",
-  ] },
+  { gruppe: NZ, bereich: "N1 · Stellenwertverständnis", bausteine: [
+    "Zahlen mit Material (Plättchen, Stellenwerttafel) darstellen und lesen", "Bündeln und Entbündeln"] },
+  { gruppe: NZ, bereich: "N2 · Zahlenstrahl", bausteine: [
+    "Zahlen am Zahlenstrahl ablesen und eintragen", "Zahlen vergleichen und ordnen", "Nachbarzahlen nennen und in Schritten zählen"] },
+  { gruppe: NZ, bereich: "N3 · Addition und Subtraktion verstehen", bausteine: [
+    "Zu Rechnungen passende Situationen finden und umgekehrt (Plus und Minus)"] },
+  { gruppe: NZ, bereich: "N4 · Multiplikation und Division verstehen", bausteine: [
+    "Zu Malaufgaben Situationen finden", "Zu Geteiltaufgaben Situationen finden"] },
+  { gruppe: NZ, bereich: "N5 · Verständig addieren und subtrahieren", bausteine: [
+    "Sicher im Kopf addieren und subtrahieren und den Rechenweg erklären"] },
+  { gruppe: NZ, bereich: "N6 · Verständig multiplizieren und dividieren", bausteine: [
+    "Einmaleins und Umkehraufgaben sicher abrufen", "Multiplikationswege erklären", "Divisionswege erklären"] },
+  { gruppe: NZ, bereich: "N7 · Schriftlich addieren und subtrahieren", bausteine: [
+    "Schriftlich addieren und das Verfahren erklären", "Schriftlich subtrahieren und das Verfahren erklären"] },
+  { gruppe: NZ, bereich: "N8 · Schriftlich multiplizieren und dividieren", bausteine: [
+    "Schriftlich multiplizieren und das Verfahren erklären"] },
+  { gruppe: BP, bereich: "B1 · Brüche als Anteile", bausteine: [
+    "Anteile vom Ganzen darstellen und benennen", "Prozente bestimmen und darstellen", "Anteile von Mengen bestimmen"] },
+  { gruppe: BP, bereich: "B2 · Gleichwertige Brüche", bausteine: [
+    "Gleichwertige Anteile in Bildern finden", "Durch Erweitern und Kürzen gleichwertige Brüche bilden", "Brüche und Prozente ineinander umwandeln"] },
+  { gruppe: BP, bereich: "B3 · Brüche und Prozente ordnen", bausteine: [
+    "Brüche gleichnamig machen", "Brüche und Prozente vergleichen und ordnen"] },
+  { gruppe: BP, bereich: "B4 · Mit Brüchen rechnen", bausteine: [
+    "Addition und Subtraktion von Brüchen verstehen und ausführen"] },
+  { gruppe: BP, bereich: "P · Verständig Prozentrechnen", bausteine: [
+    "Prozentwert und Prozentsatz abschätzen und bestimmen", "Grundwert abschätzen und bestimmen", "Textaufgaben zur Prozentrechnung lösen"] },
+  { gruppe: BP, bereich: "D1 · Stellenwerte von Dezimalzahlen", bausteine: ["Stellenwerte bei Dezimalzahlen verstehen"] },
+  { gruppe: BP, bereich: "D2 · Dezimalzahlen ordnen", bausteine: [
+    "Nachbarzahlen nennen und in Schritten zählen", "Dezimalzahlen vergleichen und ordnen"] },
+  { gruppe: BP, bereich: "D3 · Dezimalzahlen addieren und subtrahieren", bausteine: [
+    "Am Zahlenstrahl und schriftlich addieren und subtrahieren"] },
+  { gruppe: BP, bereich: "D4 · Dezimalzahlen multiplizieren und dividieren", bausteine: [
+    "Mit Zehnerzahlen multiplizieren und dividieren", "Mit natürlichen Zahlen multiplizieren und dividieren"] },
+  { gruppe: BP, bereich: "DB · Dezimalzahlen und Brüche", bausteine: ["Einfache Dezimalzahlen und Brüche ineinander umwandeln"] },
+  { gruppe: SR, bereich: "S1 · Größen: Längen, Gewichte, Flächen", bausteine: [
+    "Längen vorstellen und messen", "Beziehungen zwischen Längen- und Flächeneinheiten verstehen", "Vorstellungen zu Gewichten haben",
+    "Maße umrechnen, vergleichen und ordnen"] },
+  { gruppe: SR, bereich: "S2 · Überschlagen und schätzen", bausteine: [
+    "Bei Sachaufgaben sinnvoll überschlagen", "Sachaufgaben mit fehlenden Informationen lösen"] },
+  { gruppe: SR, bereich: "S3 · Textaufgaben verstehen", bausteine: ["Textaufgaben lesen, verstehen und lösen"] },
+  { gruppe: SR, bereich: "S4 · Diagramme verstehen und nutzen", bausteine: ["Diagramme lesen", "Daten in Diagrammen darstellen"] },
+  { gruppe: SR, bereich: "S5 · Proportionalität", bausteine: [
+    "Proportionale Zusammenhänge in Tabellen hoch- und runterrechnen", "Erkennen, ob ein Zusammenhang proportional ist"] },
+  { gruppe: WF, bereich: "Terme und Gleichungen", bausteine: [
+    "Terme aufstellen und vereinfachen", "Einfache Gleichungen durch Umformen lösen (Waagemodell)", "Vorzeichenregeln sicher anwenden"] },
+  { gruppe: WF, bereich: "Geometrie", bausteine: [
+    "Figuren und Körper benennen und beschreiben", "Mit Lineal und Geodreieck genau zeichnen und konstruieren", "Winkel messen und zeichnen",
+    "Umfang und Flächeninhalt berechnen", "Volumen und Oberfläche von Körpern bestimmen"] },
 ];
 
 const INFORMATIK = [
@@ -165,10 +183,21 @@ export function ausEinschaetzung(art, bereiche, ratings) {
   const ziele = [];
   if (art !== "allgemein") {
     for (const b of bereiche) {
+      const offen = [];
       for (const a of aussagen(art, b)) {
         const w = r[einKey(b.bereich, a)];
         if (w === 2) staerken.push(a);
-        if (w === 0) ziele.push({ ...leeresZiel(b.bereich, a), ausgangslage: "Einschätzung der Lehrkraft: noch nicht sicher" });
+        if (w === 0) offen.push(a);
+      }
+      // Abgestuft: die Teilkompetenzen eines Themas bauen aufeinander auf. Ein Ziel
+      // gilt der ERSTEN unsicheren — was dahinter steht, hängt davon ab und steht nur
+      // als Hinweis in der Ausgangslage, nicht als eigenes Ziel.
+      if (offen.length) {
+        const rest = offen.slice(1);
+        ziele.push({
+          ...leeresZiel(b.bereich, offen[0]),
+          ausgangslage: `Einschätzung der Lehrkraft: noch nicht sicher${rest.length ? `. Danach: ${rest.join("; ")}` : ""}`,
+        });
       }
     }
     return { staerken, ziele };

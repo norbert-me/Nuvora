@@ -1691,6 +1691,31 @@ class Foerderplan(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
+class NtaVerfahren(Base):
+    """Modul Nachteilsausgleich: das Verfahren, in dem ein NTA fuer ein Kind
+    beantragt, beobachtet, beschlossen und fortgeschrieben wird.
+
+    Haengt an der PERSON. Anlass, Stand und die Daten, nach denen man sortiert
+    (gueltig bis, naechste Pruefung), stehen als Spalten; alles Inhaltliche —
+    Antrag, Beobachtungen, Formen, Beschluesse — verschluesselt in EINEM Feld
+    (Art. 9: Gesundheits- und Foerderdaten). Es gibt keine Abfrage, die in einem
+    Textfeld sucht.
+    """
+    __tablename__ = "nta_verfahren"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("persons.id", ondelete="CASCADE"), index=True)
+    anlass: Mapped[str] = mapped_column(String(20), default="lrs", server_default="lrs")
+    status: Mapped[str] = mapped_column(String(20), default="antrag", server_default="antrag")
+    von: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    bis: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    pruefung: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    inhalt: Mapped[Optional[dict]] = mapped_column(EncJSON("nta_verfahren.inhalt"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
 class Reihe(Base):
     """Modul Reihen: eine Unterrichtsreihe als Vorlage — Folge von Stunden mit
     Thema, Ablauf, Material und Notizen fuers naechste Mal. Gehoert der Lehrkraft,

@@ -127,6 +127,11 @@ async def test_kursliste_markiert_weitere_foerderschwerpunkte(s):
     await s.commit()
     k = (await KU.list_kinder(kurs.id, user=u, db=s))[0]
     assert k.foerder is False and k.sonder == ["LRS"], "LRS hat ein eigenes Kuerzel"
+    for kein in ("Auditive Wahrnehmung", "Dyskalkulie", "Konzentration", "Lesen", "DaZ"):
+        kind.foerder = [kein]
+        await s.commit()
+        k = (await KU.list_kinder(kurs.id, user=u, db=s))[0]
+        assert k.foerder is False, f"{kein} ist kein Foerderschwerpunkt"
     assert "Hören" not in str(k.model_dump())
 
 

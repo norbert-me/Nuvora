@@ -367,6 +367,7 @@ const PapFrei = React.lazy(() => import("./pages/PapFrei.jsx"));
 const Waage = React.lazy(() => import("./pages/Waage.jsx"));
 const Reihen = React.lazy(() => import("./pages/Reihen.jsx"));
 const Foerderplan = React.lazy(() => import("./pages/Foerderplan.jsx"));
+const Nta = React.lazy(() => import("./pages/Nta.jsx"));
 const WaageFrei = React.lazy(() => import("./pages/WaageFrei.jsx"));
 const RennenFrei = React.lazy(() => import("./pages/RennenFrei.jsx"));
 const Rennen = React.lazy(() => import("./pages/Rennen.jsx"));
@@ -441,6 +442,7 @@ function helpArea(pathname) {
   if (pathname === "/rennen" || pathname.startsWith("/rennen/")) return "rennen";
   if (pathname.startsWith("/reihen")) return "reihen";
   if (pathname.startsWith("/foerderplan")) return "foerderplan";
+  if (pathname === "/nta" || pathname.startsWith("/nta/")) return "nta";
   return "core";
 }
 const LP = "/lernpfad";
@@ -459,6 +461,7 @@ const ZAHLENSTRAHL = "/zahlenstrahl";
 const WAAGE = "/waage";
 const REIHEN = "/reihen";
 const FOERDERPLAN = "/foerderplan";
+const NTA = "/nta";
 const RENNEN = "/rennen";
 const TAFEL = "/tafel";
 
@@ -484,6 +487,7 @@ const getModuleNavItems = (t, location, user) => {
     : (pathname === RENNEN || pathname.startsWith(`${RENNEN}/`)) ? "rennen"
     : pathname.startsWith(REIHEN) ? "reihen"
     : pathname.startsWith(FOERDERPLAN) ? "foerderplan"
+    : (pathname === NTA || pathname.startsWith(`${NTA}/`)) ? "nta"
     : pathname.startsWith(TAFEL) ? "tafel"
     // Nicht startsWith("/pap") — das faengt auch /papierkorb (Kern).
     : (pathname === PAP || pathname.startsWith(`${PAP}?`) || pathname.startsWith(`${PAP}/`)) ? "pap"
@@ -567,6 +571,7 @@ const getModuleNavItems = (t, location, user) => {
   }
   if (area === "reihen") return [{ to: REIHEN, label: t("reihen.title") }];
   if (area === "foerderplan") return [{ to: FOERDERPLAN, label: t("foerder.title") }];
+  if (area === "nta") return [{ to: NTA, label: t("nta.title") }];
   if (area === "tafel") return [{ to: TAFEL, label: t("tafel.title") }];
   if (area === "pap") {
     const cur = params.get("tab");
@@ -1258,6 +1263,7 @@ function AppRoutes({ user, setUser, logout }) {
           <Route path={WAAGE} element={user ? <ModuleGate moduleKey="waage"><Waage /></ModuleGate> : <Landing />} />
           <Route path={REIHEN} element={user ? <ModuleGate moduleKey="reihen"><Reihen /></ModuleGate> : <Landing />} />
           <Route path={FOERDERPLAN} element={user ? <ModuleGate moduleKey="foerderplan"><Foerderplan /></ModuleGate> : <Landing />} />
+          <Route path={NTA} element={user ? <ModuleGate moduleKey="nta"><Nta /></ModuleGate> : <Landing />} />
           <Route path={RENNEN} element={user ? <ModuleGate moduleKey="rennen"><Rennen /></ModuleGate> : <Landing />} />
           <Route path={TAFEL} element={user ? <ModuleGate moduleKey="tafel"><Tafel /></ModuleGate> : <Landing />} />
           <Route path={PAP} element={user ? <ModuleGate moduleKey="pap"><Pap /></ModuleGate> : <Landing />} />

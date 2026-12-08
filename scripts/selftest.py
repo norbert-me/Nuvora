@@ -1401,6 +1401,23 @@ def probe_foerderplan(api, u):
     return "Plan anlegen, Ziel gelesen, fortschreiben, loeschen"
 
 
+def probe_nta(api, u):
+    # Verfahren anlegen, Beobachtung eintragen, Stand aendern, wiederlesen, loeschen.
+    kind = api.call("POST", "/api/personen", {"name": f"{PRAEFIX} NTA-Kind"}, erwartet=(200, 201))
+    v = api.call("POST", "/api/nta", {"person_id": kind["id"], "anlass": "lrs",
+                 "inhalt": {"beobachtungen": [{"fach": "Deutsch", "text": "Diktat"}]}}, erwartet=(201,))
+    d = api.call("PUT", f"/api/nta/{v['id']}", {"anlass": "lrs", "status": "konferenz", "inhalt": d_inhalt(v)}, erwartet=(200,))
+    if d["status"] != "konferenz" or d["beobachtungen"] != 1:
+        raise AssertionError(f"NTA-Verfahren nicht gespeichert: {d}")
+    api.call("DELETE", f"/api/nta/{v['id']}", erwartet=(204,))
+    api.call("DELETE", f"/api/personen/{kind['id']}", erwartet=(200, 204))
+    return "Verfahren anlegen, Stand aendern, Beobachtung gezaehlt, loeschen"
+
+
+def d_inhalt(v):
+    return v.get("inhalt")
+
+
 def probe_unterrichtsplanung(api, u):
     # Das Modul ist die Einstiegs-/Methodensammlung. Die frueher hier gepruefte
     # Wochenplanung (/api/planung) gibt es nicht mehr: die Jahresplanung liegt
@@ -1473,6 +1490,7 @@ PROBEN = {
     "waage": probe_waage,
     "reihen": probe_reihen,
     "foerderplan": probe_foerderplan,
+    "nta": probe_nta,
     "rennen": None,
 }
 

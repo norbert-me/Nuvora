@@ -91,6 +91,7 @@ MODUL_PREFIX = {
     "waage": "/api/waage",
     "reihen": "/api/reihen",
     "foerderplan": "/api/foerderplan",
+    "nta": "/api/nta",
     "rennen": None,
     "tafel": "/api/tafel",
     "mathespiele": None,

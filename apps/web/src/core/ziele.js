@@ -96,6 +96,7 @@ export const ZIELE = [
   { pfad: "/mathespiele", key: "mathefussball.title", modul: "mathespiele", worte: ["spiel", "fußball", "üben"] },
   { pfad: "/reihen", key: "reihen.title", modul: "reihen", worte: ["reihe", "unterrichtsreihe", "stundenplanung", "vorlage", "nächstes jahr", "wiederverwenden", "stunden", "bibliothek"] },
   { pfad: "/foerderplan", key: "foerder.title", modul: "foerderplan", worte: ["förderplan", "foerderplan", "förderung", "fördern", "förderziele", "individueller plan", "lrs", "dyskalkulie", "nachteilsausgleich", "mathe sicher können", "förderschwerpunkt"] },
+  { pfad: "/nta", key: "nta.title", modul: "nta", worte: ["nachteilsausgleich", "nta", "lrs", "lese-rechtschreib", "rechtschreibung", "zeitzuschlag", "klassenkonferenz", "antrag", "autismus", "hörbeeinträchtigung", "sehbeeinträchtigung", "beobachtung", "verfahren"] },
   { pfad: "/waage", key: "waage.tabUeben", modul: "waage", worte: ["waage", "gleichung", "äquivalenzumformung", "umformen", "balkenwaage", "variable", "algebra", "lösen"] },
   { pfad: "/waage?tab=aufgaben", key: "waage.tabAufgaben", modul: "waage", worte: ["waage aufgabe", "gleichungen aufgabe", "abgabe"] },
   { pfad: "/rennen", key: "rennen.titel", modul: "rennen", worte: ["rennen", "auto", "ki", "künstliche intelligenz", "neuronales netz", "evolution", "mutation", "maschinelles lernen", "informatik"] },
