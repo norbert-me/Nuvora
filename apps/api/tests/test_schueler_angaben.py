@@ -123,6 +123,10 @@ async def test_kursliste_markiert_weitere_foerderschwerpunkte(s):
     await s.commit()
     k = (await KU.list_kinder(kurs.id, user=u, db=s))[0]
     assert k.foerder is True and k.sonder == []
+    kind.foerder = ["Lernen"]
+    await s.commit()
+    k = (await KU.list_kinder(kurs.id, user=u, db=s))[0]
+    assert k.foerder is True and k.sonder == ["LE"], "Lernen ist ein Foerderschwerpunkt und behaelt sein Kuerzel LE"
     kind.foerder = ["LRS"]
     await s.commit()
     k = (await KU.list_kinder(kurs.id, user=u, db=s))[0]

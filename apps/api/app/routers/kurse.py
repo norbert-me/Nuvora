@@ -353,10 +353,11 @@ class KindIn(BaseModel):
 
 # Was in der Kursliste als „Förder“ erscheint: die Förderschwerpunkte im engeren Sinn.
 # Das Vokabular (`FOERDER_VALUES`) mischt sie mit Teilleistungsstörungen und
-# Beobachtungen — LRS und „Lernen“ tragen eigene Kürzel, und „Auditive Wahrnehmung“,
+# Beobachtungen — LRS trägt ein eigenes Kürzel; „Lernen“ ist ein Förderschwerpunkt und trägt
+# zusätzlich das Kürzel LE (keine Noten); „Auditive Wahrnehmung“,
 # Dyskalkulie, Konzentration, Lesen oder DaZ sind keine Förderschwerpunkte. Ein Kürzel
 # „Förder“ für alles wäre bei fast jedem Kind zu sehen und sagte nichts mehr.
-FOERDERSCHWERPUNKTE = {"Sehen", "Hören", "Sprache", "Sozial-Emotional", "Motorik"}
+FOERDERSCHWERPUNKTE = {"Lernen", "Sehen", "Hören", "Sprache", "Sozial-Emotional", "Motorik"}
 
 
 class KindOut(BaseModel):
