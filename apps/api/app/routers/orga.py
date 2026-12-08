@@ -4,7 +4,7 @@ Eigenständig (Regel 3): Schüler kommen aus dem Kern, hier liegen nur die
 Orga-Punkte und wer sie erledigt hat. Beispiel: „Unterschrift der Klassenarbeit
 gesehen" — je Schüler abhaken.
 """
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -51,11 +51,19 @@ class ItemOut(BaseModel):
     position: int
     done: list = []
     done_at: Optional[dict] = None
+    notizen: Optional[dict] = None
     model_config = {"from_attributes": True}
 
 
 class ToggleIn(BaseModel):
     student_id: int
+
+
+class EintragIn(BaseModel):
+    student_id: int
+    # Abgabetag; gesetzt heisst abgehakt. Ohne Angabe bleiben Haken und Tag, wie sie sind.
+    datum: Optional[date] = None
+    notiz: str = ""
 
 
 def _key_where(user, class_id, kurs_id):
@@ -130,6 +138,28 @@ async def toggle(item_id: int, body: ToggleIn, user: User = Depends(require_modu
     return it
 
 
+@router.put("/item/{item_id}/eintrag", response_model=ItemOut)
+async def eintrag(item_id: int, body: EintragIn, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    """Abgabetag und Notiz eines Kindes zu einem Punkt."""
+    it = await _owned_item(db, user, item_id)
+    await in_klasse(db, body.student_id, it.class_id)
+    key = str(body.student_id)
+    if body.datum is not None:
+        if body.student_id not in (it.done or []):
+            it.done = [*(it.done or []), body.student_id]
+        it.done_at = {**(it.done_at or {}), key: body.datum.isoformat()}
+    notizen = dict(it.notizen or {})
+    text = body.notiz.strip()[:500]
+    if text:
+        notizen[key] = text
+    else:
+        notizen.pop(key, None)
+    it.notizen = notizen
+    await db.commit()
+    await db.refresh(it)
+    return it
+
+
 @router.get("/{class_id}/export.xlsx")
 async def export_xlsx(class_id: int, kurs_id: Optional[int] = None, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
     """Die Checklisten als Tabelle: je Kind eine Zeile, je Punkt eine Spalte, in der Zelle das Datum des
@@ -151,9 +181,15 @@ async def export_xlsx(class_id: int, kurs_id: Optional[int] = None, user: User =
     for i, k in enumerate(kinder, start=2):
         zelle(ws, i, 1, k.name)
         for j, it in enumerate(items, start=2):
+            wert = ""
             if k.id in (it.done or []):
                 tag = (it.done_at or {}).get(str(k.id))
-                zelle(ws, i, j, ".".join(reversed(tag.split("-"))) if tag else "erledigt")
+                wert = ".".join(reversed(tag.split("-"))) if tag else "erledigt"
+            notiz = (it.notizen or {}).get(str(k.id))
+            if notiz:
+                wert = f"{wert} ({notiz})".strip()
+            if wert:
+                zelle(ws, i, j, wert)
     unten = len(kinder) + 3
     zelle(ws, unten, 1, "Erledigt").font = Font(bold=True)
     for j, it in enumerate(items, start=2):

@@ -1083,6 +1083,12 @@ def inhalt_orga(api, u, spuren):
     wieder = _finde(api.call("GET", f"/api/orga/{u.class_id}", erwartet=(200,)), id=posten["id"])
     if not wieder or u.students[0] not in (wieder.get("done") or []):
         raise AssertionError(f"Haken nicht gespeichert: {wieder}")
+    api.call("PUT", f"/api/orga/item/{posten['id']}/eintrag",
+             {"student_id": u.students[0], "datum": "2026-01-15", "notiz": "ohne Unterschrift"}, erwartet=(200,))
+    wieder = _finde(api.call("GET", f"/api/orga/{u.class_id}", erwartet=(200,)), id=posten["id"])
+    k = str(u.students[0])
+    if (wieder.get("done_at") or {}).get(k) != "2026-01-15" or (wieder.get("notizen") or {}).get(k) != "ohne Unterschrift":
+        raise AssertionError(f"Abgabedatum oder Notiz nicht gespeichert: {wieder}")
 
     heute = datetime.now().replace(hour=8, minute=0, second=0, microsecond=0)
     api.call("PUT", f"/api/anwesenheit/{u.class_id}",

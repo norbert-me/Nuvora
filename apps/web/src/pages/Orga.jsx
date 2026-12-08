@@ -6,7 +6,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { undoDelete } from "../core/undo.jsx";
 import { askChoice, askConfirm, askPrompt } from "../core/dialog.jsx";
-import { AddButton, ICONS, COLORS as C, CONTROL_R, cardStyle, klebtLinks, pageApp, td, th as thBase, toolbarInput } from "../components/Icons.jsx";
+import { AddButton, ICONS, COLORS as C, CONTROL_R, DialogKopf, Modal, btnPrimary, btnSecondary, cardStyle, inputStyle, klebtLinks, linkBtn, pageApp, td, th as thBase, toolbarInput } from "../components/Icons.jsx";
 import KursKlasseSelect from "../components/KursKlasseSelect.jsx";
 import Werkzeugleiste, { MehrMenu } from "../components/Werkzeugleiste.jsx";
 import { useEntwurf } from "../components/Speichern.jsx";
@@ -145,6 +145,29 @@ export default function Orga() {
   // Das Häkchen sammelt nur — zum Server geht es mit „Speichern".
   const toggle = (item, sid) => e.setz({ [`${item.id}:${sid}`]: !e.wert[`${item.id}:${sid}`] });
 
+  // ── Abgabetag und Notiz je Kind: eigener Dialog mit eigenem Speichern ──
+  const [zelleOffen, setZelleOffen] = useState(null); // { item, kind, an, datum, notiz }
+  const zelleOeffnen = (it, s) => setZelleOffen({
+    item: it, kind: s, an: !!e.wert[`${it.id}:${s.id}`],
+    datum: (it.done_at || {})[String(s.id)] || "", notiz: (it.notizen || {})[String(s.id)] || "",
+  });
+  const zelleSpeichern = async () => {
+    const z = zelleOffen;
+    const datum = z.an && z.datum ? z.datum : null;
+    const r = await fetch(`${API}/item/${z.item.id}/eintrag`, alsJson("PUT", { student_id: z.kind.id, datum, notiz: z.notiz })).catch(() => null);
+    if (!r || !r.ok) return;
+    const key = String(z.kind.id);
+    // Nicht neu laden: das wuerfe noch nicht gespeicherte Haken weg.
+    setItems((prev) => prev.map((x) => (x.id !== z.item.id ? x : {
+      ...x,
+      done: datum && !x.done.includes(z.kind.id) ? [...x.done, z.kind.id] : x.done,
+      done_at: datum ? { ...(x.done_at || {}), [key]: datum } : x.done_at,
+      notizen: { ...(x.notizen || {}), [key]: z.notiz.trim() },
+    })));
+    if (datum && e.geaendert) e.setz({ [`${z.item.id}:${z.kind.id}`]: true });
+    setZelleOffen(null);
+  };
+
   const th = { ...thBase, verticalAlign: "bottom" };
 
   // ── Hinaus: als Text (vorhanden / fehlt je Punkt) oder als Excel (je Kind und Punkt das Datum) ──
@@ -153,9 +176,11 @@ export default function Orga() {
     const da = students.filter((s) => it.done.includes(s.id));
     const fehlt = students.filter((s) => !it.done.includes(s.id));
     const mitTag = (s) => { const d = (it.done_at || {})[String(s.id)]; return d ? `${anzeigeName(s.name)} (${tagKurz(d)})` : anzeigeName(s.name); };
+    const notizen = students.filter((s) => (it.notizen || {})[String(s.id)]).map((s) => `${anzeigeName(s.name)}: ${it.notizen[String(s.id)]}`);
     return [`${it.name} — ${da.length}/${students.length}`,
       `${t("orga.vorhanden")}: ${da.map(mitTag).join(", ") || "—"}`,
-      `${t("orga.fehlt")}: ${fehlt.map((s) => anzeigeName(s.name)).join(", ") || "—"}`].join("\n");
+      `${t("orga.fehlt")}: ${fehlt.map((s) => anzeigeName(s.name)).join(", ") || "—"}`,
+      ...(notizen.length ? [`${t("orga.notiz")}: ${notizen.join("; ")}`] : [])].join("\n");
   }).join("\n\n");
   const textKopieren = async () => {
     try { await navigator.clipboard.writeText(alsText()); } catch { /* ohne Zwischenablage: nichts */ }
@@ -245,7 +270,16 @@ export default function Orga() {
                             ✓
                           </span>
                         </button>
-                        {tag && <div style={{ fontSize: 11, color: "var(--text3)", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>{tagKurz(tag)}</div>}
+                        {/* Darunter: Abgabetag und Notiz. Ohne beides ein blasser Punkt-Punkt-Punkt. */}
+                        {(() => { const notiz = (it.notizen || {})[String(s.id)]; return (
+                          <div>
+                            <button onClick={() => zelleOeffnen(it, s)} title={notiz || t("orga.bearbeiten")}
+                              aria-label={`${anzeigeName(s.name)}, ${it.name}: ${t("orga.bearbeiten")}`}
+                              style={{ ...linkBtn, fontSize: 11, textDecoration: "none", fontVariantNumeric: "tabular-nums", color: notiz ? "var(--accent)" : "var(--text3)", opacity: tag || notiz ? 1 : 0.5 }}>
+                              {tag ? tagKurz(tag) : ""}{notiz ? " ✎" : ""}{!tag && !notiz ? "…" : ""}
+                            </button>
+                          </div>
+                        ); })()}
                       </td>
                     );
                   })}
@@ -254,6 +288,27 @@ export default function Orga() {
             </tbody>
           </table>
         </div>
+      )}
+      {zelleOffen && (
+        <Modal onClose={() => setZelleOffen(null)} width={400} label={zelleOffen.item.name}>
+          <DialogKopf titel={`${anzeigeName(zelleOffen.kind.name)} · ${zelleOffen.item.name}`} onClose={() => setZelleOffen(null)} schliessenLabel={t("common.close")} />
+          {zelleOffen.an && (
+            <label style={{ display: "block", fontSize: 13, color: "var(--text2)", marginBottom: 12 }}>
+              {t("orga.abgabetag")}
+              <input type="date" value={zelleOffen.datum} onChange={(ev) => setZelleOffen((z) => ({ ...z, datum: ev.target.value }))}
+                style={{ ...inputStyle, display: "block", width: "100%", boxSizing: "border-box", marginTop: 4 }} />
+            </label>
+          )}
+          <label style={{ display: "block", fontSize: 13, color: "var(--text2)", marginBottom: 12 }}>
+            {t("orga.notiz")}
+            <textarea value={zelleOffen.notiz} rows={3} maxLength={500} onChange={(ev) => setZelleOffen((z) => ({ ...z, notiz: ev.target.value }))}
+              style={{ ...inputStyle, display: "block", width: "100%", boxSizing: "border-box", marginTop: 4, resize: "vertical" }} />
+          </label>
+          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+            <button onClick={() => setZelleOffen(null)} style={btnSecondary}>{t("common.abort")}</button>
+            <button onClick={zelleSpeichern} style={btnPrimary}>{t("common.save")}</button>
+          </div>
+        </Modal>
       )}
       <SpeicherBalken entwurf={e} />
       </>)}

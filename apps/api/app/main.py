@@ -301,6 +301,7 @@ def _ensure_columns(sync_conn):
         ("seating_plans", "name", "VARCHAR(80) DEFAULT '' NOT NULL"),
         ("orga_items", "kurs_id", "INTEGER"),
         ("orga_items", "done_at", "JSON"),
+        ("orga_items", "notizen", "TEXT"),
         ("grade_sections", "kurs_id", "INTEGER"),
         ("grade_overrides", "kurs_id", "INTEGER"),
         ("timetable_slots", "kurs_id", "INTEGER"),

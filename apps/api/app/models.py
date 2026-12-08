@@ -1141,6 +1141,8 @@ class OrgaItem(Base):
     # Wann abgehakt: {student_id: "JJJJ-MM-TT"} (Schultag). Neben `done`, nicht statt: der Bestand kennt nur
     # die Liste, und ein Haken ohne Datum ist weiter ein Haken.
     done_at: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True, default=dict)
+    # Notiz je Kind: {student_id: Text}. Freitext ueber ein Kind, deshalb verschluesselt.
+    notizen: Mapped[Optional[dict]] = mapped_column(EncJSON("orga_items.notizen"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
