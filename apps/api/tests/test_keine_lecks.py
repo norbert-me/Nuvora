@@ -64,6 +64,9 @@ MARKIERUNGEN = [NOTIZ, DETAIL] + FOERDER + [MASSNAHME_ART]
 # Routen, in denen die Felder erscheinen DÜRFEN — jede mit ihrem Grund.
 # Wer hier etwas einträgt, trifft eine Entscheidung und schreibt sie auf.
 ERLAUBT = {
+    "/api/changelog":
+        "Die Release-Notizen sind ein fester Text fuer alle Konten; Woerter wie „LRS“ stehen dort "
+        "als Begriff (Nachteilsausgleich, Foerderschwerpunkte), nicht als Angabe zu einem Kind.",
     "/api/classes":
         "Die Verwaltungsansicht der Lehrkraft für ihre eigenen Schüler — genau "
         "hier werden die Angaben gepflegt.",

@@ -177,7 +177,7 @@ export default function KursKinder({ kursId, t: tProp }) {
             {k.foerder && <span style={badge(C.warning)} title={text("kurse.foerderHint")}>{text("kurse.foerder")}</span>}
             {k.nta && !(k.sonder || []).includes("LRS") && <span style={badge(C.warning)} title={text("kurse.ntaHint")}>{text("kurse.nta")}</span>}
             <span style={{ width: 28, display: "inline-flex", justifyContent: "flex-end", flexShrink: 0 }}>
-              {k.niveau && <span style={badge(k.niveau === "E" ? C.info : C.success)}>{k.niveau}</span>}
+              {k.niveau && <span style={badge(k.niveau === "E" ? C.info : k.niveau === "F" ? C.warning : C.success)}>{k.niveau}</span>}
             </span>
             {/* Umbenennen stand hier und ist entfernt: der Name gehoert der
                 PERSON und wandert beim Aendern auf alle Kurse mit — im Kurs

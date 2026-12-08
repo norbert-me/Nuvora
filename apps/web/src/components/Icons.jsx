@@ -1100,12 +1100,13 @@ export function Tabs({ value, onChange, options, style }) {
 // Ein Klick schaltet weiter. `mitLeer` bestimmt, ob es einen dritten Zustand
 // „gilt fuer alle" gibt (Karte, Stapel, Kursteilnehmer) oder nur E/G
 // (CardVote-Frage: dort ist jede Frage entweder Grund- oder Anforderungsstoff).
-export function NiveauToggle({ wert, onChange, mitLeer = true, size = 26, title }) {
-  const folge = mitLeer ? ["", "E", "G"] : ["G", "E"];
+export function NiveauToggle({ wert, onChange, mitLeer = true, mitFoerder = false, size = 26, title }) {
+  // F (Foerder) nur am KIND: Karten und Quizfragen kennen E und G.
+  const folge = mitLeer ? ["", "E", "G", ...(mitFoerder ? ["F"] : [])] : ["G", "E"];
   const jetzt = folge.includes(wert || "") ? (wert || "") : "";
   const weiter = () => onChange(folge[(folge.indexOf(jetzt) + 1) % folge.length]);
-  const aktiv = jetzt === "E" || jetzt === "G";
-  const farbe = jetzt === "E" ? COLORS.info : COLORS.success;
+  const aktiv = jetzt === "E" || jetzt === "G" || jetzt === "F";
+  const farbe = jetzt === "E" ? COLORS.info : jetzt === "F" ? COLORS.warning : COLORS.success;
   return (
     <button type="button" onClick={(e) => { e.stopPropagation(); weiter(); }} title={title}
       aria-label={title} style={{

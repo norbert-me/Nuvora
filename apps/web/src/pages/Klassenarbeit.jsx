@@ -817,7 +817,8 @@ export default function Klassenarbeit() {
     // zieht das andere mit).
     const { _alt: _ohne, ...gespeichert } = next;
     setWorks((ws) => ws.map((x) => (x.id === next.id ? { ...x, ...gespeichert }
-      : (next.partner_id && x.id === next.partner_id) ? { ...x, name: next.name } : x)));
+      : ((next.partner_id && x.id === next.partner_id) || (next.foerder_id && x.id === next.foerder_id)
+          || (x.foerder_id && x.foerder_id === next.id) || (x.partner_id === next.id)) ? { ...x, name: next.name } : x)));
     return true;
   });
   useEffect(() => { if (frisch.current) { frisch.current = false; entwurf.verwerfen(); } });
@@ -880,9 +881,9 @@ export default function Klassenarbeit() {
   // Datum mitgeben: der Server markiert daraus die Kinder, die heute fehlen,
   // gleich als abwesend (nur mit Modul Orga). Vergisst man das von Hand,
   // rutschen Nullen in die Wertung.
-  const legeAn = async (name, niveau, partnerId = null) => {
+  const legeAn = async (name, niveau, partnerId = null, foerderId = null) => {
     const res = await fetch(`${API}/works`, alsJson("POST", {
-      class_id: classId, kurs_id: kursId, niveau, partner_id: partnerId,
+      class_id: classId, kurs_id: kursId, niveau, partner_id: partnerId, foerder_id: foerderId,
       name: (name || t("klassenarbeit.newName")).trim() || t("klassenarbeit.newName"),
       datum: new Date().toISOString(),
     })).catch(() => null);
@@ -931,6 +932,15 @@ export default function Klassenarbeit() {
   // E|G: das andere Blatt derselben Arbeit (falls es in dieser Liste steht).
   const partnerVon = (w) => (w && w.partner_id ? works.find((x) => x.id === w.partner_id) || null : null);
   const partner = partnerVon(work);
+  // F (Foerder): das dritte Blatt. Es haengt per foerder_id an einem E-/G-Blatt, und das Blatt zeigt
+  // zurueck. Es ist KEIN Partner: die Wahlaufgaben (E <-> G) bleiben wie sie sind.
+  const foerderVon = (w) => (w && w.niveau !== "F" && w.foerder_id ? works.find((x) => x.id === w.foerder_id) || null : null);
+  const basisVon = (w) => (w && w.niveau === "F" && w.foerder_id ? works.find((x) => x.id === w.foerder_id) || null : null);
+  const grund = work ? (work.niveau === "F" ? basisVon(work) : work) : null;      // das E-/G-Blatt der Arbeit
+  const foerderBlatt = work ? (work.niveau === "F" ? work : foerderVon(work)) : null;
+  // Alle Blaetter EINER Arbeit (E, G, F), soweit sie in der Liste stehen — Noten und Loeschen gelten allen.
+  const gruppeBlaetter = [...new Map([grund, grund && partnerVon(grund), grund && foerderVon(grund), work]
+    .filter(Boolean).map((b) => [b.id, b])).values()];
   // Wahlaufgaben: das andere Blatt liefert je Aufgabe die andere Fassung
   // (gleiche Position). Zum Rechnen angehaengt, gespeichert wird es nie mit.
   const wk = useMemo(() => (work && partner ? { ...work, _alt: partner.tasks || [] } : work), [work, partner]);
@@ -948,13 +958,18 @@ export default function Klassenarbeit() {
   // E-Blatt daneben steht.
   // Nach Datum der Arbeit, aelteste oben (ohne Datum ans Ende, nach Anlage).
   const nachDatum = (a, b) => (a.datum ? 0 : 1) - (b.datum ? 0 : 1) || (a.datum || "").localeCompare(b.datum || "") || a.id - b.id;
-  const auswahl = works.filter((w) => !(w.niveau === "G" && partnerVon(w))).sort(nachDatum);
+  const auswahl = works.filter((w) => !(w.niveau === "G" && partnerVon(w)) && !(w.niveau === "F" && basisVon(w))).sort(nachDatum);
   const auswahlLabel = (w) => {
-    const basis = partnerVon(w) ? `${w.name} (E/G)` : w.niveau ? `${w.name} (${w.niveau})` : w.name;
+    const f = w.foerder_id && w.niveau !== "F" ? "/F" : "";
+    const basis = partnerVon(w) ? `${w.name} (E/G${f})` : w.niveau ? `${w.name} (${w.niveau}${f})` : w.name;
     const tag = datumKurz(w.datum);
     return tag ? `${basis} · ${tag}` : basis;
   };
-  const auswahlWert = work && work.niveau === "G" && partner ? partner.id : work?.id;
+  const auswahlWert = (() => {
+    if (!work) return undefined;
+    const b = work.niveau === "F" ? (basisVon(work) || work) : work;
+    return b.niveau === "G" && partnerVon(b) ? partnerVon(b).id : b.id;
+  })();
   // Ein Blatt zeigen, aber im Stand des SERVERS: die Liste `works` ist der
   // Stand vom letzten Laden — wer am anderen Blatt (oder an einem anderen
   // Geraet) etwas geaendert hat, saehe sonst den alten Stand.
@@ -966,19 +981,24 @@ export default function Klassenarbeit() {
   };
   const waehleAusListe = (w) => {
     const p = partnerVon(w);
-    const ziel = p && p.niveau === blatt ? p : w;
+    let ziel = p && p.niveau === blatt ? p : w;
+    if (blatt === "F" && foerderVon(w)) ziel = foerderVon(w);
     wechseln(() => { zeigeFrisch(ziel); });
   };
   // Umschalten auf das andere Blatt — fehlt es, wird es angelegt (gleicher
   // Name, gleicher Kurs; der Server verbindet beide).
   const blattWechseln = async (niveau) => {
-    if (!work || !work.niveau || niveau === work.niveau) return;
+    if (!work || !work.niveau || niveau === work.niveau || !grund) return;
     setBlatt(niveau);
-    if (partner) { wechseln(() => { zeigeFrisch(partner); }); return; }
+    // Das Ziel steht schon in der Liste? Dann dorthin; sonst anlegen (gleicher Name und Kurs,
+    // der Server verbindet): E/G als Partner, F als Foerder-Blatt am E-/G-Blatt.
+    const ziel = niveau === "F" ? foerderVon(grund) : (grund.niveau === niveau ? grund : partnerVon(grund));
+    if (ziel) { wechseln(() => { zeigeFrisch(ziel); }); return; }
     if (entwurf.geaendert && !(await entwurf.speichern())) return;
-    const neu = await legeAn(work.name, niveau, work.id);
+    const neu = niveau === "F" ? await legeAn(grund.name, "F", null, grund.id) : await legeAn(grund.name, niveau, grund.id);
     if (!neu) return;
-    setWorks((ws) => [...ws.map((x) => (x.id === work.id ? { ...x, partner_id: neu.id } : x)), neu]);
+    if (niveau === "F") { await zeigeFrisch(neu); return; }       // der Server setzt die Verbindung an allen Blaettern
+    setWorks((ws) => [...ws.map((x) => (x.id === grund.id ? { ...x, partner_id: neu.id } : x)), neu]);
     zeigeArbeit(neu);
   };
 
@@ -997,7 +1017,8 @@ export default function Klassenarbeit() {
 
   // Eine Arbeit fuer alle nachtraeglich in E- und G-Blatt teilen (Server
   // kopiert die Aufgaben, die Punkte der G-Kinder wandern mit).
-  const hatNiveaus = alleStudents.some((s) => s.niveau === "E" || s.niveau === "G");
+  const hatNiveaus = alleStudents.some((s) => s.niveau === "E" || s.niveau === "G" || s.niveau === "F");
+  const hatFoerder = !!foerderBlatt || alleStudents.some((s) => s.niveau === "F");
   const teilen = async () => {
     if (!work || work.niveau) return;
     if (!(await askConfirm(t("klassenarbeit.teilenFrage", { name: work.name }), { ok: t("klassenarbeit.teilen") }))) return;
@@ -1014,9 +1035,9 @@ export default function Klassenarbeit() {
     if (!work) return;
     // Ein Paar geht zusammen: ein einzelnes Blatt ohne sein Gegenstueck ist
     // nicht mehr die Arbeit, die man in der Auswahl gesehen hat.
-    const frage = partner ? t("klassenarbeit.delPairConfirm", { name: work.name }) : t("klassenarbeit.delConfirm", { name: work.name });
+    const ids = gruppeBlaetter.map((b) => b.id);
+    const frage = ids.length > 1 ? t("klassenarbeit.delPairConfirm", { name: work.name }) : t("klassenarbeit.delConfirm", { name: work.name });
     if (!(await askConfirm(frage, { danger: true, ok: t("common.delete") }))) return;
-    const ids = [work.id, ...(partner ? [partner.id] : [])];
     for (const id of ids) await fetch(`${API}/works/${id}`, { method: "DELETE" }).catch(() => {});
     setWorks((p) => p.filter((x) => !ids.includes(x.id))); zeigeArbeit(null);
   };
@@ -1537,9 +1558,9 @@ export default function Klassenarbeit() {
                   style={{ ...segmentBtn, fontWeight: !alleSicht ? 700 : 500, color: !alleSicht ? "var(--accent)" : "var(--text2)" }}>
                   {t("klassenarbeit.punkteSicht")}
                 </button>)}
-              {work.niveau && ["E", "G"].map((n) => {
+              {work.niveau && ["E", "G", ...(hatFoerder ? ["F"] : [])].map((n) => {
                 const aktiv = !alleSicht && work.niveau === n;
-                const fehlt = work.niveau !== n && !partner;
+                const fehlt = n === "F" ? !foerderBlatt : (work.niveau !== n && !(grund && partnerVon(grund)));
                 return (
                   <button key={n} onClick={() => { setAlleSicht(false); blattWechseln(n); }} aria-pressed={aktiv}
                     title={fehlt ? t("klassenarbeit.blattAnlegen", { n }) : t("klassenarbeit.blatt", { n })}
@@ -1887,10 +1908,15 @@ export default function Klassenarbeit() {
             // Eine E/G-Arbeit ist EINE Arbeit: die Spalte bekommt die Noten BEIDER Blaetter, gleich,
             // von welchem aus verknuepft wird (vorher nur die des offenen Blatts — die andere Haelfte
             // fehlte, bis jemand das andere Blatt speicherte). Jedes Blatt mit seinem Schluessel.
-            const noten = [...notenAusArbeit(students, wk, effScale),
-              ...(partner ? notenAusArbeit(alleStudents.filter((s) => (s.niveau || "") === (partner.niveau || "")),
-                { ...partner, _alt: work.tasks || [] },
-                partner.scale && Object.keys(partner.scale).length ? partner.scale : scale) : [])];
+            // Alle Blaetter der Arbeit (E, G und Foerder), jedes mit seinen Kindern und seinem Schluessel.
+            const noten = gruppeBlaetter.flatMap((b) => {
+              const eigenes = b.id === work.id;
+              const andere = b.niveau === "F" ? null : (eigenes ? partner : partnerVon(b));
+              const arbeit = eigenes ? wk : (andere ? { ...b, _alt: andere.tasks || [] } : b);
+              const kinder = eigenes ? students : alleStudents.filter((s) => (s.niveau || "") === (b.niveau || ""));
+              const sc = eigenes ? effScale : (b.scale && Object.keys(b.scale).length ? b.scale : scale);
+              return notenAusArbeit(kinder, arbeit, sc);
+            });
             return <NotenUebernahme titel={t("klassenarbeit.toNoten")}
               classId={classId} kursId={kursId} grades={noten}
               quelle="klassenarbeit" notiz="" spalte={work.name || t("klassenarbeit.newName")} workId={work.id}

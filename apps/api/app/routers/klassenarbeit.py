@@ -213,7 +213,7 @@ async def create_work(body: WorkIn, user: User = Depends(require_module), db: As
     if foerder_basis is not None:
         # Alle Blaetter der Arbeit (E, G) zeigen auf das F-Blatt, und es auf das Blatt, an dem es haengt.
         w.foerder_id = foerder_basis.id
-        for b in await _blaetter_der_arbeit(db, user, foerder_basis):
+        for b in [foerder_basis, *await _blaetter_der_arbeit(db, user, foerder_basis)]:
             b.foerder_id = w.id
     await db.commit()
     await db.refresh(w)

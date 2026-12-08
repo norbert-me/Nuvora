@@ -1136,6 +1136,7 @@ export default {
   "noten.studentInfo": "Schülerinfo",
   "noten.course": "E-/G-Kurs",
   "noten.courseE": "E-Kurs",
+  "noten.courseF": "Förder-Kurs",
   "noten.courseG": "G-Kurs",
   "noten.courseNone": "kein Niveau gesetzt",
   "noten.supportNeeds": "Förderschwerpunkte",

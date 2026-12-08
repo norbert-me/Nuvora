@@ -1145,6 +1145,7 @@ export default {
   "noten.studentInfo": "Student info",
   "noten.course": "E/G course",
   "noten.courseE": "E course",
+  "noten.courseF": "Support course",
   "noten.courseG": "G course",
   "noten.courseNone": "no level set",
   "noten.supportNeeds": "Support needs",

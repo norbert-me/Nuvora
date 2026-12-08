@@ -102,7 +102,7 @@ export default function SchuelerAngaben({ studentId, kursId = null, ohneNiveau =
   if (nurLesen) {
     const zeilen = [
       !ohneNiveau && niveauImKurs && w.niveau
-        && [t("noten.course"), w.niveau === "E" ? t("noten.courseE") : t("noten.courseG")],
+        && [t("noten.course"), w.niveau === "E" ? t("noten.courseE") : w.niveau === "F" ? t("noten.courseF") : t("noten.courseG")],
       (w.foerder || []).length > 0 && [t("classes.supportNeeds"), w.foerder.join(", ")],
       kursId && (w.massnahmen || []).length > 0
         && [t("classes.measures"), w.massnahmen.map((m) => [m.art, m.detail].filter(Boolean).join(": ")).join(" · ")],
@@ -135,9 +135,9 @@ export default function SchuelerAngaben({ studentId, kursId = null, ohneNiveau =
           Kurs OHNE E/G-Einteilung faellt sie ebenfalls weg. */}
       {!ohneNiveau && niveauImKurs && (
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
-          <NiveauToggle wert={w.niveau} onChange={(v) => e.setz({ niveau: v })} size={26} title={t("noten.course")} />
+          <NiveauToggle wert={w.niveau} mitFoerder onChange={(v) => e.setz({ niveau: v })} size={26} title={t("noten.course")} />
           <span style={{ fontSize: 13, color: "var(--text2)" }}>
-            {w.niveau === "E" ? t("noten.courseE") : w.niveau === "G" ? t("noten.courseG") : t("noten.courseNone")}
+            {w.niveau === "E" ? t("noten.courseE") : w.niveau === "G" ? t("noten.courseG") : w.niveau === "F" ? t("noten.courseF") : t("noten.courseNone")}
           </span>
         </div>
       )}

@@ -14,6 +14,15 @@ dünner ausfällt als die der Zwischenschritte. Das war falsch: „Neu in 4.3.0"
 muss aufzählen, was in 4.3.0 neu ist. Wer 4.1.x übersprungen hat, findet die
 Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweimal.
 
+## 4.8.3 — 08.12.2026
+
+- **Klassenarbeit:** neben E und G ein drittes Blatt „Förder“ — eigene Aufgaben, Punkte und Notenschlüssel für Kinder mit Niveau F; Umbenennen, QR-Freigabe, Notenübernahme und Löschen gelten allen Blättern.
+- **Kinder:** das Niveau kennt jetzt E, G und F (Förder); Karten und Quizze rechnen F wie G.
+- **Förderplan, Diagnose:** Klassenraster (Kind × Teilkompetenz) und Hochhaus-Test; das Raster lässt sich aus Klassenarbeiten, Quizzen und Karten vorbelegen; Links zu alea.schule und „Mathe sicher können“.
+- **Nachteilsausgleich:** PDF-Mitteilung an die Eltern; Formen lassen sich je Fach abweichend festlegen; die Geltung endet von selbst; Maßnahmen anderer Verfahren und von Hand bleiben beim Beenden stehen.
+- **Kurse:** „Förder“ erscheint auch bei Lernen (LE).
+- **Fehlerbehebungen:** Tagesdatum in Förderplan und NTA lokal statt UTC; das Raster findet auch einzeln hinzugefügte Kinder.
+
 ## 4.8.2 — 08.12.2026
 
 - **Nachteilsausgleich (neues Modul):** das Verfahren je Kind — Antrag, Beobachtungsauftrag mit Drei-Monats-Frist, Beobachtungen, Formen (zeitlich, technisch, räumlich, personell, Rechtschreibung nicht bewertet), Klassenkonferenz, Schulleitung, Eltern, Gültigkeit und Überprüfung; die Übersicht zeigt, was fällig ist; Inhalt verschlüsselt.
