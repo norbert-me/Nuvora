@@ -14,6 +14,17 @@ dünner ausfällt als die der Zwischenschritte. Das war falsch: „Neu in 4.3.0"
 muss aufzählen, was in 4.3.0 neu ist. Wer 4.1.x übersprungen hat, findet die
 Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweimal.
 
+## 4.8.2 — 08.12.2026
+
+- **Nachteilsausgleich (neues Modul):** das Verfahren je Kind — Antrag, Beobachtungsauftrag mit Drei-Monats-Frist, Beobachtungen, Formen (zeitlich, technisch, räumlich, personell, Rechtschreibung nicht bewertet), Klassenkonferenz, Schulleitung, Eltern, Gültigkeit und Überprüfung; die Übersicht zeigt, was fällig ist; Inhalt verschlüsselt.
+- **Nachteilsausgleich:** ein gewährter NTA markiert das Kind bei Anlass LRS als LRS und schreibt die Maßnahmen je Fach (Kurs) in die Kinderangaben; Beenden oder Löschen nimmt sie wieder weg.
+- **Förderplan:** PDF-Export; Fach als Auswahlfeld; Formulierungshilfen zum Anklicken (auch überprüfbare Ziele und Zeiträume wie „mindestens 3-mal pro Stunde“, „bis zum nächsten Elterngespräch“).
+- **Förderplan:** Einschätzung — Aussagen der Lehrkraft über das Kind in drei Stufen ergeben Stärken und abgestufte Förderziele; „Aus Vorlage“ entfällt.
+- **Förderplan:** Mathematik gegliedert nach „Mathe sicher können“, mit NRW-Kernlehrplan (Kompetenzbereiche, Inhaltsfelder je Stufe) und Grundlagen bei Rechenschwäche; Informatik nach dem NRW-Kernlehrplan.
+- **Förderplan:** der allgemeine Plan folgt der Entwicklungsplanung mit sechs Entwicklungsbereichen (höchstens zwei vorrangig); Noten stehen im Lernstand statt in den Förderbereichen; Beobachtungen mit Datum; neue Pläne nur für Kinder mit Förderbedarf, Kind suchbar.
+- **Kurse:** die Kursliste markiert Kinder mit Förderschwerpunkt (Lernen, Sehen, Hören, Sprache, Sozial-Emotional, Motorik) als „Förder“.
+- **KI-Rennen:** Play/Pause im Spielfeld, Netz bleibt bei Pause sichtbar, Info je Neuron beim Drüberfahren; gegen die KI startet nach einem Unfall beides neu; Tasten gehören Feldern und Dialogen; Experiment-Tabelle schlanker.
+
 ## 4.8.1 — 08.12.2026
 
 - **Förderplan (neues Modul):** individuelle Förderpläne je Kind, allgemein oder fachbezogen, nach dem Muster der Hessischen Mustervorlagen — Vorlagen für Mathematik und Informatik, weitere Fächer frei; Ausgangslage aus Themenstand und Noten vorschlagen; Druck mit Unterschriftszeilen; Inhalt verschlüsselt.
