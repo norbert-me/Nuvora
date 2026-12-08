@@ -311,11 +311,6 @@ function Editor({ id }) {
           <span>–</span>
           <input type="date" value={w.bis} onChange={(ev) => e.setz({ bis: ev.target.value })} style={inputStyle} />
         </div>
-        {fach && bereiche.length > 0 && w.fach === "Mathematik" && (
-          <p style={{ fontSize: 12, color: "var(--text3)", margin: "10px 0 0" }}>
-            {t("foerder.matheHinweis")} <a href="https://mathe-sicher-koennen.dzlm.de/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>mathe-sicher-koennen.dzlm.de</a>
-          </p>
-        )}
       </div>
 
       {!fach && text("interessen", t("foerder.interessen"))}
