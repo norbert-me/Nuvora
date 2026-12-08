@@ -14,6 +14,20 @@ dünner ausfällt als die der Zwischenschritte. Das war falsch: „Neu in 4.3.0"
 muss aufzählen, was in 4.3.0 neu ist. Wer 4.1.x übersprungen hat, findet die
 Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweimal.
 
+## 4.8.1 — 08.12.2026
+
+- **Förderplan (neues Modul):** individuelle Förderpläne je Kind, allgemein oder fachbezogen, nach dem Muster der Hessischen Mustervorlagen — Vorlagen für Mathematik und Informatik, weitere Fächer frei; Ausgangslage aus Themenstand und Noten vorschlagen; Druck mit Unterschriftszeilen; Inhalt verschlüsselt.
+- **Kurse:** die Kursliste markiert Kinder mit einem weiteren Förderschwerpunkt als „Förder“.
+- **KI-Rennen:** Teilen-Link ohne Login (`/rennen-frei`, optional ohne Tutorial), Strahlen benannt, Netz-Legende, Oval als erste Strecke, Rundenzeit-Kurve fällt beim Lernen.
+- **KI-Rennen:** Rechenaufwand in Rechnungen — ein größeres Netz kostet je Auto mehr; Einstellungen mit Bedeutung je Regler, einklappbar, weniger Anzeigen; Experiment vergleicht nach gleichen Rechnungen.
+- **KI-Rennen:** Play/Pause im Spielfeld, Netz bleibt bei Pause sichtbar, beim Drüberfahren Eingang, Faktoren und Endwert je Neuron; Steuerung auch mit WASD, Tasten gehören Feldern und Dialogen.
+- **KI-Rennen:** gegen die KI startet nach einem Unfall beides neu, Rundenzeit der KI wird angezeigt.
+- **Tafel:** Stille-Safari mit eigenen gezeichneten Tieren, die umherstreifen; Start/Stopp als Symbol; Schwelle per Regler; Einstellungen nur im Zahnrad.
+- **Orga:** Checkliste mit änderbarem Abgabedatum und Notiz je Kind.
+- **Notenbuch:** der SuS-Modus verbirgt Quartalsnote, Statistik, LE und Zellfarben.
+- **Fehler melden:** auch auf Schülerseiten, wenn die Administration es erlaubt.
+- **Abhängigkeiten:** aktualisiert, darunter Sicherheitsmeldungen (tar, minimatch).
+
 ## 4.8.0 — 01.12.2026
 
 - **Sicherheit:** Datenschlüssel lässt sich wechseln (`./deploy.sh --schluessel-wechseln`) — alles wird beim Start mit dem neuen Schlüssel neu verschlüsselt, der alte bleibt nur zum Lesen älterer Sicherungen.
