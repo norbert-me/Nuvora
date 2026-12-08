@@ -8,7 +8,7 @@ import ThemenWahl from "./ThemenWahl.jsx";
 import { lokal, sichern } from "../core/ansichten.js";
 import { hol } from "../core/melden.js";
 import { useThemen } from "../core/topics.js";
-import { FAECHER, bereicheFuer, einKey } from "../core/foerdervorlagen.js";
+import { FAECHER, bereicheFuer, einKey, fachVonKurs } from "../core/foerdervorlagen.js";
 import { planErgaenzen } from "../core/foerderplanApi.js";
 import { stufeAusPct, themenErgebnis } from "../core/diagnose.js";
 import { useLanguage } from "../i18n/index.jsx";
@@ -23,6 +23,9 @@ export default function DiagnoseRaster() {
   const [kursId, setKursId] = useState("");
   const [kinder, setKinder] = useState([]);
   const [fach, setFach] = useState(FAECHER[0]);
+  // Der Kurs hat sein Fach schon: es wird nicht noch einmal gefragt, solange es eine Vorlage dafür gibt.
+  const kursFach = fachVonKurs(kurse.find((k) => String(k.id) === String(kursId))?.fach);
+  useEffect(() => { if (kursFach) setFach(kursFach); }, [kursFach]);
   const bereiche = useMemo(() => bereicheFuer("fach", fach), [fach]);
   const gruppen = useMemo(() => [...new Set(bereiche.map((b) => b.gruppe).filter(Boolean))], [bereiche]);
   const [gruppe, setGruppe] = useState("");
@@ -101,9 +104,11 @@ export default function DiagnoseRaster() {
           <option value="">{t("foerder.raster.kursWaehlen")}</option>
           {kurse.map((k) => <option key={k.id} value={k.id}>{k.fach ? `${k.fach} · ` : ""}{k.name}</option>)}
         </select>
-        <select value={fach} onChange={(e) => setFach(e.target.value)} style={selectStyle} aria-label={t("foerder.fach")}>
-          {FAECHER.map((f) => <option key={f} value={f}>{f}</option>)}
-        </select>
+        {!kursFach && (
+          <select value={fach} onChange={(e) => setFach(e.target.value)} style={selectStyle} aria-label={t("foerder.fach")}>
+            {FAECHER.map((f) => <option key={f} value={f}>{f}</option>)}
+          </select>
+        )}
         {gruppen.length > 1 && (
           <select value={gruppe} onChange={(e) => setGruppe(e.target.value)} style={{ ...selectStyle, maxWidth: 260 }} aria-label={t("foerder.gruppe")}>
             {gruppen.map((g) => <option key={g} value={g}>{g}</option>)}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { HOCHHAUS_ITEM, bereicheFuer, vorschlaege, FAECHER, leeresZiel, ausEinschaetzung, einKey, aussagen, FORMULIERUNGEN } from "./foerdervorlagen.js";
+import { HOCHHAUS_ITEM, fachVonKurs, bereicheFuer, vorschlaege, FAECHER, leeresZiel, ausEinschaetzung, einKey, aussagen, FORMULIERUNGEN } from "./foerdervorlagen.js";
 
 describe("Vorlagen", () => {
   it("Mathematik und Informatik haben Bereiche mit Bausteinen, ein freies Fach keine", () => {
@@ -111,5 +111,13 @@ describe("Hochhaus-Test", () => {
   it("die eingeschätzte Aussage steht wörtlich in den Dyskalkulie-Grundlagen", () => {
     const b = bereicheFuer("fach", "Mathematik").find((x) => x.bereich === HOCHHAUS_ITEM.bereich);
     expect(b.bausteine).toContain(HOCHHAUS_ITEM.aussage);
+  });
+});
+
+describe("fachVonKurs", () => {
+  it("der Kurs nennt sein Fach, die Vorlage folgt", () => {
+    expect(["Mathe", "Mathematik", " mathe ", "Mathe LK"].map(fachVonKurs)).toEqual(Array(4).fill("Mathematik"));
+    expect(["Informatik", "Info", "informatik"].map(fachVonKurs)).toEqual(Array(3).fill("Informatik"));
+    expect(["Deutsch", "", null, undefined, "Geschichte"].map(fachVonKurs)).toEqual(Array(5).fill(null));
   });
 });

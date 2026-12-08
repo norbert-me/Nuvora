@@ -237,6 +237,15 @@ export const HOCHHAUS_ITEM = { bereich: "Stellenwert und Zahlenraum", aussage: "
 export const FACH_VORLAGEN = { Mathematik: MATHE, Informatik: INFORMATIK };
 export const FAECHER = Object.keys(FACH_VORLAGEN);
 
+/** Das Fach eines Kurses als Vorlagen-Fach: „Mathe“, „Mathematik“ → Mathematik, „Info“, „Informatik“ → Informatik;
+ *  sonst `null` (ein Fach ohne Vorlage). Der Kurs hat sein Fach schon — es wird nicht ein zweites Mal gefragt. */
+export function fachVonKurs(fach) {
+  const f = (fach || "").trim().toLowerCase();
+  if (f.startsWith("mathe")) return "Mathematik";
+  if (f.startsWith("info")) return "Informatik";
+  return null;
+}
+
 /** Bereiche und ihre Bausteine für einen Plan; ein Fach ohne Vorlage hat keine. */
 export function bereicheFuer(art, fach) {
   if (art === "allgemein") return ALLGEMEIN;
