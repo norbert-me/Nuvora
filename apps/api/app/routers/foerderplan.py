@@ -39,11 +39,12 @@ ERREICHT = ("", "ja", "teilweise", "nein")
 ELTERN_WEGE = ("", "persoenlich", "telefon", "schriftlich")
 MAX_ZIELE = 40
 MAX_BEOBACHTUNGEN = 200
+MAX_EINSCHAETZUNG = 400
 MAX_TEXT = 4000
 MAX_KURZ = 400
 
 # Textfelder des Plans (Kopf der Vorlage: Staerken … Aussenschulisches).
-TEXTFELDER = ("staerken", "foerderbereiche", "interessen", "besonderheiten",
+TEXTFELDER = ("staerken", "lernstand", "foerderbereiche", "interessen", "besonderheiten",
               "absprache_lehrkraft", "absprache_kind", "ausserschulisch",
               "bisherige_massnahmen", "familie", "zusammenarbeit_eltern")
 
@@ -85,6 +86,13 @@ def _inhalt(roh) -> dict:
         raise HTTPException(400, f"Höchstens {MAX_BEOBACHTUNGEN} Beobachtungen je Plan")
     out["beobachtungen"] = [{"datum": _datum(b.get("datum")), "text": _t(b.get("text"), 2000)}
                             for b in beo if isinstance(b, dict) and _t(b.get("text"), 2000)]
+    # Einschaetzung: Aussage -> 0 (nicht sicher / Foerderbedarf), 1 (teils), 2 (sicher / Staerke).
+    # Die Schluessel sind „Bereich|Aussage“ aus den Vorlagen; der Server kennt sie
+    # nicht, er prueft nur die Form.
+    ein = roh.get("einschaetzung") or {}
+    if not isinstance(ein, dict) or len(ein) > MAX_EINSCHAETZUNG:
+        raise HTTPException(400, "Einschätzung ungültig")
+    out["einschaetzung"] = {str(k)[:300]: v for k, v in ein.items() if v in (0, 1, 2) and not isinstance(v, bool)}
     e = roh.get("eltern") if isinstance(roh.get("eltern"), dict) else {}
     out["eltern"] = {"datum": _t(e.get("datum"), 10),
                      "weg": e.get("weg") if e.get("weg") in ELTERN_WEGE else ""}
@@ -206,6 +214,19 @@ async def aendern(plan_id: int, body: PlanIn, user: User = Depends(require_modul
     await db.refresh(pl)
     p = await db.get(Person, pl.person_id)
     return _out(pl, p.name if p else "", True)
+
+
+@router.get("/{plan_id}/pdf")
+async def pdf(plan_id: int, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    """Der Plan als PDF — Ausgabe auf Wunsch der Lehrkraft, nie in einem Sammelexport."""
+    from ..foerderplan_pdf import foerderplan_pdf
+    from ..pdfdruck import als_anhang
+    pl = await _eigener(db, user, plan_id)
+    p = await db.get(Person, pl.person_id)
+    name = p.name if p else ""
+    daten = foerderplan_pdf(name, pl.art, pl.fach, pl.von, pl.bis, _inhalt(pl.inhalt))
+    teile = [x for x in ("Foerderplan", name.replace(" ", "_"), pl.fach.replace(" ", "_")) if x]
+    return als_anhang(daten, "-".join(teile) + ".pdf")
 
 
 @router.post("/{plan_id}/kopie", response_model=PlanOut, status_code=201)

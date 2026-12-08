@@ -130,3 +130,29 @@ async def test_beobachtungen_mit_datum_leere_fallen_weg_und_gehoeren_zur_fassung
     assert k.inhalt["beobachtungen"] == []
     with pytest.raises(HTTPException):
         await F.anlegen(F.PlanIn(person_id=p.id, inhalt={"beobachtungen": [{"text": "x"}] * (F.MAX_BEOBACHTUNGEN + 1)}), user=u, db=s)
+
+
+@pytest.mark.asyncio
+async def test_einschaetzung_nur_gueltige_stufen(s):
+    u, p = await _konto(s)
+    pl = await F.anlegen(F.PlanIn(person_id=p.id, inhalt={"lernstand": "Note 3,1", "einschaetzung": {
+        "Brüche|kürzen": 0, "Brüche|erweitern": 2, "x": 7, "y": True, "z": "ja"}}), user=u, db=s)
+    d = await F.lesen(pl.id, user=u, db=s)
+    assert d.inhalt["einschaetzung"] == {"Brüche|kürzen": 0, "Brüche|erweitern": 2}
+    assert d.inhalt["lernstand"] == "Note 3,1"
+
+
+@pytest.mark.asyncio
+async def test_pdf_ist_ein_pdf_mit_umlauten_und_fremden_zeichen(s):
+    u, p = await _konto(s)
+    pl = await F.anlegen(_plan(p, ), user=u, db=s)
+    d = await F.lesen(pl.id, user=u, db=s)
+    d.inhalt["staerken"] = "Größe ä ö ü ß – „Zitat“ und ć Ж"
+    await F.aendern(pl.id, F.PlanIn(art="fach", fach="Mathematik", inhalt=d.inhalt), user=u, db=s)
+    antwort = await F.pdf(pl.id, user=u, db=s)
+    daten = b"".join([c async for c in antwort.body_iterator])
+    assert daten.startswith(b"%PDF") and len(daten) > 1500
+    assert "Foerderplan-Anna_Test-Mathematik.pdf" in antwort.headers["content-disposition"]
+    v, q = await _konto(s, mail="g@b.de")
+    with pytest.raises(HTTPException):
+        await F.pdf(pl.id, user=v, db=s)

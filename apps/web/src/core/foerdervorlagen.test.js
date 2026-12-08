@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { bereicheFuer, vorschlaege, FAECHER, leeresZiel } from "./foerdervorlagen.js";
+import { bereicheFuer, vorschlaege, FAECHER, leeresZiel, ausEinschaetzung, einKey, aussagen, FORMULIERUNGEN } from "./foerdervorlagen.js";
 
 describe("Vorlagen", () => {
   it("Mathematik und Informatik haben Bereiche mit Bausteinen, ein freies Fach keine", () => {
@@ -12,8 +12,12 @@ describe("Vorlagen", () => {
     expect(bereicheFuer("fach", "Latein")).toEqual([]);
     expect(bereicheFuer("fach", " Mathematik ").length).toBeGreaterThan(0);
   });
-  it("der allgemeine Plan hat soziale Kompetenzen und Arbeitsverhalten", () => {
-    expect(bereicheFuer("allgemein", "egal").map((b) => b.bereich)).toEqual(["Soziale Kompetenzen", "Arbeitsverhalten"]);
+  it("der allgemeine Plan hat die sechs Entwicklungsbereiche mit Aspekten", () => {
+    const b = bereicheFuer("allgemein", "egal");
+    expect(b.map((x) => x.bereich)).toEqual(["Soziales Bedingungsfeld", "Körperliche und motorische Fähigkeiten", "Kognitive Fähigkeiten",
+      "Sprachliche und kommunikative Fähigkeiten", "Lern- und Arbeitsverhalten", "Emotionale und soziale Fähigkeiten"]);
+    expect(b.every((x) => x.aspekte.length >= 3)).toBe(true);
+    expect(b.find((x) => x.bereich === "Lern- und Arbeitsverhalten").aspekte).toContain("Konzentration");
   });
   it("ein neues Ziel ist leer bis auf Bereich und Ziel", () => {
     expect(leeresZiel("a", "b")).toMatchObject({ bereich: "a", ziel: "b", ausgangslage: "", erreicht: "" });
@@ -39,5 +43,40 @@ describe("vorschlaege", () => {
   });
   it("ohne Daten kommt nichts, aber auch kein Fehler", () => {
     expect(vorschlaege(undefined)).toEqual({ staerken: [], luecken: [], noten: [] });
+  });
+});
+
+describe("Einschätzung", () => {
+  const mathe = bereicheFuer("fach", "Mathematik");
+  it("Fachplan: sichere Aussagen werden Stärken, unsichere je ein Ziel", () => {
+    const b = mathe[2];
+    const r = { [einKey(b.bereich, b.bausteine[0])]: 0, [einKey(b.bereich, b.bausteine[1])]: 2, [einKey(b.bereich, b.bausteine[2])]: 1 };
+    const e = ausEinschaetzung("fach", mathe, r);
+    expect(e.staerken).toEqual([b.bausteine[1]]);
+    expect(e.ziele).toHaveLength(1);
+    expect(e.ziele[0]).toMatchObject({ bereich: b.bereich, ziel: b.bausteine[0] });
+  });
+  it("allgemein: höchstens zwei Bereiche, die mit den meisten Auffälligkeiten", () => {
+    const al = bereicheFuer("allgemein");
+    const r = {};
+    for (const a of aussagen("allgemein", al[4]).slice(0, 3)) r[einKey(al[4].bereich, a)] = 0;
+    for (const a of aussagen("allgemein", al[2]).slice(0, 2)) r[einKey(al[2].bereich, a)] = 0;
+    r[einKey(al[5].bereich, al[5].aspekte[0])] = 0;
+    r[einKey(al[3].bereich, al[3].aspekte[0])] = 2;
+    const e = ausEinschaetzung("allgemein", al, r);
+    expect(e.ziele).toHaveLength(1);
+    expect(e.ziele[0].bereich).toBe(`${al[4].bereich} · ${al[2].bereich}`);
+    expect(e.ziele[0].ausgangslage).toContain("Lern- und Arbeitsverhalten:");
+    expect(e.ziele[0].ausgangslage).not.toContain("Emotionale");
+    expect(e.staerken).toEqual([`${al[3].bereich}: ${al[3].aspekte[0]}`]);
+  });
+  it("ohne Einschätzung kommt nichts", () => {
+    expect(ausEinschaetzung("fach", mathe, {})).toEqual({ staerken: [], ziele: [] });
+    expect(ausEinschaetzung("allgemein", bereicheFuer("allgemein"), undefined)).toEqual({ staerken: [], ziele: [] });
+  });
+  it("es gibt Formulierungshilfen für die wichtigen Felder", () => {
+    for (const k of ["staerken", "massnahme", "ziel", "ausgangslage", "ergebnis", "absprache_lehrkraft", "absprache_kind", "ausserschulisch", "beobachtung"]) {
+      expect(FORMULIERUNGEN[k].length).toBeGreaterThan(2);
+    }
   });
 });

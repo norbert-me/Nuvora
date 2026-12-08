@@ -10,6 +10,8 @@ import { useLanguage } from "../i18n/index.jsx";
 
 const PAPIER = { background: "#fff", color: "#111" };
 const tag = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString("de-DE") : "");
+const SPALTEN = ["bereich", "ausgangslage", "ziel", "massnahme", "zeitraum", "ergebnis"];
+const SPALTEN_ALLG = ["zeitraum", "bereich", "ausgangslage", "ziel", "massnahme", "ergebnis"];
 const zelle = { border: "1px solid #333", padding: "4px 6px", verticalAlign: "top", fontSize: 12, whiteSpace: "pre-wrap" };
 
 function Block({ titel, text }) {
@@ -43,32 +45,32 @@ export default function FoerderplanDruck({ plan, name }) {
         {!fach && <Block titel={t("foerder.interessen")} text={plan.interessen} />}
         <Block titel={fach ? t("foerder.staerkenFach") : t("foerder.staerken")} text={plan.staerken} />
         {!fach && <Block titel={t("foerder.besonderheiten")} text={plan.besonderheiten} />}
+        {fach && <Block titel={t("foerder.lernstand")} text={plan.lernstand} />}
         {fach && <Block titel={t("foerder.foerderbereiche")} text={plan.foerderbereiche} />}
         {!fach && <Block titel={t("foerder.familie")} text={plan.familie} />}
         {!fach && <Block titel={t("foerder.zusammenarbeit")} text={plan.zusammenarbeit_eltern} />}
         {!fach && <Block titel={t("foerder.bisherige")} text={plan.bisherige_massnahmen} />}
 
-        {plan.ziele.length > 0 && (
+        {plan.ziele.length > 0 && (() => { const sp = fach ? SPALTEN : SPALTEN_ALLG; const pre = fach ? "foerder.spalte." : "foerder.spalteAllg."; return (
           <table style={{ borderCollapse: "collapse", width: "100%", marginBottom: 14 }}>
             <thead>
-              <tr>{["bereich", "ausgangslage", "ziel", "massnahme", "zeitraum", "ergebnis"].map((k) => (
-                <th key={k} style={{ ...zelle, background: "#eee", textAlign: "left", fontWeight: 700 }}>{t(`foerder.spalte.${k}`)}</th>
+              <tr>{sp.map((k) => (
+                <th key={k} style={{ ...zelle, background: "#eee", textAlign: "left", fontWeight: 700 }}>{t(`${pre}${k}`)}</th>
               ))}</tr>
             </thead>
             <tbody>
               {plan.ziele.map((z, i) => (
                 <tr key={i} style={{ breakInside: "avoid" }}>
-                  <td style={{ ...zelle, fontWeight: 600 }}>{z.bereich}</td>
-                  <td style={zelle}>{z.ausgangslage}</td>
-                  <td style={zelle}>{z.ziel}</td>
-                  <td style={zelle}>{z.massnahme}</td>
-                  <td style={zelle}>{z.zeitraum}</td>
-                  <td style={zelle}>{z.erreicht ? `[${t(`foerder.erreicht.${z.erreicht}`)}] ` : ""}{z.ergebnis}</td>
+                  {sp.map((k) => (
+                    <td key={k} style={{ ...zelle, fontWeight: k === "bereich" ? 600 : 400 }}>
+                      {k === "ergebnis" && z.erreicht ? `[${t(`foerder.erreicht.${z.erreicht}`)}] ` : ""}{z[k]}
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>
           </table>
-        )}
+        ); })()}
 
         {(plan.beobachtungen || []).length > 0 && (
           <Block titel={t("foerder.beobachtungen")} text={plan.beobachtungen.map((b) => `${tag(b.datum) || "–"}: ${b.text}`).join("\n")} />
