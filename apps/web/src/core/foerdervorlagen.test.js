@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { bereicheFuer, vorschlaege, FAECHER, leeresZiel, ausEinschaetzung, einKey, aussagen, FORMULIERUNGEN } from "./foerdervorlagen.js";
+import { HOCHHAUS_ITEM, bereicheFuer, vorschlaege, FAECHER, leeresZiel, ausEinschaetzung, einKey, aussagen, FORMULIERUNGEN } from "./foerdervorlagen.js";
 
 describe("Vorlagen", () => {
   it("Mathematik und Informatik haben Bereiche mit Bausteinen, ein freies Fach keine", () => {
@@ -104,5 +104,12 @@ describe("Einschätzung", () => {
     for (const k of ["staerken", "massnahme", "ziel", "ausgangslage", "ergebnis", "absprache_lehrkraft", "absprache_kind", "ausserschulisch", "beobachtung", "zeitraum"]) {
       expect(FORMULIERUNGEN[k].length).toBeGreaterThan(2);
     }
+  });
+});
+
+describe("Hochhaus-Test", () => {
+  it("die eingeschätzte Aussage steht wörtlich in den Dyskalkulie-Grundlagen", () => {
+    const b = bereicheFuer("fach", "Mathematik").find((x) => x.bereich === HOCHHAUS_ITEM.bereich);
+    expect(b.bausteine).toContain(HOCHHAUS_ITEM.aussage);
   });
 });

@@ -231,6 +231,9 @@ const ALLGEMEIN = [
     "Eigeninitiative", "Entscheidungsfähigkeit"] },
 ];
 
+/** Die Aussage, die der Hochhaus-Test einschätzt (Dyskalkulie-Grundlagen, Stellenwert und Zahlenraum). */
+export const HOCHHAUS_ITEM = { bereich: "Stellenwert und Zahlenraum", aussage: "Sich im Zahlenraum bis 100 und 1000 orientieren" };
+
 export const FACH_VORLAGEN = { Mathematik: MATHE, Informatik: INFORMATIK };
 export const FAECHER = Object.keys(FACH_VORLAGEN);
 

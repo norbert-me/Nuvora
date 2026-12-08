@@ -6,8 +6,11 @@
 // eingebettet: alea.schule verbietet das Einbetten (X-Frame-Options: SAMEORIGIN), und die
 // Antworten der Kinder gehören dort hin, nicht durch Nuvora. Die Ergebnisse trägt die Lehrkraft
 // danach als Einschätzung im Plan ein.
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { cardStyle, btnPrimary, btnSecondary, panelStyle, sectionLabel } from "./Icons.jsx";
+import { Segment, cardStyle, btnPrimary, btnSecondary, panelStyle, sectionLabel, segmentBtn } from "./Icons.jsx";
+import DiagnoseRaster from "./DiagnoseRaster.jsx";
+import HochhausTest from "./HochhausTest.jsx";
 import { useAktiv } from "../core/modules.js";
 import { useLanguage } from "../i18n/index.jsx";
 
@@ -26,12 +29,27 @@ const Extern = ({ href, primaer, children }) => (
 export default function FoerderDiagnose() {
   const { t } = useLanguage();
   const aktiv = useAktiv();
+  const [teil, setTeil] = useState("ueberblick");
+  const Reiter = (
+    <Segment style={{ marginBottom: 14 }}>
+      {["ueberblick", "raster", "hochhaus"].map((k) => (
+        <button key={k} onClick={() => setTeil(k)} aria-pressed={teil === k}
+          style={{ ...segmentBtn, fontWeight: teil === k ? 700 : 500, color: teil === k ? "var(--accent)" : "var(--text2)" }}>{t(`foerder.diag.teil.${k}`)}</button>
+      ))}
+    </Segment>
+  );
+  if (teil === "raster") return <div>{Reiter}<DiagnoseRaster /></div>;
+  if (teil === "hochhaus") return <div>{Reiter}<HochhausTest /></div>;
   return (
     <div>
+      {Reiter}
       <div style={{ ...panelStyle, padding: 16, marginBottom: 12 }}>
         <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>{t("foerder.diag.alea")}</div>
         <p style={{ fontSize: 13, color: "var(--text2)", margin: "0 0 10px" }}>{t("foerder.diag.aleaText")}</p>
-        <Extern href="https://alea.schule" primaer>alea.schule</Extern>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Extern href="https://alea.schule" primaer>alea.schule</Extern>
+          <Extern href={`${MSK}/online-check`}>{t("foerder.diag.aleaInfo")}</Extern>
+        </div>
         <p style={{ fontSize: 12, color: "var(--text3)", margin: "10px 0 0" }}>{t("foerder.diag.aleaDaten")}</p>
       </div>
 
