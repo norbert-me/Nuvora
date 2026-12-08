@@ -570,7 +570,13 @@ const getModuleNavItems = (t, location, user) => {
     ];
   }
   if (area === "reihen") return [{ to: REIHEN, label: t("reihen.title") }];
-  if (area === "foerderplan") return [{ to: FOERDERPLAN, label: t("foerder.title") }];
+  if (area === "foerderplan") {
+    const cur = params.get("tab");
+    return [
+      { to: FOERDERPLAN, label: t("foerder.title"), active: cur !== "diagnose" },
+      { to: `${FOERDERPLAN}?tab=diagnose`, label: t("foerder.tabDiagnose"), active: cur === "diagnose" },
+    ];
+  }
   if (area === "nta") return [{ to: NTA, label: t("nta.title") }];
   if (area === "tafel") return [{ to: TAFEL, label: t("tafel.title") }];
   if (area === "pap") {

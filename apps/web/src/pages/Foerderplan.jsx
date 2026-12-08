@@ -19,6 +19,7 @@ import {
 import Werkzeugleiste from "../components/Werkzeugleiste.jsx";
 import AutoTextarea from "../components/AutoTextarea.jsx";
 import SuchSelect from "../components/SuchSelect.jsx";
+import FoerderDiagnose from "../components/FoerderDiagnose.jsx";
 import SpeicherBalken from "../components/SpeicherBalken.jsx";
 import FoerderplanDruck from "../components/FoerderplanDruck.jsx";
 import { DialogFuss, useEntwurf } from "../components/Speichern.jsx";
@@ -35,6 +36,7 @@ const heute = () => new Date().toISOString().slice(0, 10);
 export default function Foerderplan() {
   const [params] = useSearchParams();
   const id = Number(params.get("plan"));
+  if (params.get("tab") === "diagnose") return <div style={pageApp}><FoerderDiagnose /></div>;
   return <div style={pageApp}>{id > 0 ? <Editor key={id} id={id} /> : <Liste />}</div>;
 }
 
