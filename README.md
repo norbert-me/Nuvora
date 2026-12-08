@@ -748,6 +748,8 @@ bewusst ohne Lock.
 
 ## Lizenz
 
+**Fremde Inhalte unter eigener Lizenz:** `apps/web/src/core/standortcheck.js` enthält Aufgaben, die aus den Standortbestimmungen von [„Mathe sicher können“](https://mathe-sicher-koennen.dzlm.de) (DZLM / TU Dortmund, Open Educational Resources) gekürzt und für den Bildschirm angepasst sind. Sie stehen unter [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) — Namensnennung, nicht kommerziell, Weitergabe unter gleichen Bedingungen — und diese Datei bleibt es auch, wenn der übrige Quelltext (CC BY-NC 4.0) weitergegeben wird. Die Namensnennung steht im Kopf der Datei und unter jedem Check in der Oberfläche.
+
 [CC BY-NC 4.0](LICENSE) — Namensnennung, nicht kommerziell.
 
 - **Erlaubt:** Betrieb an Schulen, durch Lehrkräfte, Schulträger und
