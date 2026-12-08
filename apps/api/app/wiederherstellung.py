@@ -54,7 +54,7 @@ MODULE: dict[str, tuple[str, ...]] = {
     "waage": ("waage_aufgaben", "waage_abgaben"),
     "tafel": ("tafel_boards",),
     "reihen": ("reihen", "reihen_stunden"),
-    "foerderplan": ("foerderplaene",),
+    "foerderplan": ("foerderplaene", "foerder_vorlagen"),
     "nta": ("nta_verfahren",),
 }
 

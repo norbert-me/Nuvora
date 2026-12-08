@@ -2,6 +2,7 @@
 // Punkte-Raster (Zeilen = SuS, Spalten = Aufgaben, Zelle = erreichte Punkte).
 // Daraus LIVE je SuS ein Fehlerprofil nach Thema, eine Note (Punkte/Max → Skala)
 // und gezielte Wiederholung (Karten des schwachen Themas wieder fällig).
+import FoerderErinnerung from "../components/FoerderErinnerung.jsx";
 import { anzeigeName, sortiereKinder, useSortierung } from "../core/namen.js";
 import { useState, useEffect, useRef, useMemo, Fragment } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -1519,7 +1520,7 @@ export default function Klassenarbeit() {
   const hasRoster = classId != null;
   return (
     <div>
-      {aktiv("foerderplan") && kursId != null && <FoerderHinweise kursId={kursId} />}
+      {aktiv("foerderplan") && kursId != null && <FoerderErinnerung kursId={kursId} offen />}
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
         <span data-tour="ka-class" style={{ display: "inline-flex" }}><KursKlasseSelect value={classId} kursValue={kursId} onChange={(id, kid) => wechseln(() => { setClassId(id); setKursId(kid); })} onKurs={setKursId} /></span>
       </div>
@@ -2508,28 +2509,5 @@ function NeueArbeitModal({ t, onClose, onAnlegen, vorschlag }) {
       )}
       <DialogFuss onSpeichern={los} onAbbrechen={onClose} aus={busy} speichern={t("klassenarbeit.new")} />
     </Modal>
-  );
-}
-
-// Absprachen aus den Förderplänen („bearbeitet die Hälfte der Aufgaben“) — sie tauchen hier auf, wo eine Arbeit
-// entworfen oder ausgewertet wird. Nur mit aktivem Modul Förderplan (Regel 3): ohne es fehlt der Kasten, sonst nichts.
-function FoerderHinweise({ kursId }) {
-  const { t } = useLanguage();
-  const [liste, setListe] = useState([]);
-  useEffect(() => {
-    let weg = false;
-    hol(`/api/foerderplan/hinweise?kurs_id=${kursId}`, []).then((d) => { if (!weg) setListe(Array.isArray(d) ? d : []); });
-    return () => { weg = true; };
-  }, [kursId]);
-  if (!liste.length) return null;
-  return (
-    <div style={{ ...panelStyle, padding: 12, marginBottom: 12 }} data-testid="foerder-hinweise">
-      <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>{t("ka.foerderHinweise")}</div>
-      {liste.map((k, i) => (
-        <div key={`${k.person_id}-${i}`} style={{ fontSize: 13, marginBottom: 4 }}>
-          <b>{k.name}</b>{k.fach ? ` (${k.fach})` : ""}: {k.hinweise.join(" · ")}
-        </div>
-      ))}
-    </div>
   );
 }

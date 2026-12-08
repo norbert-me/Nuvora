@@ -33,6 +33,9 @@ const BEREICHE = [
   // „Was sagen mir die Zahlen?" — die Frage, die nach ein paar Wochen kommt.
   { key: "auswerten", ziel: "/auswertung?tab=klassenarbeit", modul: "auswertung" },
   { key: "orga", ziel: "/orga", modul: "orga" },
+  { key: "foerderplan", ziel: "/foerderplan", modul: "foerderplan" },
+  { key: "nta", ziel: "/nta", modul: "nta" },
+  { key: "reihen", ziel: "/reihen", modul: "reihen" },
   { key: "pap", ziel: "/pap", modul: "pap" },
   { key: "tafel", ziel: "/tafel", modul: "tafel" },
   { key: "zufall", ziel: "/zufall", modul: "zufall" },

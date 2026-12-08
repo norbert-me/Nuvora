@@ -573,7 +573,8 @@ const getModuleNavItems = (t, location, user) => {
   if (area === "foerderplan") {
     const cur = params.get("tab");
     return [
-      { to: FOERDERPLAN, label: t("foerder.title"), active: cur !== "diagnose" },
+      { to: FOERDERPLAN, label: t("foerder.title"), active: cur !== "diagnose" && cur !== "massnahmen" },
+      { to: `${FOERDERPLAN}?tab=massnahmen`, label: t("foerder.tabMassnahmen"), active: cur === "massnahmen" },
       { to: `${FOERDERPLAN}?tab=diagnose`, label: t("foerder.tabDiagnose"), active: cur === "diagnose" },
     ];
   }

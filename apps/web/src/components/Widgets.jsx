@@ -17,6 +17,7 @@ import { Link } from "react-router-dom";
 
 import { COLORS as C, cardStyle, chipStyle, Icon, ICONS, linkBtn, Skeleton } from "./Icons.jsx";
 import { hol } from "../core/melden.js";
+import { foerderTermine } from "../core/faellig.js";
 import { ymd } from "../core/datum.js";
 import { useLanguage } from "../i18n/index.jsx";
 
@@ -250,6 +251,32 @@ function Ausleihe() {
   );
 }
 
+// ── Förderplan / Nachteilsausgleich: was ist zu überprüfen? ──
+// Zeigt nur, wenn etwas ansteht (bis in 14 Tagen). `sensibel`: die Namen sagen,
+// wer gefördert wird — nicht am Beamer.
+function Faellig({ url, titel, zu, art }) {
+  const { t } = useLanguage();
+  const [rows, setRows] = useState(null);
+  useEffect(() => { hol(url, []).then((d) => setRows(Array.isArray(d) ? d : [])); }, [url]);
+  const bald = ymd(new Date(Date.now() + 14 * 864e5));
+  const liste = (art === "plan" ? foerderTermine(rows, []) : foerderTermine([], rows)).filter((x) => x.date <= bald);
+  if (rows === null || liste.length === 0) return null;
+  return (
+    <WidgetKarte titel={t(titel)} zu={zu} zuLabel={t("widget.alle")}>
+      {liste.slice(0, 5).map((x) => (
+        <Link key={x.id} to={x.pfad} style={zeile}>
+          <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.name}</span>
+          <span style={{ fontSize: 12, color: x.date <= ymd(new Date()) ? C.danger : "var(--text3)", whiteSpace: "nowrap" }}>
+            {new Date(`${x.date}T12:00:00`).toLocaleDateString()}
+          </span>
+        </Link>
+      ))}
+    </WidgetKarte>
+  );
+}
+const FoerderFaellig = () => <Faellig url="/api/foerderplan" titel="widget.foerder" zu="/foerderplan" art="plan" />;
+const NtaFaellig = () => <Faellig url="/api/nta" titel="widget.nta" zu="/nta" art="nta" />;
+
 /**
  * Das Register der Widgets.
  *
@@ -311,5 +338,7 @@ export const WIDGETS = [
   { key: "todo", modul: "notizbrett", option: "aufgaben", labelKey: "widget.todo", an: false, komponente: OffeneTodos },
   { key: "notiz", modul: "notizbrett", option: "notizen", labelKey: "widget.notiz", an: false, komponente: Notizen },
   { key: "ausleihe", modul: "orga", option: "ausleihe", labelKey: "widget.ausleihe", an: false, komponente: Ausleihe },
+  { key: "foerderFaellig", modul: "foerderplan", labelKey: "widget.foerder", an: true, sensibel: true, komponente: FoerderFaellig },
+  { key: "ntaFaellig", modul: "nta", labelKey: "widget.nta", an: true, sensibel: true, komponente: NtaFaellig },
   { key: "schwacheSus", modul: "cardvote", labelKey: "widget.schwacheSus", an: false, sensibel: true, komponente: SchwacheSuS },
 ];

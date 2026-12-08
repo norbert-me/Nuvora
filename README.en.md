@@ -14,7 +14,7 @@ Learners need no devices and no accounts — they only appear as records the tea
 
 Nuvora is the base: account, classes, courses, students and topics live here. Modules are switched on and work on this data — they do not own it.
 
-> **Status: stable, still growing.** The frame stands — sign-in, home page, module management, classes, courses and topics are Nuvora. Thirteen modules sit on the core; none has its own accounts or database. Related tools are bundled under one module with **tabs** (e.g. Noten = gradebook + class tests, Notizbrett = notes + tasks, Orga = seating plan + attendance + lending + checklists; single parts can be switched off in the profile under “Module parts”). The shared **topic taxonomy** connects them: a topic students struggled with in CardVote or Code-Detektiv spawns a Karten practice deck or a Lernpfad revision task at the press of a button, test results become a grade column, and the topic view shows everything attached to a topic across the modules — including stored material.
+> **Status: stable, still growing.** The frame stands — sign-in, home page, module management, classes, courses and topics are Nuvora. Twenty modules sit on the core; none has its own accounts or database. Related tools are bundled under one module with **tabs** (e.g. Noten = gradebook + class tests, Notizbrett = notes + tasks, Orga = seating plan + attendance + lending + checklists; single parts can be switched off in the profile under “Module parts”). The shared **topic taxonomy** connects them: a topic students struggled with in CardVote or Code-Detektiv spawns a Karten practice deck or a Lernpfad revision task at the press of a button, test results become a grade column, and the topic view shows everything attached to a topic across the modules — including stored material.
 
 ## Core
 
@@ -107,6 +107,26 @@ Freely placeable text fields, a countdown timer and a noise meter for the projec
 ### Mathespiele (math games)
 
 A collection of math games. Currently **math football**: a mental-arithmetic duel for two teams on the projector — a correct answer pushes the ball towards the opponent's goal. Number range and operations configurable.
+
+### Support plans (Förderplan)
+
+Individual support plans per child, general or per subject, with goals, measures, period and result. Own text blocks and plan templates, an overview of measures by course, review dates on the home page and in the calendar (without names, never in the ICS feed or CalDAV). Diagnosis tools for mathematics. Contents are stored encrypted.
+
+### Accommodations (Nachteilsausgleich)
+
+The procedure for exam accommodations per child: request, observation with deadline, class conference, decision, informing parents, validity and review. A granted accommodation appears as a measure in the chosen courses.
+
+### Waage (balance)
+
+Equivalence transformations on a balance scale — free practice without an account, or assignment sheets handed in via the student's QR access.
+
+### Reihen (lesson series)
+
+Reusable teaching sequences with notes and files; with the calendar module they can be placed onto a course's next lessons, or saved from lessons already taught.
+
+### Körper, Zahlenstrahl, KI-Rennen
+
+Classroom tools without any data: solids that unfold into nets, a number line and counters for signed numbers, and a car race in which a small AI learns to drive by mutation.
 
 > CardVote was developed standalone up to v1.4.4 ([archive](https://github.com/norbert-me/CardVote)). Further development happens only here. The marketplace now also shares Karten decks, lesson starters and learning ladders.
 

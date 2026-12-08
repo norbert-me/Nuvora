@@ -177,6 +177,7 @@ async def export_me(user=Depends(get_current_user), db: AsyncSession = Depends(g
         "reihen": await _rows(db, m.Reihe, m.Reihe.owner_id == uid),
         "reihen_stunden": await _rows(db, m.ReiheStunde, m.ReiheStunde.owner_id == uid),
         "foerderplaene": await _rows(db, m.Foerderplan, m.Foerderplan.owner_id == uid),
+        "foerder_vorlagen": await _rows(db, m.FoerderVorlage, m.FoerderVorlage.owner_id == uid),
         "nta_verfahren": await _rows(db, m.NtaVerfahren, m.NtaVerfahren.owner_id == uid),
         "waage_abgaben": await _rows(db, m.WaageAbgabe, in_(m.WaageAbgabe, "student_id", student_ids)),
         "zufall_ziehungen": await _rows(db, m.ZufallDraw, m.ZufallDraw.owner_id == uid),

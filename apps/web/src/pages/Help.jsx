@@ -233,6 +233,17 @@ function MathespieleHilfe({ t }) {
   return <Section title={t("help.ms.whatT")}>{t("help.ms.what")}</Section>;
 }
 
+// Neuere Module: dieselben Punkte wie im Tutorial — eine Quelle statt zweier Texte.
+const ausTutorial = (key) => function TutorialHilfe({ t }) {
+  return (
+    <Section title={t(`tut.${key}.title`)}>
+      <ul style={{ paddingLeft: 16, margin: 0 }}>
+        {[1, 2, 3, 4, 5, 6, 7].map((k) => { const s = `tut.${key}.${k}`; const v = t(s); return v === s ? null : <li key={k}>{v}</li>; })}
+      </ul>
+    </Section>
+  );
+};
+
 // Bereiche mit eigener, ausführlicher Hilfe. Module ohne Eintrag fallen auf ihre
 // Modul-Beschreibung zurück (unten) — so hat JEDES aktive Modul eine Erklärung.
 const AREA_COMP = {
@@ -241,6 +252,8 @@ const AREA_COMP = {
   "code-detektiv": DetektivHilfe, orga: OrgaHilfe, zufall: ZufallHilfe,
   notizbrett: NotizbrettHilfe,
   tafel: TafelHilfe, mathespiele: MathespieleHilfe, pap: PapHilfe,
+  foerderplan: ausTutorial("foerderplan"), nta: ausTutorial("nta"), reihen: ausTutorial("reihen"), waage: ausTutorial("waage"),
+  koerper: ausTutorial("koerper"), zahlenstrahl: ausTutorial("zahlenstrahl"), rennen: ausTutorial("rennen"),
 };
 
 export default function Help() {

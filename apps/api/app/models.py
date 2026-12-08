@@ -1698,6 +1698,21 @@ class Foerderplan(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
+class FoerderVorlage(Base):
+    """Eigene Textbausteine und Plan-Vorlagen einer Lehrkraft (Modul Foerderplan).
+
+    Keine Kinddaten gedacht — aber es ist Freitext aus einem Foerderplan-Feld,
+    deshalb verschluesselt wie der Plan selbst.
+    """
+    __tablename__ = "foerder_vorlagen"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    art: Mapped[str] = mapped_column(String(10), default="baustein", server_default="baustein")
+    inhalt: Mapped[Optional[dict]] = mapped_column(EncJSON("foerder_vorlagen.inhalt"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class NtaVerfahren(Base):
     """Modul Nachteilsausgleich: das Verfahren, in dem ein NTA fuer ein Kind
     beantragt, beobachtet, beschlossen und fortgeschrieben wird.

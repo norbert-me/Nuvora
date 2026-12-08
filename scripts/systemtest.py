@@ -1474,7 +1474,13 @@ def inhalt_foerderplan(api, u, spuren):
     if len(liste) != 1 or liste[0]["ziele"] != 1 or liste[0].get("inhalt"):
         raise AssertionError(f"Liste soll Zahlen ohne Inhalt zeigen: {liste}")
     api.call("POST", "/api/foerderplan", {"person_id": kind["id"], "art": "irgendwas"}, erwartet=(400,))
-    return "Plan mit Ziel geschrieben und gelesen, Liste ohne Inhalt, falsche Art abgelehnt"
+    v = api.call("POST", "/api/foerderplan/vorlagen", {"art": "baustein", "inhalt": {"feld": "ziel", "text": "ZZ-Selbsttest Baustein"}}, erwartet=(201,))
+    spuren.append(("Baustein", lambda: api.call("DELETE", f"/api/foerderplan/vorlagen/{v['id']}", erwartet=(204, 404))))
+    if not any(x["id"] == v["id"] for x in api.call("GET", "/api/foerderplan/vorlagen", erwartet=(200,))):
+        raise AssertionError("eigener Textbaustein fehlt nach dem Lesen")
+    api.call("DELETE", f"/api/foerderplan/vorlagen/{v['id']}", erwartet=(204,))
+    api.call("GET", "/api/foerderplan/uebersicht?kurs_id=999999999", erwartet=(404,))
+    return "Plan geschrieben und gelesen, Liste ohne Inhalt, eigener Baustein, Uebersicht weist fremden Kurs ab"
 
 
 INHALT = {

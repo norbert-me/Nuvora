@@ -8,7 +8,7 @@ kennt, und dass F in den Niveau-Regeln der anderen Module wie G rechnet.
 import pytest
 from fastapi import HTTPException
 
-from app.models import GradeCategory, SchoolClass, Student, User, WorkAnalysis
+from app.models import GradeCategory, SchoolClass, User, WorkAnalysis
 from app.routers import klassenarbeit as KA
 
 

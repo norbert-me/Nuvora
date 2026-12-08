@@ -30,6 +30,7 @@ import { feiertage } from "../data/feiertage.js";
 import { addDays, hmToMin, minToHm, isoDay, isoWeek, mondayOf, parseYmd, startOfDay, wochentagMo0, ymd } from "../core/datum.js";
 import { stundenZeit, stundenListe, slotGiltAm, PAUSE_BASIS, stundenRang, stundeLabel } from "../core/stunden";
 import { useAktiv, useZielFilter } from "../core/modules.js";
+import { foerderTermine } from "../core/faellig.js";
 import ReiheEinfuegen from "../components/ReiheEinfuegen.jsx";
 import ZuReihe from "../components/ZuReihe.jsx";
 import { TextMitTabellen, TextMitTabellenFeld } from "../components/TextMitTabellen.jsx";
@@ -169,6 +170,7 @@ export default function Kalender() {
   // Ereignisse lassen sich ausblenden (external_hidden, Schlüssel uid|Datum).
   const [extCals, setExtCals] = useState([]); // [{url,color,name}]
   const [extEvents, setExtEvents] = useState([]); // [{date,title,color,key,…}]
+  const [foerderFaellig, setFoerderFaellig] = useState([]); // Überprüfungen aus Förderplan/NTA
   const [todoEvents, setTodoEvents] = useState([]); // datierte To-dos [{id,date,time,text,done}]
   // Farbe je Kalender: die eigene, sonst eine aus der Reihe — nach der
   // POSITION in der Liste, damit derselbe Kalender seine Farbe behaelt,
@@ -480,7 +482,16 @@ export default function Kalender() {
     setView("day");
     setSpringZu({ art: tr.art, id: tr.id, key: tr.key || "" });
   };
-  const todoByDay = (d) => todoEvents.filter((e) => e.date === ymd(d));
+  // Förderplan- und NTA-Überprüfungen stehen NUR hier, nie in ICS-Feed oder CalDAV, und
+  // ohne Namen: wer gefördert wird, gehört weder aufs Handy noch an den Beamer.
+  useEffect(() => {
+    const hole = (an, url) => (an ? hol(url, []) : Promise.resolve([]));
+    Promise.all([hole(aktivM("foerderplan"), "/api/foerderplan"), hole(aktivM("nta"), "/api/nta")]).then(([p, v]) => {
+      setFoerderFaellig(foerderTermine(Array.isArray(p) ? p : [], Array.isArray(v) ? v : [])
+        .map((x) => ({ id: x.id, date: x.date, pfad: x.pfad, text: t(x.art === "plan" ? "kalender.foerderPruefen" : "kalender.ntaPruefen") })));
+    });
+  }, [aktivM("foerderplan"), aktivM("nta")]); // eslint-disable-line
+  const todoByDay = (d) => [...todoEvents, ...foerderFaellig].filter((e) => e.date === ymd(d));
 
   const topicName = (id) => {
     const tp = topics.find((x) => x.id === id);
@@ -1019,7 +1030,7 @@ export default function Kalender() {
           onClose={() => setHiddenOffen(false)} t={t} />
       )}
 
-      {view === "month" && <MonthGrid beginnMin={beginnMin} extColor={extColor} range={range} cursor={cursor} byDay={byDayV} extByDay={extByDayV} todoByDay={todoByDay} onTodo={(td) => nav(td?.id ? `/notizbrett?tab=aufgaben&todo=${td.id}` : "/notizbrett?tab=aufgaben")} slotsFor={slotsFor} onSlot={fromSlot} frei={frei} className={className} kursName={kursName} slotName={slotName} topicName={topicName} classColor={classColor} onAdd={(d) => setEditing({ date: startOfDay(d) })} onOpen={setEditing} onExt={setExtInfo} onDayView={(d) => { setCursor(startOfDay(d)); setView("day"); }} onWeekView={(d) => { setCursor(startOfDay(d)); setView("week"); }} t={t} />}
+      {view === "month" && <MonthGrid beginnMin={beginnMin} extColor={extColor} range={range} cursor={cursor} byDay={byDayV} extByDay={extByDayV} todoByDay={todoByDay} onTodo={(td) => nav(td?.pfad || (td?.id ? `/notizbrett?tab=aufgaben&todo=${td.id}` : "/notizbrett?tab=aufgaben"))} slotsFor={slotsFor} onSlot={fromSlot} frei={frei} className={className} kursName={kursName} slotName={slotName} topicName={topicName} classColor={classColor} onAdd={(d) => setEditing({ date: startOfDay(d) })} onOpen={setEditing} onExt={setExtInfo} onDayView={(d) => { setCursor(startOfDay(d)); setView("day"); }} onWeekView={(d) => { setCursor(startOfDay(d)); setView("week"); }} t={t} />}
       {view === "week" && wdhVorschlag.length > 0 && (
         <div style={{ ...cardStyle, marginBottom: 12, padding: 12 }}>
           <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>{t("kalender.wdhTitle")}</div>
@@ -1035,8 +1046,8 @@ export default function Kalender() {
           </div>
         </div>
       )}
-      {view === "week" && <WeekView beginnMin={beginnMin} extColor={extColor} range={range} byDay={byDayV} extByDay={extByDayV} todoByDay={todoByDay} onTodo={(td) => nav(td?.id ? `/notizbrett?tab=aufgaben&todo=${td.id}` : "/notizbrett?tab=aufgaben")} slotsFor={slotsFor} frei={frei} className={className} kursName={kursName} slotName={slotName} classColor={classColor} topicName={topicName} onAdd={(d) => setEditing({ date: startOfDay(d) })} onOpen={setEditing} onExt={setExtInfo} onSlot={fromSlot} onDayView={(d) => { setCursor(startOfDay(d)); setView("day"); }} t={t} />}
-      {view === "day" && <DayView extColor={extColor} day={cursor} tt={tt} byDay={byDayV} extByDay={extByDayV} todoByDay={todoByDay} onTodo={(td) => nav(td?.id ? `/notizbrett?tab=aufgaben&todo=${td.id}` : "/notizbrett?tab=aufgaben")} slotsFor={slotsFor} onCancelSlot={cancelSlot} frei={frei} className={className} slotName={slotName} eintragName={eintragName} slotColor={slotColor} classColor={classColor} topicName={topicName} onAdd={(d) => setEditing({ date: startOfDay(d) })} onOpen={setEditing} onExt={setExtInfo} onSlot={fromSlot} t={t} />}
+      {view === "week" && <WeekView beginnMin={beginnMin} extColor={extColor} range={range} byDay={byDayV} extByDay={extByDayV} todoByDay={todoByDay} onTodo={(td) => nav(td?.pfad || (td?.id ? `/notizbrett?tab=aufgaben&todo=${td.id}` : "/notizbrett?tab=aufgaben"))} slotsFor={slotsFor} frei={frei} className={className} kursName={kursName} slotName={slotName} classColor={classColor} topicName={topicName} onAdd={(d) => setEditing({ date: startOfDay(d) })} onOpen={setEditing} onExt={setExtInfo} onSlot={fromSlot} onDayView={(d) => { setCursor(startOfDay(d)); setView("day"); }} t={t} />}
+      {view === "day" && <DayView extColor={extColor} day={cursor} tt={tt} byDay={byDayV} extByDay={extByDayV} todoByDay={todoByDay} onTodo={(td) => nav(td?.pfad || (td?.id ? `/notizbrett?tab=aufgaben&todo=${td.id}` : "/notizbrett?tab=aufgaben"))} slotsFor={slotsFor} onCancelSlot={cancelSlot} frei={frei} className={className} slotName={slotName} eintragName={eintragName} slotColor={slotColor} classColor={classColor} topicName={topicName} onAdd={(d) => setEditing({ date: startOfDay(d) })} onOpen={setEditing} onExt={setExtInfo} onSlot={fromSlot} t={t} />}
       {reiheOffen && <ReiheEinfuegen onClose={() => { setReiheOffen(false); load(); }} />}
       {untisOffen && (
         <UntisImport onClose={() => setUntisOffen(false)} kurse={kurse} klassen={classes} periods={tt.periods}

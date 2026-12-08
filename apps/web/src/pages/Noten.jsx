@@ -7,6 +7,7 @@
 //
 // Klick auf einen Namen öffnet alle Infos zur Person. Beobachtungen zählen nie
 // in den Schnitt — „Anstrengungsbereitschaft“ ist kein Messwert.
+import { vergessenZahl } from "../core/vergessen.js";
 import { memo, useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { askConfirm, showAlert } from "../core/dialog.jsx";
 import { undoDelete } from "../core/undo.jsx";
@@ -2269,6 +2270,9 @@ function Beobachtungen({ t, student, cats, entries, onClose, onSave, onDelete, o
     <UiModal onClose={onClose} width={460} label={student?.name}>
         <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>{student?.name}</h3>
         <p style={{ fontSize: 13, color: "var(--text3)", marginBottom: 16 }}>{t("noten.obsSub")}</p>
+        {vergessenZahl(entries).length > 0 && (
+          <p style={{ fontSize: 13, fontWeight: 600, marginTop: -8, marginBottom: 16 }}>{vergessenZahl(entries).map(([v, n]) => `${v}: ${n}`).join(" · ")}</p>
+        )}
         <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
           {[[1, "+"], [0, "·"], [-1, "−"]].map(([v, label]) => (
             <button key={v} onClick={() => setTendency(v)} style={{ width: 38, cursor: "pointer", fontSize: 16, borderRadius: CONTROL_R, fontWeight: 700, border: tendency === v ? "1px solid var(--accent)" : "1px solid var(--border2)", background: tendency === v ? "var(--accent-bg)" : "var(--card)", color: tendency === v ? "var(--accent)" : "var(--text2)" }}>{label}</button>

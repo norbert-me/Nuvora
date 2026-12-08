@@ -201,7 +201,7 @@ async def test_form_je_fach_ueberschreibt_die_allgemeine_nur_dort(s):
 async def test_abgelaufene_geltung_beendet_das_verfahren_beim_lesen(s):
     u, p, k1, k2, zeilen = await _mit_kursen(s)
     inh = {"formen": [{"form": "zeitlich", "option": "Verlängerung der Arbeitszeit", "detail": "+25 %"}]}
-    v = await N.anlegen(N.VerfahrenIn(person_id=p.id, anlass="lrs", status="gewaehrt", bis="2020-07-31", inhalt=inh), user=u, db=s)
+    await N.anlegen(N.VerfahrenIn(person_id=p.id, anlass="lrs", status="gewaehrt", bis="2020-07-31", inhalt=inh), user=u, db=s)
     await s.refresh(p)
     assert p.massnahmen, "beim Gewaehren steht sie da"
     liste = await N.liste(user=u, db=s)

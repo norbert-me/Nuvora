@@ -26,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
-from ..models import Foerderplan, Kurs, Person, User
+from ..models import FoerderVorlage, Foerderplan, Kurs, Person, User
 from .modules import modul_pflicht
 
 MODULE_KEY = "foerderplan"
@@ -43,6 +43,13 @@ MAX_EINSCHAETZUNG = 400
 MAX_TEXT = 4000
 MAX_KURZ = 400
 MAX_HINWEISE = 12
+MAX_BAUSTEINE = 300
+MAX_VORLAGEN = 50
+# Felder, zu denen es Textbausteine gibt (Schluessel wie FORMULIERUNGEN im Frontend).
+BAUSTEIN_FELDER = (
+    "staerken", "ausgangslage", "ziel", "massnahme", "zeitraum", "ergebnis", "absprache_lehrkraft",
+    "absprache_kind", "ausserschulisch", "beobachtung", "arbeit_hinweise", "interessen", "besonderheiten",
+    "lernstand", "foerderbereiche", "familie", "zusammenarbeit_eltern", "bisherige_massnahmen")
 
 # Textfelder des Plans (Kopf der Vorlage: Staerken … Aussenschulisches).
 TEXTFELDER = ("staerken", "lernstand", "foerderbereiche", "interessen", "besonderheiten",
@@ -206,12 +213,14 @@ class HinweisOut(BaseModel):
     name: str
     fach: str = ""
     hinweise: List[str] = []
+    ziele: List[str] = []
 
 
 @router.get("/hinweise", response_model=List[HinweisOut])
 async def hinweise(kurs_id: int, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
-    """Absprachen zu Klassenarbeiten fuer die Kinder EINES Kurses — damit sie beim Entwerfen einer
-    Arbeit auftauchen. Nur Kinder, zu denen eine Absprache steht; der uebrige Plan bleibt zu."""
+    """Erinnerung im Unterricht (Sitzplan) und beim Entwerfen einer Arbeit: offene Ziele und
+    Absprachen der Kinder EINES Kurses. Nur die juengste Fassung je Kind, Art und Fach; Fachplaene
+    eines anderen Kurses bleiben draussen. Der uebrige Plan bleibt zu."""
     from ..schueler import roster_kurs
     await _kurs_ok(db, user, kurs_id)
     pids = {s.person_id for s in await roster_kurs(db, kurs_id) if s.person_id}
@@ -220,11 +229,123 @@ async def hinweise(kurs_id: int, user: User = Depends(require_module), db: Async
     q = (select(Foerderplan, Person.name).join(Person, Person.id == Foerderplan.person_id)
          .where(Foerderplan.owner_id == user.id, Foerderplan.person_id.in_(pids), Person.deleted_at.is_(None))
          .order_by(Person.name, Foerderplan.id))
-    out = []
+    juengste = {}
     for pl, name in (await db.execute(q)).all():
-        hw = (pl.inhalt or {}).get("arbeit_hinweise") or []
-        if hw:
-            out.append(HinweisOut(person_id=pl.person_id, name=name, fach=pl.fach or "", hinweise=[h for h in hw if isinstance(h, str)]))
+        juengste[(pl.person_id, pl.art, pl.fach or "")] = (pl, name)
+    out = []
+    for pl, name in juengste.values():
+        if pl.art == "fach" and pl.kurs_id not in (None, kurs_id):
+            continue
+        inh = pl.inhalt or {}
+        hw = [h for h in inh.get("arbeit_hinweise") or [] if isinstance(h, str)]
+        ziele = [z["ziel"] for z in inh.get("ziele") or [] if z.get("ziel") and z.get("erreicht") != "ja"]
+        if hw or ziele:
+            out.append(HinweisOut(person_id=pl.person_id, name=name, fach=pl.fach or "", hinweise=hw, ziele=ziele))
+    return out
+
+
+# ─── Eigene Textbausteine und Vorlagen ───────────────────────────────────
+
+class VorlageIn(BaseModel):
+    art: str = "baustein"
+    inhalt: dict = {}
+
+
+class VorlageOut(BaseModel):
+    id: int
+    art: str
+    inhalt: dict
+
+
+def _vorlage_inhalt(art: str, roh: dict) -> dict:
+    """Nur was wiederverwendbar ist. Eine Plan-Vorlage nimmt bewusst KEINE
+    Ausgangslage, Ergebnisse, Beobachtungen oder Staerken mit — das sind Angaben
+    zu einem Kind und haben in einer Vorlage nichts verloren."""
+    if art == "baustein":
+        feld, text = roh.get("feld"), _t(roh.get("text"), MAX_KURZ)
+        if feld not in BAUSTEIN_FELDER or not text:
+            raise HTTPException(400, "Textbaustein braucht Feld und Text")
+        return {"feld": feld, "text": text}
+    if art == "plan":
+        name = _t(roh.get("name"), 80)
+        if not name:
+            raise HTTPException(400, "Vorlage braucht einen Namen")
+        voll = _inhalt({"ziele": roh.get("ziele"), "arbeit_hinweise": roh.get("arbeit_hinweise")})
+        return {
+            "name": name,
+            "plan_art": roh.get("plan_art") if roh.get("plan_art") in ARTEN else "fach",
+            "fach": _t(roh.get("fach"), 60),
+            "ziele": [{k: z[k] for k in ("bereich", "ziel", "massnahme", "zeitraum")} for z in voll["ziele"]],
+            "absprache_lehrkraft": _t(roh.get("absprache_lehrkraft")),
+            "arbeit_hinweise": voll["arbeit_hinweise"],
+        }
+    raise HTTPException(400, "Art muss „baustein“ oder „plan“ sein")
+
+
+@router.get("/vorlagen", response_model=List[VorlageOut])
+async def vorlagen(user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    rows = (await db.execute(select(FoerderVorlage).where(FoerderVorlage.owner_id == user.id)
+                             .order_by(FoerderVorlage.id))).scalars().all()
+    return [VorlageOut(id=v.id, art=v.art, inhalt=v.inhalt or {}) for v in rows]
+
+
+@router.post("/vorlagen", response_model=VorlageOut, status_code=201)
+async def vorlage_anlegen(body: VorlageIn, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    inhalt = _vorlage_inhalt(body.art, body.inhalt)
+    anzahl = len((await db.execute(select(FoerderVorlage.id).where(
+        FoerderVorlage.owner_id == user.id, FoerderVorlage.art == body.art))).all())
+    grenze = MAX_BAUSTEINE if body.art == "baustein" else MAX_VORLAGEN
+    if anzahl >= grenze:
+        raise HTTPException(400, f"Höchstens {grenze} Einträge")
+    v = FoerderVorlage(owner_id=user.id, art=body.art, inhalt=inhalt)
+    db.add(v)
+    await db.commit()
+    await db.refresh(v)
+    return VorlageOut(id=v.id, art=v.art, inhalt=v.inhalt)
+
+
+@router.delete("/vorlagen/{vorlage_id}", status_code=204)
+async def vorlage_loeschen(vorlage_id: int, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    v = await db.get(FoerderVorlage, vorlage_id)
+    if not v or v.owner_id != user.id:
+        raise HTTPException(404, "Vorlage nicht gefunden")
+    await db.delete(v)
+    await db.commit()
+
+
+# ─── Massnahmen-Uebersicht je Kurs ───────────────────────────────────────
+
+@router.get("/uebersicht")
+async def uebersicht(kurs_id: int, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    """Wer bekommt in diesem Kurs was? Drei Quellen: die Massnahmen am Kurs (Kern,
+    darunter die aus einem gewaehrten Nachteilsausgleich), die offenen Foerderziele
+    mit Massnahme und die Absprachen fuer Klassenarbeiten. Je Kind, Art und Fach
+    zaehlt nur die juengste Plan-Fassung."""
+    from ..schueler import roster_kurs
+    await _kurs_ok(db, user, kurs_id)
+    kinder = await roster_kurs(db, kurs_id)
+    pids = {s.person_id for s in kinder if s.person_id}
+    juengste = {}
+    if pids:
+        q = select(Foerderplan).where(Foerderplan.owner_id == user.id, Foerderplan.person_id.in_(pids)).order_by(Foerderplan.id)
+        for pl in (await db.execute(q)).scalars().all():
+            juengste[(pl.person_id, pl.art, pl.fach or "")] = pl
+    out = []
+    for s in kinder:
+        kurs = [{"art": m.get("art") or "", "detail": m.get("detail") or "", "arbeit": bool(m.get("arbeit")),
+                 "nta": bool(m.get("nta"))}
+                for m in (s.massnahmen or []) if m.get("kurs_id") in (None, kurs_id)]
+        ziele, hinweise_ = [], []
+        for (pid, art, fach), pl in juengste.items():
+            if pid != s.person_id:
+                continue
+            inh = pl.inhalt or {}
+            ziele += [{"plan_id": pl.id, "art": art, "fach": fach, "bereich": z.get("bereich") or "",
+                       "massnahme": z.get("massnahme") or "", "zeitraum": z.get("zeitraum") or ""}
+                      for z in inh.get("ziele") or [] if z.get("massnahme") and z.get("erreicht") != "ja"]
+            hinweise_ += [h for h in inh.get("arbeit_hinweise") or [] if isinstance(h, str) and h not in hinweise_]
+        if kurs or ziele or hinweise_:
+            out.append({"person_id": s.person_id, "name": s.name, "kurs": kurs, "ziele": ziele, "hinweise": hinweise_})
     return out
 
 

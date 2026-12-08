@@ -10,7 +10,7 @@
 //
 // Alles Inhaltliche liegt verschlüsselt am Server (DSGVO Art. 9) und steht in
 // keinem Export. Gedruckt wird nur auf Knopfdruck.
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   AddButton, COLORS as C, Icon, ICONS, Modal, Segment, badge, btnPrimary, btnSecondary, btnSmall, cardStyle, iconBtn,
@@ -22,10 +22,12 @@ import SuchSelect from "../components/SuchSelect.jsx";
 import FoerderDiagnose from "../components/FoerderDiagnose.jsx";
 import SpeicherBalken from "../components/SpeicherBalken.jsx";
 import FoerderplanDruck from "../components/FoerderplanDruck.jsx";
+import FoerderUebersicht from "../components/FoerderUebersicht.jsx";
+import { aktuellePlaene } from "../core/faellig.js";
 import { DialogFuss, useEntwurf } from "../components/Speichern.jsx";
 import { addDays, heuteYmd, ymd } from "../core/datum.js";
 import { alsJson, hol } from "../core/melden.js";
-import { askConfirm } from "../core/dialog.jsx";
+import { askConfirm, askPrompt } from "../core/dialog.jsx";
 import { useAktiv } from "../core/modules.js";
 import { ARBEIT_HINWEISE, FAECHER, FORMULIERUNGEN, aussagen, ausEinschaetzung, bereicheFuer, einKey, leeresZiel, leererPlan, vorschlaege } from "../core/foerdervorlagen.js";
 import { useLanguage } from "../i18n/index.jsx";
@@ -40,6 +42,7 @@ export default function Foerderplan() {
   const [params] = useSearchParams();
   const id = Number(params.get("plan"));
   if (params.get("tab") === "diagnose") return <div style={pageApp}><FoerderDiagnose /></div>;
+  if (params.get("tab") === "massnahmen") return <div style={pageApp}><FoerderUebersicht /></div>;
   return <div style={pageApp}>{id > 0 ? <Editor key={id} id={id} /> : <Liste />}</div>;
 }
 
@@ -66,6 +69,8 @@ function Liste() {
     return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   }, [liste, suche]);
   const datum = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString() : "");
+  const aktuell = useMemo(() => new Set(aktuellePlaene(liste).map((p) => p.id)), [liste]);
+  const offenFaellig = (p) => aktuell.has(p.id) && faellig(p);
 
   return (
     <div>
@@ -77,9 +82,9 @@ function Liste() {
             style={{ ...inputStyle, flex: "1 1 200px", maxWidth: 320 }} />
         )}
       </Werkzeugleiste>
-      {(liste || []).some(faellig) && (
+      {(liste || []).some(offenFaellig) && (
         <div style={{ ...panelStyle, padding: 12, marginBottom: 12, borderColor: C.danger }}>
-          {t("foerder.pruefungBanner", { n: liste.filter(faellig).length })}
+          {t("foerder.pruefungBanner", { n: liste.filter(offenFaellig).length })}
         </div>
       )}
       {liste === null && <p style={{ color: "var(--text3)" }}>{t("common.loading")}</p>}
@@ -99,7 +104,7 @@ function Liste() {
                 <span style={{ fontWeight: 700 }}>{p.art === "fach" ? (p.fach || t("foerder.art.fach")) : t("foerder.art.allgemein")}</span>
                 {(p.von || p.bis) && <span style={{ fontSize: 13, color: "var(--text3)" }}> · {datum(p.von)} – {datum(p.bis)}</span>}
               </span>
-              {faellig(p) ? <span style={badge(C.danger)}>{t("foerder.pruefungFaellig")}</span>
+              {offenFaellig(p) ? <span style={badge(C.danger)}>{t("foerder.pruefungFaellig")}</span>
                 : p.pruefung ? <span style={{ fontSize: 12, color: "var(--text3)" }}>{t("foerder.pruefungAm", { d: datum(p.pruefung) })}</span> : null}
               <span style={badge(p.erreicht === p.ziele && p.ziele > 0 ? C.success : C.info)}>{t("foerder.zielZahl", { n: p.ziele, m: p.erreicht })}</span>
             </Link>
@@ -174,13 +179,57 @@ function FachFeld({ fach, set }) {
   );
 }
 
-// Formulierungshilfen: kurze Bausteine zum Anklicken unter einem Textfeld. Ein
-// Klick hängt den Baustein an (neue Zeile), nichts wird überschrieben.
+// Formulierungshilfen: Bausteine zum Anklicken unter einem Textfeld — erst die
+// eigenen (am Konto gespeichert), dann die mitgelieferten. Ein Klick hängt an,
+// nichts wird überschrieben.
+const VorlagenKontext = createContext({ liste: [], neu: () => {}, weg: () => {} });
+
+function useVorlagen() {
+  const { t } = useLanguage();
+  const [liste, setListe] = useState([]);
+  const laden = () => hol(`${API}/vorlagen`, []).then((d) => setListe(Array.isArray(d) ? d : []));
+  useEffect(() => { laden(); }, []);
+  const neu = async (art, inhalt) => {
+    const r = await fetch(`${API}/vorlagen`, alsJson("POST", { art, inhalt })).catch(() => null);
+    if (!r || !r.ok) { await askConfirm(t("common.notWork"), { ok: t("common.ok") }); return false; }
+    await laden();
+    return true;
+  };
+  const weg = async (id) => { await fetch(`${API}/vorlagen/${id}`, { method: "DELETE" }).catch(() => {}); await laden(); };
+  return { liste, neu, weg };
+}
+
+const pille = { border: "1px solid var(--border2)", background: "var(--card)", color: "var(--text2)", borderRadius: "999px", padding: "3px 10px", fontSize: 12, cursor: "pointer" };
+
+/** Eigene Bausteine eines Feldes samt Eingabezeile zum Anlegen. */
+function EigeneBausteine({ feld, an }) {
+  const { t } = useLanguage();
+  const { liste, neu, weg } = useContext(VorlagenKontext);
+  const [text, setText] = useState("");
+  const eigene = liste.filter((v) => v.art === "baustein" && v.inhalt.feld === feld);
+  const speichern = async () => { if (text.trim() && await neu("baustein", { feld, text: text.trim() })) setText(""); };
+  return (
+    <>
+      {eigene.map((v) => (
+        <span key={v.id} style={{ display: "inline-flex" }}>
+          <button type="button" onClick={() => an(v.inhalt.text)} style={{ ...pille, borderColor: "var(--accent)", borderRadius: "999px 0 0 999px" }}>+ {v.inhalt.text}</button>
+          <button type="button" onClick={() => weg(v.id)} style={{ ...pille, borderColor: "var(--accent)", borderLeft: "none", borderRadius: "0 999px 999px 0" }}
+            title={t("common.delete")} aria-label={`${t("common.delete")}: ${v.inhalt.text}`}>×</button>
+        </span>
+      ))}
+      <span style={{ display: "inline-flex", gap: 4, flex: "1 1 200px", minWidth: 0 }}>
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={400} placeholder={t("foerder.bausteinNeu")} aria-label={t("foerder.bausteinNeu")}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); speichern(); } }} style={{ ...inputStyle, flex: 1, minWidth: 0 }} />
+        <button type="button" onClick={speichern} disabled={!text.trim()} style={btnSmall}>{t("common.save")}</button>
+      </span>
+    </>
+  );
+}
+
 function Hilfe({ feld, wert, setze, einzeilig = false, ersetzen = false }) {
   const { t } = useLanguage();
   const [offen, setOffen] = useState(false);
   const liste = FORMULIERUNGEN[feld] || [];
-  if (!liste.length) return null;
   const an = (x) => {
     if (ersetzen) { setze(x); return; }
     const trenn = einzeilig ? ", " : "\n";
@@ -194,13 +243,32 @@ function Hilfe({ feld, wert, setze, einzeilig = false, ersetzen = false }) {
       </button>
       {offen && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-          {liste.map((x) => (
-            <button key={x} type="button" onClick={() => an(x)}
-              style={{ border: "1px solid var(--border2)", background: "var(--card)", color: "var(--text2)", borderRadius: "999px", padding: "3px 10px", fontSize: 12, cursor: "pointer" }}>+ {x}</button>
-          ))}
+          <EigeneBausteine feld={feld} an={an} />
+          {liste.map((x) => <button key={x} type="button" onClick={() => an(x)} style={pille}>+ {x}</button>)}
         </div>
       )}
     </div>
+  );
+}
+
+/** Eigene Plan-Vorlagen: Ziele samt Maßnahmen und Absprachen übernehmen. */
+function VorlagenDialog({ art, onClose, onUebernehmen }) {
+  const { t } = useLanguage();
+  const { liste, weg } = useContext(VorlagenKontext);
+  const passend = liste.filter((v) => v.art === "plan" && v.inhalt.plan_art === art);
+  return (
+    <Modal onClose={onClose} width={440} title={t("foerder.vorlage.titel")}>
+      {passend.length === 0 && <p style={{ fontSize: 13, color: "var(--text3)", margin: 0 }}>{t("foerder.vorlage.leer")}</p>}
+      {passend.map((v) => (
+        <div key={v.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 0" }}>
+          <button type="button" onClick={() => onUebernehmen(v.inhalt)} style={{ ...btnSecondary, flex: 1, minWidth: 0, textAlign: "left" }}>
+            {v.inhalt.name}{v.inhalt.fach ? ` · ${v.inhalt.fach}` : ""} · {t("foerder.vorlage.ziele", { n: v.inhalt.ziele.length })}
+          </button>
+          <button type="button" onClick={async () => { if (await askConfirm(t("foerder.vorlage.loeschen", { name: v.inhalt.name }), { danger: true, ok: t("common.delete") })) weg(v.id); }}
+            className="icon-btn" style={iconBtn} title={t("common.delete")} aria-label={t("common.delete")}><Icon d={ICONS.trash} size={16} color={C.danger} /></button>
+        </div>
+      ))}
+    </Modal>
   );
 }
 
@@ -223,6 +291,8 @@ function Editor({ id }) {
   const [vorschlag, setVorschlag] = useState(false);
   const [einsch, setEinsch] = useState(false);
   const [druck, setDruck] = useState(false);
+  const [vorlagenAuf, setVorlagenAuf] = useState(false);
+  const vorlagen = useVorlagen();
 
   const laden = () => hol(`${API}/${id}`, null).then((d) => { if (d) setDetail(d); else setFehler(t("foerder.nichtDa")); });
   useEffect(() => { laden(); }, [id]);
@@ -272,6 +342,21 @@ function Editor({ id }) {
     const r = await fetch(`${API}/${id}/kopie`, { method: "POST" }).catch(() => null);
     if (r && r.ok) navigate(`/foerderplan?plan=${(await r.json()).id}`);
   };
+  const alsVorlage = async () => {
+    const name = await askPrompt(t("foerder.vorlage.name"));
+    if (!name?.trim()) return;
+    // Der Server übernimmt nur Wiederverwendbares — nichts zum Kind.
+    await vorlagen.neu("plan", { name, plan_art: w.art, fach: w.fach, ziele: w.ziele, absprache_lehrkraft: w.absprache_lehrkraft, arbeit_hinweise: w.arbeit_hinweise });
+  };
+  const ausVorlage = (v) => {
+    const neueZiele = v.ziele.filter((z) => !w.ziele.some((x) => x.bereich === z.bereich && x.ziel === z.ziel)).map((z) => ({ ...leeresZiel(), ...z }));
+    e.setz({
+      ziele: [...w.ziele, ...neueZiele],
+      arbeit_hinweise: [...new Set([...w.arbeit_hinweise, ...v.arbeit_hinweise])],
+      absprache_lehrkraft: w.absprache_lehrkraft || v.absprache_lehrkraft,
+    });
+    setVorlagenAuf(false);
+  };
   const loeschen = async () => {
     if (!await askConfirm(t("foerder.loeschenFrage", { name: detail.person_name }), { danger: true, ok: t("common.delete") })) return;
     const r = await fetch(`${API}/${id}`, { method: "DELETE" }).catch(() => null);
@@ -294,12 +379,14 @@ function Editor({ id }) {
   const datenQuelle = aktiv("auswertung") || aktiv("cardvote") || aktiv("karten");
 
   return (
+    <VorlagenKontext.Provider value={vorlagen}>
     <div>
       <Werkzeugleiste
         links={<Link to="/foerderplan" style={{ color: "var(--accent)", textDecoration: "none", fontSize: 14 }}>← {t("foerder.title")}</Link>}
         mehr={[
           { key: "druck", label: t("foerder.drucken"), icon: ICONS.print, onClick: () => setDruck(true) },
           { key: "kopie", label: t("foerder.fortschreiben"), icon: ICONS.duplicate, onClick: fortschreiben },
+          { key: "vorlage", label: t("foerder.vorlage.speichern"), icon: ICONS.duplicate, onClick: alsVorlage },
           { key: "weg", label: t("common.delete"), icon: ICONS.trash, onClick: loeschen, gefahr: true },
         ]}>
         <button onClick={pdfLaden} className="icon-btn" style={iconBtn} title={t("foerder.pdf")} aria-label={t("foerder.pdf")}><Icon d={ICONS.export} size={18} /></button>
@@ -341,6 +428,7 @@ function Editor({ id }) {
         <span style={{ fontSize: 16, fontWeight: 700, flex: 1 }}>{t("foerder.ziele")}</span>
         {bereiche.length > 0 && <button onClick={() => setEinsch(true)} style={btnSecondary}>{t("foerder.einschaetzung")}</button>}
         {datenQuelle && <button onClick={() => setVorschlag(true)} style={btnSecondary}>{t("foerder.ausDaten")}</button>}
+        <button onClick={() => setVorlagenAuf(true)} style={btnSecondary}>{t("foerder.vorlage.knopf")}</button>
         <button onClick={() => anhaengen([leeresZiel(bereiche[0]?.bereich || "")])} style={btnSecondary}>+ {t("foerder.zielNeu")}</button>
       </div>
       {w.ziele.length === 0 && <p style={{ fontSize: 13, color: "var(--text3)" }}>{t("foerder.keineZiele")}</p>}
@@ -374,8 +462,9 @@ function Editor({ id }) {
         <button type="button" onClick={() => e.setz({ arbeit_hinweise: [...w.arbeit_hinweise, ""] })} style={btnSmall}>+ {t("foerder.arbeitHinweisNeu")}</button>
         {ARBEIT_HINWEISE.filter((x) => !w.arbeit_hinweise.includes(x)).map((x) => (
           <button key={x} type="button" onClick={() => e.setz({ arbeit_hinweise: [...w.arbeit_hinweise.filter(Boolean), x] })}
-            style={{ border: "1px solid var(--border2)", background: "var(--card)", color: "var(--text2)", borderRadius: "999px", padding: "3px 10px", fontSize: 12, cursor: "pointer" }}>+ {x}</button>
+            style={pille}>+ {x}</button>
         ))}
+        <EigeneBausteine feld="arbeit_hinweise" an={(x) => { if (!w.arbeit_hinweise.includes(x)) e.setz({ arbeit_hinweise: [...w.arbeit_hinweise.filter(Boolean), x] }); }} />
       </div>
 
       {fach && (<>
@@ -413,7 +502,9 @@ function Editor({ id }) {
           setEinsch(false);
         }} />}
       {druck && <FoerderplanDruck plan={w} name={detail.person_name} />}
+      {vorlagenAuf && <VorlagenDialog art={w.art} onClose={() => setVorlagenAuf(false)} onUebernehmen={ausVorlage} />}
     </div>
+    </VorlagenKontext.Provider>
   );
 }
 

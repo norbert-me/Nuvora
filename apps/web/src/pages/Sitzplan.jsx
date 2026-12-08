@@ -9,10 +9,12 @@ import { useEntwurf } from "../components/Speichern.jsx";
 import SpeicherBalken from "../components/SpeicherBalken.jsx";
 import ViewMenu from "../components/ViewMenu.jsx";
 import Portrait from "../components/Portrait.jsx";
+import FoerderErinnerung from "../components/FoerderErinnerung.jsx";
 import Werkzeugleiste from "../components/Werkzeugleiste.jsx";
 import { useLanguage } from "../i18n/index.jsx";
 import { useAktiv, useModulOption } from "../core/modules.js";
-import { askConfirm, askPrompt } from "../core/dialog.jsx";
+import { askChoice, askConfirm, askPrompt } from "../core/dialog.jsx";
+import { VERGESSEN } from "../core/vergessen.js";
 import { heuteYmd } from "../core/datum.js";
 import { useKlasseMerken, useKlassenListe, useUrlClass } from "../core/klassenwahl.js";
 import { alsJson, hol, sende } from "../core/melden.js";
@@ -657,7 +659,15 @@ export default function Sitzplan() {
   const bemerken = async (sid) => {
     const st = byId(sid);
     if (!st) return;
-    const text = await askPrompt(t("sitzplan.bemerkungFrage", { name: st.name }), { placeholder: t("sitzplan.bemerkungPlatzhalter") });
+    // Die zwei haeufigen Faelle mit einem Tipp; alles andere wie bisher frei.
+    const wahl = await askChoice(t("sitzplan.bemerkungFrage", { name: st.name }), [
+      { key: "text", label: t("sitzplan.bemerkungFrei") },
+      { key: VERGESSEN[0], label: t("sitzplan.haVergessen") },
+      { key: VERGESSEN[1], label: t("sitzplan.materialVergessen") },
+    ]);
+    if (!wahl) return;
+    const text = wahl !== "text" ? wahl
+      : await askPrompt(t("sitzplan.bemerkungFrage", { name: st.name }), { placeholder: t("sitzplan.bemerkungPlatzhalter") });
     if (!text || !text.trim()) return;
     await sende("/api/noten/entries", alsJson("POST", {
       student_id: sid, kind: "observation", class_id: classId, kurs_id: kursId ?? null, note: text.trim(),
@@ -956,6 +966,7 @@ export default function Sitzplan() {
         </div>
       )}
       {msg && <p style={{ fontSize: 13, color: C.success, marginBottom: 12 }}>{msg}</p>}
+      {aktiv("foerderplan") && kursId != null && <FoerderErinnerung kursId={kursId} />}
 
       {students.length === 0 ? (
         <Empty title={t("sitzplan.noStudents")} hint={t("sitzplan.noStudentsHint")} />

@@ -8,6 +8,7 @@ import Werkzeugleiste, { MehrMenu } from "../components/Werkzeugleiste.jsx";
 import SuchSelect from "../components/SuchSelect.jsx";
 import Portrait from "../components/Portrait.jsx";
 import SchuelerAngaben from "../components/SchuelerAngaben.jsx";
+import PersonFoerderLinks from "../components/PersonFoerderLinks.jsx";
 import BildZuschnitt from "../components/BildZuschnitt.jsx";
 import { oeffentlicheBasis } from "../core/basis.js";
 import { dateiWaehlen, btnSecondary, btnSmall, iconBtn, Modal } from "../components/Icons.jsx";
@@ -329,6 +330,7 @@ export default function Personen() {
                       <SchuelerAngaben studentId={stand.teile[0].student_id} ohneNiveau t={t} />
                     </div>
                   )}
+                  <PersonFoerderLinks personId={p.id} />
                   {/* In welchen Kurs gehört das Kind? Hier, beim Kind — der
                       andere Weg (im Kurs suchen) bleibt: beides führt zur
                       selben Zugehörigkeit. */}

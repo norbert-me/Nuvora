@@ -14,6 +14,16 @@ dünner ausfällt als die der Zwischenschritte. Das war falsch: „Neu in 4.3.0"
 muss aufzählen, was in 4.3.0 neu ist. Wer 4.1.x übersprungen hat, findet die
 Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweimal.
 
+## 4.8.5 — 08.12.2026
+
+- **Förderplan:** eigene Textbausteine und eigene Plan-Vorlagen anlegen.
+- **Förderplan:** neuer Reiter „Maßnahmen je Kurs“ — wer bekommt was, druckbar.
+- **Förderplan und Nachteilsausgleich:** fällige Überprüfungen als Startseiten-Widget und im Kalender (ohne Namen); Verweise auf der Personenseite.
+- **Förderplan:** nach „Fortschreiben“ bleibt die alte Fassung nicht mehr „fällig“.
+- **Erinnerung an Förderziele:** offene Ziele und Absprachen aufklappbar im Sitzplan und beim Entwerfen einer Klassenarbeit.
+- **Sitzplan:** „Hausaufgaben vergessen“ und „Material vergessen“ mit einem Tipp; das Notenbuch zählt mit.
+- **Hilfe, Tutorial, Datenschutzerklärung:** neuere Module ergänzt.
+
 ## 4.8.4 — 08.12.2026
 
 - **Förderplan, Diagnose:** Standortcheck — 27 kurze Aufgaben aus den Standortbestimmungen von „Mathe sicher können“ (gekürzt, CC BY-NC-SA 4.0), am Bildschirm zu bearbeiten; je Teilkompetenz „sicher“ oder „noch nicht sicher“, mit einem Klick im Förderplan des Kindes.

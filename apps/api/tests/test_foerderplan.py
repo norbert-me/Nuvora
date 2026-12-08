@@ -181,8 +181,65 @@ async def test_wiedervorlage_und_klassenarbeits_absprachen(s):
     assert (await F.aendern(pl.id, F.PlanIn(fach="Mathematik", pruefung="kein Datum"), user=u, db=s)).pruefung == ""
     h = await F.hinweise(kurs_id=k.id, user=u, db=s)
     assert [x.name for x in h] == ["Anna Test"] and h[0].hinweise[0].startswith("bearbeitet")
-    # fremder Kurs: 404; Kind ohne Absprache: kein Eintrag
+    # offene Ziele kommen mit, erreichte nicht, und nur aus der juengsten Fassung
+    await F.anlegen(F.PlanIn(person_id=p.id, fach="Mathematik", inhalt={
+        "ziele": [{"ziel": "meldet sich 3x je Stunde"}, {"ziel": "alt", "erreicht": "ja"}]}), user=u, db=s)
+    h = await F.hinweise(kurs_id=k.id, user=u, db=s)
+    assert len(h) == 1 and h[0].ziele == ["meldet sich 3x je Stunde"] and h[0].hinweise == []
+    # fremder Kurs: 404
     u2, _ = await _konto(s, mail="g@b.de")
     with pytest.raises(HTTPException) as f:
         await F.hinweise(kurs_id=k.id, user=u2, db=s)
     assert f.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_eigene_bausteine_und_vorlagen(s):
+    u, _ = await _konto(s)
+    b = await F.vorlage_anlegen(F.VorlageIn(art="baustein", inhalt={"feld": "ziel", "text": " liest täglich "}), user=u, db=s)
+    assert b.inhalt == {"feld": "ziel", "text": "liest täglich"}
+    v = await F.vorlage_anlegen(F.VorlageIn(art="plan", inhalt={
+        "name": "Brüche", "plan_art": "fach", "fach": "Mathematik", "staerken": "Annas Stärke",
+        "ziele": [{"bereich": "Brüche", "ziel": "kürzen", "massnahme": "Partner", "ausgangslage": "38 %", "ergebnis": "ok", "erreicht": "ja"}],
+    }), user=u, db=s)
+    assert v.inhalt["ziele"] == [{"bereich": "Brüche", "ziel": "kürzen", "massnahme": "Partner", "zeitraum": ""}]
+    assert "staerken" not in v.inhalt, "Angaben zum Kind gehören nicht in eine Vorlage"
+    for schlecht in ({"feld": "unbekannt", "text": "x"}, {"feld": "ziel", "text": " "}):
+        with pytest.raises(HTTPException):
+            await F.vorlage_anlegen(F.VorlageIn(art="baustein", inhalt=schlecht), user=u, db=s)
+    fremd, _ = await _konto(s, mail="g@b.de")
+    assert await F.vorlagen(user=fremd, db=s) == []
+    with pytest.raises(HTTPException) as f:
+        await F.vorlage_loeschen(b.id, user=fremd, db=s)
+    assert f.value.status_code == 404
+    await F.vorlage_loeschen(b.id, user=u, db=s)
+    assert [x.art for x in await F.vorlagen(user=u, db=s)] == ["plan"]
+
+
+@pytest.mark.asyncio
+async def test_massnahmen_uebersicht_je_kurs(s):
+    from app.models import KursTag, SchoolClass, Student
+    u, p = await _konto(s)
+    k = Kurs(owner_id=u.id, name="7a", fach="Mathe")
+    c = SchoolClass(name="7a", owner_id=u.id)
+    s.add_all([k, c])
+    await s.flush()
+    s.add(KursTag(kurs_id=k.id, class_id=c.id))
+    s.add(Student(card_id=1, name="Anna Test", class_id=c.id, person_id=p.id, massnahmen=[
+        {"art": "Zeitzuschlag", "detail": "+25 %", "arbeit": True, "kurs_id": k.id, "nta": 3},
+        {"art": "Vorlesen", "detail": "", "arbeit": False, "kurs_id": k.id + 99}]))
+    s.add(Student(card_id=2, name="Ben Ohne", class_id=c.id))
+    await s.commit()
+    await F.anlegen(F.PlanIn(person_id=p.id, fach="Mathematik", inhalt={"ziele": [{"massnahme": "alte Fassung"}]}), user=u, db=s)
+    await F.anlegen(F.PlanIn(person_id=p.id, fach="Mathematik", inhalt={
+        "ziele": [{"massnahme": "Partner"}, {"massnahme": "fertig", "erreicht": "ja"}],
+        "arbeit_hinweise": ["Hälfte der Aufgaben"]}), user=u, db=s)
+    zeilen = await F.uebersicht(kurs_id=k.id, user=u, db=s)
+    assert [z["name"] for z in zeilen] == ["Anna Test"]
+    z = zeilen[0]
+    assert [m["art"] for m in z["kurs"]] == ["Zeitzuschlag"] and z["kurs"][0]["nta"]
+    assert [x["massnahme"] for x in z["ziele"]] == ["Partner"], "nur jüngste Fassung, Erreichtes fällt weg"
+    assert z["hinweise"] == ["Hälfte der Aufgaben"]
+    fremd, _ = await _konto(s, mail="g@b.de")
+    with pytest.raises(HTTPException):
+        await F.uebersicht(kurs_id=k.id, user=fremd, db=s)
