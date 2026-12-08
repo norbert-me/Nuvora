@@ -1824,7 +1824,7 @@ async def student_arbeiten(token: str, db: AsyncSession = Depends(get_db)):
     Fehlerart —, gerechnet in app/arbeitswertung.py. Kein Vergleich mit der
     Klasse. Haengt am Modul Auswertung: ohne es ist der Weg dicht (Regel 3)."""
     from .. import arbeitswertung as aw
-    from ..models import Person, Topic, WorkAnalysis
+    from ..models import Topic, WorkAnalysis
     from ..schueler import le_ids
     # Wie bei PAP/Waage: gilt der Zugang, ist nur Auswertung aus, kommt eine leere
     # Liste statt 401 (jede 401 stand als roter Fehler in der Konsole).

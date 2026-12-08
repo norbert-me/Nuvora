@@ -22,6 +22,7 @@ Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweima
 - **Nachteilsausgleich:** PDF-Mitteilung an die Eltern; Formen lassen sich je Fach abweichend festlegen; die Geltung endet von selbst; Maßnahmen anderer Verfahren und von Hand bleiben beim Beenden stehen.
 - **Kurse:** „Förder“ erscheint auch bei Lernen (LE).
 - **Fehlerbehebungen:** Tagesdatum in Förderplan und NTA lokal statt UTC; das Raster findet auch einzeln hinzugefügte Kinder.
+- **Aufgeräumt:** 405 ungenutzte Übersetzungsschlüssel, zwei ungenutzte Web-Pakete und einige tote Hilfsfunktionen entfernt.
 
 ## 4.8.2 — 08.12.2026
 

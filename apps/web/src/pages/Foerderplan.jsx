@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AddButton, COLORS as C, CONTROL_R, Icon, ICONS, Modal, Segment, badge, btnPrimary, btnSecondary, cardStyle, iconBtn,
+  AddButton, COLORS as C, Icon, ICONS, Modal, Segment, badge, btnPrimary, btnSecondary, cardStyle, iconBtn,
   inputStyle, pageApp, panelStyle, sectionLabel, segmentBtn, selectStyle,
 } from "../components/Icons.jsx";
 import Werkzeugleiste from "../components/Werkzeugleiste.jsx";

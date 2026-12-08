@@ -128,14 +128,6 @@ def _lokaler_schluessel() -> str:
     return k
 
 
-def schluessel_vorhanden() -> bool:
-    try:
-        _lade()
-        return True
-    except DatenschluesselFehler:
-        return False
-
-
 def verschluessle(klar: bytes, label: str) -> bytes:
     aes, _ = _lade()
     nonce = secrets.token_bytes(12)
@@ -160,12 +152,6 @@ def entschluessle(roh: bytes, label: str) -> bytes:
 
 def text_verschluesseln(s: str, label: str) -> str:
     return PRAEFIX + base64.b64encode(verschluessle(s.encode("utf-8"), label)).decode("ascii")
-
-
-def ist_verschluesselt(v) -> bool:
-    if isinstance(v, (bytes, bytearray)):
-        return bytes(v[:4]) == PRAEFIX_B
-    return isinstance(v, str) and v.startswith(PRAEFIX)
 
 
 def text_entschluesseln(s: str, label: str) -> str:

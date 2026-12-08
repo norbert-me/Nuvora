@@ -123,7 +123,7 @@ def endpunkte(u):
     unten, hier geht es darum, dass die Route ueberhaupt lebt und nicht an einem
     anderen Modul haengt.
     """
-    c, k, s, t = u.class_id, u.kurs_id, u.students[0], u.topic_id
+    c, s = u.class_id, u.students[0]
     return {
         "cardvote": [
             ("GET", "/api/questions"),
@@ -235,7 +235,7 @@ def tore(u):
     sondern darum, dass die Schranke am Router haengt. Wer hier 200 bekommt,
     liest Moduldaten ohne das Modul.
     """
-    c, s = u.class_id, u.students[0]
+    c = u.class_id
     return {
         "cardvote": [("GET", "/api/questions"), ("GET", "/api/sessions-list"),
                      ("GET", "/api/folders")],
