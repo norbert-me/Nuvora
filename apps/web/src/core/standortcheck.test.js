@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { AUFGABEN, BLOECKE, aufgabenFuer, auswerten, bruchLesen, pruefe, quelleFuer, zahlLesen } from "./standortcheck.js";
+import { AUFGABEN, BLOECKE, aufgabenFuer, auswerten, bruchLesen, pruefe, quelleFuer, schnellAufgaben, stufeVon, zahlLesen } from "./standortcheck.js";
 import { bereicheFuer, einKey } from "./foerdervorlagen.js";
 
 describe("Standortcheck", () => {
@@ -95,5 +95,24 @@ describe("Sek I (LISUM, Niveaustufen E–G)", () => {
     expect(quelleFuer("sek1")).toContain("LISUM");
     expect(quelleFuer("sek1")).toContain("CC BY-SA 4.0");
     expect(quelleFuer("zahlen")).toContain("Mathe sicher können");
+  });
+});
+
+describe("Klassenstufe und Schnellstart", () => {
+  it("stufeVon liest die niedrigere Zahl", () => {
+    expect(stufeVon("7")).toBe(7); expect(stufeVon("7/8")).toBe(7); expect(stufeVon("")).toBeNull(); expect(stufeVon("AG")).toBeNull();
+  });
+  it("irrationale Zahlen erscheinen erst ab Klasse 10, ohne Stufe alles", () => {
+    const irr = (s) => aufgabenFuer("sek1", s).some((a) => a.frage.startsWith("Welche dieser Zahlen ist irrational"));
+    expect(irr(6)).toBe(false); expect(irr(9)).toBe(false); expect(irr(10)).toBe(true); expect(irr(null)).toBe(true);
+  });
+  it("Schnellstart bleibt kurz, trägt eindeutige Nummern und folgt der Stufe", () => {
+    for (const s of [null, 5, 6, 8, 10]) {
+      const l = schnellAufgaben(s);
+      expect(l.length).toBeGreaterThan(5); expect(l.length).toBeLessThanOrEqual(15);
+      expect(new Set(l.map((a) => a.id)).size).toBe(l.length);
+      expect(l.every((a) => !s || !a.ab || a.ab <= s)).toBe(true);
+    }
+    expect(schnellAufgaben(5).some((a) => a.block === "sek1")).toBe(false);
   });
 });

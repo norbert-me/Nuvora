@@ -19,7 +19,14 @@
 export const QUELLE_LISUM = "Aufgaben nach LISUM Berlin-Brandenburg, Diagnoseaufgaben Zahlen und Operationen (Sek I, E–G), CC BY-SA 4.0 — ausgewählt, abgeändert und für den Bildschirm angepasst";
 
 const N56 = "5/6 · Arithmetik/Algebra", N78 = "7/8 · Arithmetik/Algebra", F78 = "7/8 · Funktionen", N910 = "9/10 · Arithmetik/Algebra";
-const L = (niveau, bereich, aussage, typ, frage, loesung, extra = {}) => ({ block: "sek1", niveau, bereich, aussage, typ, frage, loesung, ...extra });
+// `ab` = Mindestklasse: eine Aufgabe zu irrationalen Zahlen sagt über ein Kind in Klasse 6 nichts aus
+// (und gehört nicht in dessen Förderplan). Ohne Kurs-Klassenstufe werden alle gezeigt.
+const AB = { E: 7, F: 9, G: 10 };
+const AB_AUSNAHME = { "Im Fahrstuhl": 5, "Ordne der Größe": 6, "Welche Zahl ist gleich 0,61": 6, "8 · 10⁵": 8, "Ein See hat": 8, "Mirko": 7, "Jana": 7 };
+const L = (niveau, bereich, aussage, typ, frage, loesung, extra = {}) => {
+  const k = Object.keys(AB_AUSNAHME).find((x) => frage.startsWith(x));
+  return { block: "sek1", niveau, bereich, aussage, typ, frage, loesung, ab: k ? AB_AUSNAHME[k] : AB[niveau], ...extra };
+};
 
 export const AUFGABEN_LISUM = [
   // ── Niveaustufe E ──

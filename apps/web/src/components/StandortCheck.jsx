@@ -7,7 +7,7 @@ import { hol } from "../core/melden.js";
 import { planErgaenzen } from "../core/foerderplanApi.js";
 import StandortCheckDruck from "./StandortCheckDruck.jsx";
 import { einKey } from "../core/foerdervorlagen.js";
-import { BLOECKE, aufgabenFuer, auswerten, quelleFuer } from "../core/standortcheck.js";
+import { BLOECKE, aufgabenFuer, auswerten, quelleFuer, schnellAufgaben, stufeVon } from "../core/standortcheck.js";
 import HochhausTest from "./HochhausTest.jsx";
 import { useLanguage } from "../i18n/index.jsx";
 
@@ -19,7 +19,7 @@ export default function StandortCheck() {
   const [kursId, setKursId] = useState("");
   const [kinder, setKinder] = useState([]);
   const [personId, setPersonId] = useState("");
-  const [block, setBlock] = useState(BLOECKE[0].key);
+  const [block, setBlock] = useState("schnell");
   const [aufgaben, setAufgaben] = useState(null);      // null = nicht gestartet
   const [antworten, setAntworten] = useState({});
   const [pos, setPos] = useState(0);
@@ -41,9 +41,12 @@ export default function StandortCheck() {
     if (kursId) hol(`/api/kurse/${kursId}/kinder`, []).then((d) => setKinder(Array.isArray(d) ? d.filter((k) => k.person_id) : []));
   }, [kursId]);
 
+  const stufe = stufeVon(kurse.find((k) => String(k.id) === String(kursId))?.jahrgang);
+  const liste = (b) => (b === "schnell" ? schnellAufgaben(stufe) : aufgabenFuer(b, stufe));
+  const blockName = (b) => (b === "schnell" ? t("foerder.check.schnell") : BLOECKE.find((x) => x.key === b)?.name || b);
   const fertig = aufgaben && pos >= aufgaben.length;
   const erg = useMemo(() => (fertig ? auswerten(aufgaben, antworten) : null), [fertig, aufgaben, antworten]);
-  const start = () => { setAufgaben(aufgabenFuer(block)); setAntworten({}); setPos(0); setEingabe(""); setGespeichert(""); };
+  const start = () => { setAufgaben(liste(block)); setAntworten({}); setPos(0); setEingabe(""); setGespeichert(""); };
   const weiter = (wert) => {
     setAntworten((a) => ({ ...a, [aufgaben[pos].id]: wert }));
     setPos((p) => p + 1);
@@ -52,7 +55,7 @@ export default function StandortCheck() {
   const insPlan = async () => {
     const offen = erg.urteile.filter((u) => !u.ok).map((u) => u.aussage);
     const text = t("foerder.check.beobachtung", {
-      block: BLOECKE.find((b) => b.key === block).name, r: erg.richtig, n: erg.gesamt, offen: offen.length ? offen.join("; ") : "–",
+      block: blockName(block), r: erg.richtig, n: erg.gesamt, offen: offen.length ? offen.join("; ") : "–",
     });
     setGespeichert(await planErgaenzen({ personId: Number(personId), fach: "Mathematik", ratings: erg.ratings, beobachtung: text }));
   };
@@ -65,7 +68,7 @@ export default function StandortCheck() {
     const richtig = papierAufgaben.filter((a) => haken[a.id] === true).length;
     const gewertet = papierAufgaben.filter((a) => haken[a.id] !== undefined);
     const offen = gewertet.filter((a) => haken[a.id] === false).map((a) => a.aussage);
-    const text = t("foerder.check.beobachtungPapier", { block: BLOECKE.find((b) => b.key === block).name, r: richtig, n: gewertet.length, offen: offen.length ? offen.join("; ") : "–" });
+    const text = t("foerder.check.beobachtungPapier", { block: blockName(block), r: richtig, n: gewertet.length, offen: offen.length ? offen.join("; ") : "–" });
     setGespeichert(await planErgaenzen({ personId: Number(personId), fach: "Mathematik", ratings, beobachtung: text }));
   };
 
@@ -99,10 +102,11 @@ export default function StandortCheck() {
   if (!aufgaben) {
     return (
       <div style={{ maxWidth: 560 }}>
-        <p style={{ fontSize: 13, color: "var(--text2)", marginTop: 0 }}>{t("foerder.check.einleitung")}</p>
+        <p style={{ fontSize: 13, color: "var(--text2)", marginTop: 0 }}>{t("foerder.check.einleitung")}{stufe ? ` ${t("foerder.check.stufe", { n: stufe })}` : ""}</p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
           <select value={block} onChange={(e) => setBlock(e.target.value)} style={selectStyle} aria-label={t("foerder.check.block")}>
-            {BLOECKE.map((b) => <option key={b.key} value={b.key}>{b.name} · {t("foerder.check.aufgaben", { n: aufgabenFuer(b.key).length })}</option>)}
+            <option value="schnell">{t("foerder.check.schnell")} · {t("foerder.check.aufgaben", { n: schnellAufgaben(stufe).length })}</option>
+            {BLOECKE.map((b) => <option key={b.key} value={b.key}>{b.name} · {t("foerder.check.aufgaben", { n: aufgabenFuer(b.key, stufe).length })}</option>)}
             <option value="hochhaus">{t("foerder.check.hochhaus")}</option>
           </select>
           <select value={kursId} onChange={(e) => setKursId(e.target.value)} style={selectStyle} aria-label={t("foerder.raster.kurs")}>
@@ -119,9 +123,10 @@ export default function StandortCheck() {
         {block === "hochhaus" ? <HochhausTest kursId={kursId} personId={personId} /> : <>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button onClick={start} style={btnPrimary}>{t("foerder.check.amBildschirm")}</button>
+          {block !== "schnell" && <>
           <button onClick={() => setDruck({ loesung: false })} style={btnSecondary}><Icon d={ICONS.print} size={15} /> {t("foerder.check.a4")}</button>
           <button onClick={() => setDruck({ loesung: true })} style={btnSecondary}>{t("foerder.check.a4Loesung")}</button>
-          <button onClick={() => { setPapier(true); setHaken({}); setGespeichert(""); }} style={btnSecondary}>{t("foerder.check.vomPapier")}</button>
+          <button onClick={() => { setPapier(true); setHaken({}); setGespeichert(""); }} style={btnSecondary}>{t("foerder.check.vomPapier")}</button></>}
         </div>
         <p style={{ fontSize: 11, color: "var(--text3)", margin: "14px 0 0" }}>{quelleFuer(block)}</p></>}
         {druck && <StandortCheckDruck block={block} mitLoesung={druck.loesung} />}

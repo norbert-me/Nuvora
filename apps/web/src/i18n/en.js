@@ -1597,6 +1597,8 @@ export default {
   "foerder.diag.teil.check": "Placement check",
   "foerder.check.einleitung": "A short on-screen check: a few tasks per block, shortened from the placement tests of “Mathe sicher können”. At the end each sub-skill is “secure” or “not yet secure” — one click puts it into the child’s support plan.",
   "foerder.check.hochhaus": "Skyscraper test (numbers up to 100)",
+  "foerder.check.schnell": "Quick start (matches the grade)",
+  "foerder.check.stufe": "Showing tasks up to grade {{n}}.",
   "foerder.check.block": "Block",
   "foerder.check.aufgaben": "{{n}} tasks",
   "foerder.check.antwort": "Answer",

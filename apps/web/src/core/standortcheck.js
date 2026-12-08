@@ -82,7 +82,20 @@ export const AUFGABEN = [
   I("dezimal", "DB · Dezimalzahlen und Brüche", "Einfache Dezimalzahlen und Brüche ineinander umwandeln", "bruch", "Schreibe 0,25 als Bruch, soweit wie möglich gekürzt.", "1/4", { exakt: true }),
 ].concat(AUFGABEN_LISUM).map((a, i) => ({ id: i + 1, ...a }));
 
-export const aufgabenFuer = (block) => AUFGABEN.filter((a) => a.block === block);
+/** Klassenstufe aus dem Jahrgang eines Kurses: „7“ → 7, „7/8“ → 7 (die niedrigere, damit Förderkinder nicht überfordert werden), sonst null. */
+export const stufeVon = (jahrgang) => { const m = /\d+/.exec(String(jahrgang || "")); return m ? Number(m[0]) : null; };
+
+/** Aufgaben eines Blocks; mit Klassenstufe nur die, die dort schon dran waren (`ab`). */
+export const aufgabenFuer = (block, stufe = null) => AUFGABEN.filter((a) => a.block === block && (!stufe || !a.ab || a.ab <= stufe));
+
+/** Schnellstart: wenige Aufgaben quer durch die Grundlagen, passend zur Klassenstufe. Grundlagen (MSK) gelten für jedes Kind,
+ *  Sek-I-Aufgaben nur, soweit die Klasse sie schon hatte. */
+export function schnellAufgaben(stufe = null) {
+  const n = !stufe || stufe <= 5 ? { zahlen: 6, brueche: 3, dezimal: 2, sek1: 0 }
+    : stufe <= 7 ? { zahlen: 3, brueche: 4, dezimal: 3, sek1: 4 }
+      : { zahlen: 2, brueche: 3, dezimal: 2, sek1: 6 };
+  return ["zahlen", "brueche", "dezimal", "sek1"].flatMap((b) => aufgabenFuer(b, stufe).slice(0, n[b]));
+}
 
 /** Eintippte Zahl lesen: Komma oder Punkt, Leerzeichen als Tausendertrenner, − oder - als Vorzeichen. */
 export function zahlLesen(text) {
