@@ -1,0 +1,224 @@
+"""Modul Foerderplan — individuelle Foerderplaene je Kind.
+
+Vorbild sind die Mustervorlagen des Landes Hessen: ein **allgemeiner** Plan
+(soziale Kompetenzen, Arbeitsverhalten) und ein **Fachplan** (Staerken,
+Foerderbereiche, Absprachen). Beide teilen eine Tabelle aus Ausgangslage,
+Ziel, Massnahme, Zeitraum und Ergebnis.
+
+Zwei Entscheidungen:
+
+* **Der Server kennt die Form, nicht den Inhalt** (wie beim PAP-Editor):
+  bekannte Felder, Laengen- und Mengengrenzen, sonst nichts. Welche
+  Kompetenzbereiche ein Fach hat, ist Sache der Vorlagen im Frontend
+  (`core/foerdervorlagen.js`) — ein Fach, das jemand frei tippt, bleibt gueltig.
+* **Alles Inhaltliche liegt verschluesselt in EINEM Feld** (`inhalt`, EncJSON):
+  Foerderplaene sind Gesundheits- und Entwicklungsdaten (DSGVO Art. 9). Sie
+  stehen in keinem Export; gedruckt wird nur auf Wunsch der Lehrkraft.
+
+Geloescht wird hart und sofort (nach Rueckfrage): einen Plan, der Entwicklungsdaten
+eines Kindes enthaelt, laesst man nicht 30 Tage im Papierkorb liegen.
+"""
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..database import get_db
+from ..models import Foerderplan, Kurs, Person, User
+from .modules import modul_pflicht
+
+MODULE_KEY = "foerderplan"
+require_module = modul_pflicht(MODULE_KEY)
+
+router = APIRouter(prefix="/api/foerderplan", tags=["foerderplan"])
+
+ARTEN = ("allgemein", "fach")
+ERREICHT = ("", "ja", "teilweise", "nein")
+ELTERN_WEGE = ("", "persoenlich", "telefon", "schriftlich")
+MAX_ZIELE = 40
+MAX_TEXT = 4000
+MAX_KURZ = 400
+
+# Textfelder des Plans (Kopf der Vorlage: Staerken … Aussenschulisches).
+TEXTFELDER = ("staerken", "foerderbereiche", "interessen", "besonderheiten",
+              "absprache_lehrkraft", "absprache_kind", "ausserschulisch",
+              "bisherige_massnahmen", "familie", "zusammenarbeit_eltern")
+
+
+def _t(x, n=MAX_TEXT) -> str:
+    return x.strip()[:n] if isinstance(x, str) else ""
+
+
+def _inhalt(roh) -> dict:
+    """Die Form pruefen und kuerzen — Inhalte nie bewerten."""
+    if roh is None:
+        roh = {}
+    if not isinstance(roh, dict):
+        raise HTTPException(400, "Inhalt muss ein Objekt sein")
+    out = {k: _t(roh.get(k)) for k in TEXTFELDER}
+    ziele = roh.get("ziele") or []
+    if not isinstance(ziele, list) or len(ziele) > MAX_ZIELE:
+        raise HTTPException(400, f"Höchstens {MAX_ZIELE} Förderziele je Plan")
+    zs = []
+    for z in ziele:
+        if not isinstance(z, dict):
+            raise HTTPException(400, "Förderziel ungültig")
+        erreicht = z.get("erreicht") if z.get("erreicht") in ERREICHT else ""
+        zs.append({
+            "bereich": _t(z.get("bereich"), MAX_KURZ),
+            "ausgangslage": _t(z.get("ausgangslage"), 2000),
+            "ziel": _t(z.get("ziel"), 2000),
+            "massnahme": _t(z.get("massnahme"), 2000),
+            "zeitraum": _t(z.get("zeitraum"), 100),
+            "ergebnis": _t(z.get("ergebnis"), 2000),
+            "erreicht": erreicht,
+        })
+    out["ziele"] = zs
+    e = roh.get("eltern") if isinstance(roh.get("eltern"), dict) else {}
+    out["eltern"] = {"datum": _t(e.get("datum"), 10),
+                     "weg": e.get("weg") if e.get("weg") in ELTERN_WEGE else ""}
+    return out
+
+
+class PlanIn(BaseModel):
+    person_id: Optional[int] = None
+    kurs_id: Optional[int] = None
+    art: str = "fach"
+    fach: str = ""
+    von: str = ""
+    bis: str = ""
+    inhalt: Optional[dict] = None
+
+
+class PlanOut(BaseModel):
+    id: int
+    person_id: int
+    person_name: str = ""
+    kurs_id: Optional[int] = None
+    art: str
+    fach: str = ""
+    von: str = ""
+    bis: str = ""
+    ziele: int = 0
+    erreicht: int = 0
+    inhalt: Optional[dict] = None
+
+
+def _datum(s) -> str:
+    """JJJJ-MM-TT oder leer — ein Tippfehler im Datum verwirft nicht den Plan."""
+    s = (s or "").strip()[:10]
+    if len(s) == 10 and s[4] == "-" and s[7] == "-" and (s[:4] + s[5:7] + s[8:]).isdigit():
+        return s
+    return ""
+
+
+async def _person(db: AsyncSession, user: User, pid: Optional[int]) -> Person:
+    p = await db.get(Person, pid) if pid else None
+    if not p or p.owner_id != user.id or p.deleted_at is not None:
+        raise HTTPException(404, "Kind nicht gefunden")
+    return p
+
+
+async def _kurs_ok(db: AsyncSession, user: User, kid: Optional[int]) -> Optional[int]:
+    if not kid:
+        return None
+    k = await db.get(Kurs, kid)
+    if not k or k.owner_id != user.id:
+        raise HTTPException(404, "Kurs nicht gefunden")
+    return k.id
+
+
+def _out(pl: Foerderplan, name: str, voll: bool) -> PlanOut:
+    inh = pl.inhalt or {}
+    ziele = inh.get("ziele") or []
+    return PlanOut(
+        id=pl.id, person_id=pl.person_id, person_name=name, kurs_id=pl.kurs_id, art=pl.art,
+        fach=pl.fach or "", von=pl.von or "", bis=pl.bis or "", ziele=len(ziele),
+        erreicht=sum(1 for z in ziele if z.get("erreicht") == "ja"),
+        inhalt=_inhalt(inh) if voll else None)
+
+
+async def _eigener(db: AsyncSession, user: User, plan_id: int) -> Foerderplan:
+    pl = await db.get(Foerderplan, plan_id)
+    if not pl or pl.owner_id != user.id:
+        raise HTTPException(404, "Förderplan nicht gefunden")
+    return pl
+
+
+@router.get("", response_model=List[PlanOut])
+async def liste(person_id: Optional[int] = None, user: User = Depends(require_module),
+                db: AsyncSession = Depends(get_db)):
+    """Die Plaene der Lehrkraft — ohne Inhalt (die Liste braucht nur Zahlen).
+    Kinder im Papierkorb erscheinen nicht."""
+    q = (select(Foerderplan, Person.name).join(Person, Person.id == Foerderplan.person_id)
+         .where(Foerderplan.owner_id == user.id, Person.deleted_at.is_(None)))
+    if person_id:
+        q = q.where(Foerderplan.person_id == person_id)
+    zeilen = (await db.execute(q.order_by(Person.name, Foerderplan.id))).all()
+    return [_out(pl, name, False) for pl, name in zeilen]
+
+
+@router.post("", response_model=PlanOut, status_code=201)
+async def anlegen(body: PlanIn, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    p = await _person(db, user, body.person_id)
+    if body.art not in ARTEN:
+        raise HTTPException(400, "Art muss „allgemein“ oder „fach“ sein")
+    pl = Foerderplan(owner_id=user.id, person_id=p.id, kurs_id=await _kurs_ok(db, user, body.kurs_id),
+                     art=body.art, fach=(body.fach or "").strip()[:60] if body.art == "fach" else "",
+                     von=_datum(body.von), bis=_datum(body.bis), inhalt=_inhalt(body.inhalt))
+    db.add(pl)
+    await db.commit()
+    await db.refresh(pl)
+    return _out(pl, p.name, True)
+
+
+@router.get("/{plan_id}", response_model=PlanOut)
+async def lesen(plan_id: int, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    pl = await _eigener(db, user, plan_id)
+    p = await db.get(Person, pl.person_id)
+    return _out(pl, p.name if p else "", True)
+
+
+@router.put("/{plan_id}", response_model=PlanOut)
+async def aendern(plan_id: int, body: PlanIn, user: User = Depends(require_module),
+                  db: AsyncSession = Depends(get_db)):
+    pl = await _eigener(db, user, plan_id)
+    if body.art not in ARTEN:
+        raise HTTPException(400, "Art muss „allgemein“ oder „fach“ sein")
+    pl.art = body.art
+    pl.fach = (body.fach or "").strip()[:60] if body.art == "fach" else ""
+    pl.kurs_id = await _kurs_ok(db, user, body.kurs_id)
+    pl.von, pl.bis = _datum(body.von), _datum(body.bis)
+    if body.inhalt is not None:
+        pl.inhalt = _inhalt(body.inhalt)
+    await db.commit()
+    await db.refresh(pl)
+    p = await db.get(Person, pl.person_id)
+    return _out(pl, p.name if p else "", True)
+
+
+@router.post("/{plan_id}/kopie", response_model=PlanOut, status_code=201)
+async def kopie(plan_id: int, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    """Fortschreiben: die naechste Fassung beginnt mit dem Stand der letzten.
+    Ergebnisse und Erreicht-Haken werden geleert, Ziele und Ausgangslage bleiben."""
+    pl = await _eigener(db, user, plan_id)
+    inh = _inhalt(pl.inhalt)
+    for z in inh["ziele"]:
+        z["ergebnis"], z["erreicht"] = "", ""
+    inh["eltern"] = {"datum": "", "weg": ""}
+    neu = Foerderplan(owner_id=user.id, person_id=pl.person_id, kurs_id=pl.kurs_id, art=pl.art,
+                      fach=pl.fach, von="", bis="", inhalt=inh)
+    db.add(neu)
+    await db.commit()
+    await db.refresh(neu)
+    p = await db.get(Person, neu.person_id)
+    return _out(neu, p.name if p else "", True)
+
+
+@router.delete("/{plan_id}", status_code=204)
+async def loeschen(plan_id: int, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
+    pl = await _eigener(db, user, plan_id)
+    await db.delete(pl)
+    await db.commit()

@@ -478,6 +478,12 @@ async def _daten_anlegen(Sitzung, user_id: int) -> dict:
         ids["reihe_id"] = r.json().get("id")
         await _ruf("POST", f"/api/reihen/{ids['reihe_id']}/stunden",
                    {"titel": "ZZ-Leck Stunde", "notizen": "x", "naechstes_mal": "y"})
+    # Ein Foerderplan: ohne ID lief `/api/foerderplan/{plan_id}` nie durch den Rundlauf.
+    if ids.get("person_id"):
+        r = await _ruf("POST", "/api/foerderplan", {"person_id": ids["person_id"], "art": "fach", "fach": "Mathematik",
+                                                    "inhalt": {"staerken": "x", "ziele": [{"bereich": "a", "ziel": "b"}]}})
+        if r.status in (200, 201):
+            ids["plan_id"] = r.json().get("id")
     # Material laedt per multipart hoch — hier direkt in die Datenbank, das
     # Hochladen selbst prueft `test_material.py`.
     if ids.get("topic_id"):
@@ -497,7 +503,7 @@ async def _daten_anlegen(Sitzung, user_id: int) -> dict:
     # statt einen halben Rundlauf als Erfolg zu melden.
     fehlt = [name for name in ("topic_id", "folder_id", "deck_id", "token", "ladder_id",
                                "method_id", "category_id", "work_id", "cd_code", "ics_token",
-                               "tafel_id", "aufgabe_id", "material_id", "reihe_id")
+                               "tafel_id", "aufgabe_id", "material_id", "reihe_id", "plan_id")
              if not ids.get(name)]
     assert not fehlt, f"Aufbau unvollständig, diese Testdaten fehlen: {fehlt}"
     assert len(veroeffentlicht) == 4, (

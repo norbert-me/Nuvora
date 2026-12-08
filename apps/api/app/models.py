@@ -1666,6 +1666,31 @@ class SegelStatus(Base):
     stage: Mapped[str] = mapped_column(String(10), default="", server_default="")  # hafen|kueste|meer|welt
 
 
+class Foerderplan(Base):
+    """Modul Foerderplan: ein individueller Foerderplan zu einem Kind.
+
+    Haengt an der PERSON (nicht an einer Klassenzeile): derselbe Plan gilt, egal
+    in welchem Kurs das Kind sitzt. `art` ist „allgemein" (soziale Kompetenzen,
+    Arbeitsverhalten) oder „fach" (Fach + Kompetenzbereiche). Der gesamte Inhalt
+    steht verschluesselt in EINEM Feld: Ausgangslage, Ziele und Massnahmen zu
+    einem Kind sind DSGVO Art. 9 und kommen in keinen Export. Es gibt keine
+    Abfrage, die in einem einzelnen Textfeld sucht.
+    """
+    __tablename__ = "foerderplaene"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("persons.id", ondelete="CASCADE"), index=True)
+    kurs_id: Mapped[Optional[int]] = mapped_column(ForeignKey("kurse.id", ondelete="SET NULL"), nullable=True, index=True)
+    art: Mapped[str] = mapped_column(String(20), default="fach", server_default="fach")
+    fach: Mapped[str] = mapped_column(String(60), default="", server_default="")
+    von: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    bis: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    inhalt: Mapped[Optional[dict]] = mapped_column(EncJSON("foerderplaene.inhalt"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
 class Reihe(Base):
     """Modul Reihen: eine Unterrichtsreihe als Vorlage — Folge von Stunden mit
     Thema, Ablauf, Material und Notizen fuers naechste Mal. Gehoert der Lehrkraft,

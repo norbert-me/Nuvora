@@ -1,0 +1,117 @@
+"""Modul Foerderplan: Form-Pruefung, Besitz, Verschluesselung, Fortschreiben."""
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import text
+
+from app.models import Kurs, Person, User, UserModule
+from app.routers import foerderplan as F
+
+
+async def _konto(s, mail="f@b.de", module=("foerderplan",)):
+    u = User(email=mail, password_hash="x", name="L")
+    s.add(u)
+    await s.flush()
+    for m in module:
+        s.add(UserModule(user_id=u.id, module_key=m))
+    p = Person(owner_id=u.id, name="Anna Test")
+    s.add(p)
+    await s.commit()
+    return u, p
+
+
+def _plan(p, **kw):
+    inh = {"staerken": "Kopfrechnen", "ziele": [{"bereich": "Brüche", "ausgangslage": "38 %", "ziel": "kürzen",
+                                                  "massnahme": "Partner", "zeitraum": "6 Wochen"}]}
+    return F.PlanIn(person_id=p.id, art="fach", fach="Mathematik", von="2026-09-01", bis="2027-01-31",
+                    inhalt=inh, **kw)
+
+
+@pytest.mark.asyncio
+async def test_ohne_modul_dicht(s):
+    u, _ = await _konto(s, module=())
+    with pytest.raises(HTTPException) as f:
+        await F.require_module(user=u, db=s)
+    assert f.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_anlegen_lesen_aendern(s):
+    u, p = await _konto(s)
+    pl = await F.anlegen(_plan(p), user=u, db=s)
+    d = await F.lesen(pl.id, user=u, db=s)
+    assert d.person_name == "Anna Test" and d.fach == "Mathematik"
+    assert d.inhalt["ziele"][0]["ziel"] == "kürzen" and d.inhalt["staerken"] == "Kopfrechnen"
+    d.inhalt["ziele"][0]["erreicht"] = "ja"
+    neu = await F.aendern(pl.id, F.PlanIn(art="allgemein", fach="ignoriert", inhalt=d.inhalt), user=u, db=s)
+    assert neu.art == "allgemein" and neu.fach == "", "ein allgemeiner Plan hat kein Fach"
+    assert neu.erreicht == 1 and neu.ziele == 1
+
+
+@pytest.mark.asyncio
+async def test_form_wird_geprueft_inhalt_nicht(s):
+    u, p = await _konto(s)
+    with pytest.raises(HTTPException) as f:
+        await F.anlegen(F.PlanIn(person_id=p.id, art="irgendwas"), user=u, db=s)
+    assert f.value.status_code == 400
+    with pytest.raises(HTTPException):
+        await F.anlegen(F.PlanIn(person_id=p.id, inhalt={"ziele": [{}] * (F.MAX_ZIELE + 1)}), user=u, db=s)
+    pl = await F.anlegen(F.PlanIn(person_id=p.id, fach="Latein", von="morgen",
+                                  inhalt={"ziele": [{"erreicht": "vielleicht", "ziel": "x" * 5000}], "fremd": "weg"}),
+                         user=u, db=s)
+    d = await F.lesen(pl.id, user=u, db=s)
+    assert d.fach == "Latein", "ein frei getipptes Fach bleibt gültig"
+    assert d.von == "", "ein Tippfehler im Datum verwirft nicht den Plan"
+    assert d.inhalt["ziele"][0]["erreicht"] == "" and len(d.inhalt["ziele"][0]["ziel"]) == 2000
+    assert "fremd" not in d.inhalt
+
+
+@pytest.mark.asyncio
+async def test_fremdes_kind_und_fremder_plan(s):
+    u, p = await _konto(s)
+    v, q = await _konto(s, mail="g@b.de")
+    with pytest.raises(HTTPException) as f:
+        await F.anlegen(_plan(q), user=u, db=s)
+    assert f.value.status_code == 404
+    pl = await F.anlegen(_plan(p), user=u, db=s)
+    for aufruf in (F.lesen(pl.id, user=v, db=s), F.loeschen(pl.id, user=v, db=s)):
+        with pytest.raises(HTTPException) as f:
+            await aufruf
+        assert f.value.status_code == 404
+    assert await F.liste(user=v, db=s) == []
+    k = Kurs(owner_id=v.id, name="fremd")
+    s.add(k)
+    await s.commit()
+    with pytest.raises(HTTPException):
+        await F.anlegen(_plan(p, kurs_id=k.id), user=u, db=s)
+
+
+@pytest.mark.asyncio
+async def test_inhalt_liegt_verschluesselt(s):
+    u, p = await _konto(s)
+    pl = await F.anlegen(_plan(p), user=u, db=s)
+    roh = (await s.execute(text("SELECT inhalt FROM foerderplaene WHERE id = :i"), {"i": pl.id})).scalar_one()
+    assert roh.startswith("enc1:") and "Kopfrechnen" not in roh and "kürzen" not in roh
+
+
+@pytest.mark.asyncio
+async def test_liste_ohne_inhalt_und_ohne_geloeschtes_kind(s):
+    from datetime import datetime, timezone
+    u, p = await _konto(s)
+    await F.anlegen(_plan(p), user=u, db=s)
+    liste = await F.liste(user=u, db=s)
+    assert len(liste) == 1 and liste[0].inhalt is None and liste[0].ziele == 1
+    p.deleted_at = datetime.now(timezone.utc)
+    await s.commit()
+    assert await F.liste(user=u, db=s) == [], "Kinder im Papierkorb erscheinen nicht"
+
+
+@pytest.mark.asyncio
+async def test_fortschreiben_leert_ergebnisse(s):
+    u, p = await _konto(s)
+    pl = await F.anlegen(F.PlanIn(person_id=p.id, inhalt={"ziele": [
+        {"ziel": "a", "ergebnis": "geschafft", "erreicht": "ja"}], "eltern": {"datum": "2026-10-01", "weg": "telefon"}}),
+        user=u, db=s)
+    k = await F.kopie(pl.id, user=u, db=s)
+    z = k.inhalt["ziele"][0]
+    assert z["ziel"] == "a" and z["ergebnis"] == "" and z["erreicht"] == ""
+    assert k.inhalt["eltern"] == {"datum": "", "weg": ""} and k.id != pl.id

@@ -90,6 +90,7 @@ MODUL_PREFIX = {
     "pap": "/api/pap",
     "waage": "/api/waage",
     "reihen": "/api/reihen",
+    "foerderplan": "/api/foerderplan",
     "rennen": None,
     "tafel": "/api/tafel",
     "mathespiele": None,

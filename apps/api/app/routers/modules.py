@@ -441,6 +441,25 @@ REGISTRY: List[ModuleDef] = [
         stage="beta",
     ),
     ModuleDef(
+        key="foerderplan",
+        group="organisation",
+        name="Förderplan",
+        description=(
+            "Individuelle Förderpläne nach dem Muster der Hessischen "
+            "Mustervorlagen: je Kind ein allgemeiner Plan (soziale Kompetenzen, "
+            "Arbeitsverhalten) oder ein Fachplan mit Kompetenzbereichen — "
+            "Vorlagen für Mathematik (Mathe sicher können) und Informatik, "
+            "weitere Fächer frei. Ausgangslage, Ziele, Maßnahmen, Zeitraum und "
+            "Ergebnis stehen in einer Tabelle; Stärken, Absprachen und "
+            "Elterninformation dazu. Die Ausgangslage lässt sich aus Themenstand "
+            "und Noten vorschlagen, wenn die Module laufen. Ausdruck im Layout "
+            "der Vorlage mit Unterschriftszeilen. Die Inhalte liegen "
+            "verschlüsselt und stehen in keinem Export."
+        ),
+        path="/foerderplan",
+        stage="beta",
+    ),
+    ModuleDef(
         key="rennen",
         group="unterricht",
         name="KI-Rennen",

@@ -1385,6 +1385,22 @@ def probe_reihen(api, u):
     return "Reihe mit zwei Stunden, Reihenfolge gemerkt, Kopie, Papierkorb"
 
 
+def probe_foerderplan(api, u):
+    # Plan zu einem Kind anlegen, Ziel eintragen, wiederlesen, fortschreiben, loeschen.
+    kind = api.call("POST", "/api/personen", {"name": f"{PRAEFIX} Foerderkind"}, erwartet=(200, 201))
+    pl = api.call("POST", "/api/foerderplan", {"person_id": kind["id"], "art": "fach", "fach": "Mathematik",
+                  "inhalt": {"staerken": "Kopfrechnen", "ziele": [{"bereich": "Brueche", "ziel": "Brueche am Zahlenstrahl"}]}},
+                  erwartet=(201,))
+    d = api.call("GET", f"/api/foerderplan/{pl['id']}", erwartet=(200,))
+    if d["inhalt"]["ziele"][0]["ziel"] != "Brueche am Zahlenstrahl" or d["inhalt"]["staerken"] != "Kopfrechnen":
+        raise AssertionError("Foerderplan nicht gespeichert")
+    k = api.call("POST", f"/api/foerderplan/{pl['id']}/kopie", erwartet=(201,))
+    api.call("DELETE", f"/api/foerderplan/{k['id']}", erwartet=(204,))
+    api.call("DELETE", f"/api/foerderplan/{pl['id']}", erwartet=(204,))
+    api.call("DELETE", f"/api/personen/{kind['id']}", erwartet=(200, 204))
+    return "Plan anlegen, Ziel gelesen, fortschreiben, loeschen"
+
+
 def probe_unterrichtsplanung(api, u):
     # Das Modul ist die Einstiegs-/Methodensammlung. Die frueher hier gepruefte
     # Wochenplanung (/api/planung) gibt es nicht mehr: die Jahresplanung liegt
@@ -1456,6 +1472,7 @@ PROBEN = {
     "zahlenstrahl": None,
     "waage": probe_waage,
     "reihen": probe_reihen,
+    "foerderplan": probe_foerderplan,
     "rennen": None,
 }
 

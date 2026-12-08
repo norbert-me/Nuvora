@@ -222,6 +222,7 @@ def endpunkte(u):
         "reihen": [
             ("GET", "/api/reihen"),
         ],
+        "foerderplan": [("GET", "/api/foerderplan")],
         "rennen": [],
     }
 
@@ -257,6 +258,7 @@ def tore(u):
         "zahlenstrahl": [],
         "waage": [("GET", "/api/waage/aufgaben")],
         "reihen": [("GET", "/api/reihen")],
+        "foerderplan": [("GET", "/api/foerderplan")],
         "rennen": [],
     }
 
@@ -1429,6 +1431,29 @@ def inhalt_waage(api, u, spuren):
     return "Blatt, Loesung ueber den Zugang, falscher Weg nicht als geloest gezaehlt"
 
 
+def inhalt_foerderplan(api, u, spuren):
+    """Plan schreiben, unabhaengig neu lesen, Wert vergleichen — und dass der
+    Inhalt nicht in der Liste steht (die braucht nur Zahlen)."""
+    kind = api.call("POST", "/api/personen", {"name": "ZZ-Selbsttest Foerderkind"}, erwartet=(201,))
+    spuren.append(("Foerderkind", lambda: api.call("DELETE", f"/api/personen/{kind['id']}", erwartet=(200, 204, 404))))
+    pl = api.call("POST", "/api/foerderplan", {
+        "person_id": kind["id"], "art": "fach", "fach": "Informatik", "von": "2026-09-01", "bis": "2027-01-31",
+        "inhalt": {"staerken": "Logik", "ziele": [
+            {"bereich": "Algorithmen", "ausgangslage": "Schleifen unklar", "ziel": "for-Schleife erklaeren",
+             "massnahme": "Partnerarbeit", "zeitraum": "6 Wochen", "erreicht": "teilweise"}]},
+    }, erwartet=(201,))
+    spuren.append(("Foerderplan", lambda: api.call("DELETE", f"/api/foerderplan/{pl['id']}", erwartet=(204, 404))))
+    d = api.call("GET", f"/api/foerderplan/{pl['id']}", erwartet=(200,))
+    z = d["inhalt"]["ziele"][0]
+    if (d["fach"], d["bis"], z["ziel"], z["erreicht"]) != ("Informatik", "2027-01-31", "for-Schleife erklaeren", "teilweise"):
+        raise AssertionError(f"Foerderplan nach dem Lesen anders: {d}")
+    liste = api.call("GET", f"/api/foerderplan?person_id={kind['id']}", erwartet=(200,))
+    if len(liste) != 1 or liste[0]["ziele"] != 1 or liste[0].get("inhalt"):
+        raise AssertionError(f"Liste soll Zahlen ohne Inhalt zeigen: {liste}")
+    api.call("POST", "/api/foerderplan", {"person_id": kind["id"], "art": "irgendwas"}, erwartet=(400,))
+    return "Plan mit Ziel geschrieben und gelesen, Liste ohne Inhalt, falsche Art abgelehnt"
+
+
 INHALT = {
     "cardvote": inhalt_cardvote,
     "lernpfad": inhalt_lernpfad,
@@ -1447,6 +1472,7 @@ INHALT = {
     "zahlenstrahl": None,
     "waage": inhalt_waage,
     "reihen": inhalt_reihen,
+    "foerderplan": inhalt_foerderplan,
     "rennen": None,
 }
 

@@ -54,6 +54,7 @@ MODULE: dict[str, tuple[str, ...]] = {
     "waage": ("waage_aufgaben", "waage_abgaben"),
     "tafel": ("tafel_boards",),
     "reihen": ("reihen", "reihen_stunden"),
+    "foerderplan": ("foerderplaene",),
 }
 
 # Gehören keiner Lehrkraft oder sind Zugangsdaten der Installation — nie Teil einer Wiederherstellung.
