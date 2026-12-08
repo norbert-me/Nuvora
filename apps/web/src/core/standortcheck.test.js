@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { AUFGABEN, BLOECKE, aufgabenFuer, auswerten, bruchLesen, pruefe, zahlLesen } from "./standortcheck.js";
+import { AUFGABEN, BLOECKE, aufgabenFuer, auswerten, bruchLesen, pruefe, quelleFuer, zahlLesen } from "./standortcheck.js";
 import { bereicheFuer, einKey } from "./foerdervorlagen.js";
 
 describe("Standortcheck", () => {
@@ -8,10 +8,10 @@ describe("Standortcheck", () => {
     for (const a of AUFGABEN) expect(vorlage.has(einKey(a.bereich, a.aussage)), `${a.id}: ${a.bereich} | ${a.aussage}`).toBe(true);
   });
   it("drei kurze Blöcke, jede Aufgabe gehört zu einem, die Nummern sind eindeutig", () => {
-    expect(BLOECKE.map((b) => b.key)).toEqual(["zahlen", "brueche", "dezimal"]);
-    for (const b of BLOECKE) { const n = aufgabenFuer(b.key).length; expect(n).toBeGreaterThan(5); expect(n).toBeLessThanOrEqual(12); }
+    expect(BLOECKE.map((b) => b.key)).toEqual(["zahlen", "brueche", "dezimal", "sek1"]);
+    for (const b of BLOECKE) { const n = aufgabenFuer(b.key).length; expect(n).toBeGreaterThan(5); expect(n).toBeLessThanOrEqual(15); }
     expect(new Set(AUFGABEN.map((a) => a.id)).size).toBe(AUFGABEN.length);
-    expect(aufgabenFuer("zahlen").length + aufgabenFuer("brueche").length + aufgabenFuer("dezimal").length).toBe(AUFGABEN.length);
+    expect(BLOECKE.reduce((s, b) => s + aufgabenFuer(b.key).length, 0)).toBe(AUFGABEN.length);
   });
   it("Zahlen lesen: Komma, Punkt, Tausenderlücke, Minus", () => {
     expect(zahlLesen("13,65")).toBe(13.65);
@@ -54,5 +54,46 @@ describe("Standortcheck", () => {
     expect(Object.values(e.ratings).sort()).toEqual([0, 2]);
     expect(e.ratings[einKey(aufg[0].bereich, aufg[0].aussage)]).toBe(2);
     expect(auswerten(aufg, {}).richtig).toBe(0);
+  });
+});
+
+describe("Sek I (LISUM, Niveaustufen E–G)", () => {
+  const sek = aufgabenFuer("sek1");
+  it("jede Aufgabe trägt ihre Niveaustufe, E vor F vor G", () => {
+    expect(sek.every((a) => ["E", "F", "G"].includes(a.niveau))).toBe(true);
+    const reihenfolge = sek.map((a) => a.niveau).join("");
+    expect(reihenfolge).toBe([...reihenfolge].sort().join(""));
+  });
+  it("Zahlenreihen: Semikolon, Leerzeichen, Komma als Dezimalzeichen", () => {
+    const r = sek.find((a) => a.typ === "reihe");
+    expect(pruefe(r, "−6; −5; −0,5; 0,4; 5; 6")).toBe(true);
+    expect(pruefe(r, "-6 -5 -0,5 0,4 5 6")).toBe(true);
+    expect(pruefe(r, "−5; −6; −0,5; 0,4; 5; 6")).toBe(false);
+    expect(pruefe(r, "−6; −5; −0,5; 0,4; 5")).toBe(false);
+    expect(pruefe(r, "")).toBe(false);
+  });
+  it("Rechenwerte stimmen nach", () => {
+    expect(2400 * 0.8 ** 3).toBeCloseTo(1228.8);
+    expect(3.375 ** (1 / 3)).toBeCloseTo(1.5);
+    expect((-2) ** 5).toBe(-32);
+    expect(15 - 15 * 0.1).toBe(13.5);
+    expect(300 - 300 * 0.7).toBeCloseTo(90);
+    expect(Math.sqrt(16)).toBe(4);
+  });
+  it("mehrere Aufgaben je Teilkompetenz: sicher nur, wenn alle richtig sind, und die Stufen werden gezählt", () => {
+    const e = auswerten(sek, Object.fromEntries(sek.map((a) => [a.id, a.typ === "zahl" ? String(a.loesung) : a.typ === "reihe" ? a.loesung.join(";") : a.loesung])));
+    expect(e.richtig).toBe(sek.length);
+    expect(Object.values(e.ratings).every((x) => x === 2)).toBe(true);
+    const eins = sek.filter((a) => a.aussage === "Vorzeichenregeln herleiten und anwenden");
+    expect(eins).toHaveLength(2);
+    const halb = auswerten(sek, { [eins[0].id]: "4", [eins[1].id]: "7" });
+    expect(Object.entries(halb.ratings).find(([k]) => k.endsWith("Vorzeichenregeln herleiten und anwenden"))[1]).toBe(0);
+    expect(halb.niveaus.E.n).toBe(sek.filter((a) => a.niveau === "E").length);
+    expect(halb.niveaus.E.r).toBe(1);
+  });
+  it("die Namensnennung stimmt zum Block", () => {
+    expect(quelleFuer("sek1")).toContain("LISUM");
+    expect(quelleFuer("sek1")).toContain("CC BY-SA 4.0");
+    expect(quelleFuer("zahlen")).toContain("Mathe sicher können");
   });
 });

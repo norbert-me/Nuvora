@@ -1597,6 +1597,7 @@ export default {
   "foerder.raster.beleg": "Nivel de {{n}} tema(s)",
   "foerder.diag.teil.check": "Check de nivel",
   "foerder.check.einleitung": "Un check corto en pantalla: pocas tareas por bloque, resumidas de las pruebas de nivel de «Mathe sicher können». Al final cada subcompetencia es «segura» o «aún no segura» — con un clic pasa al plan de apoyo del alumno.",
+  "foerder.check.hochhaus": "Test del rascacielos (números hasta 100)",
   "foerder.check.block": "Bloque",
   "foerder.check.aufgaben": "{{n}} tareas",
   "foerder.check.antwort": "Respuesta",

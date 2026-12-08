@@ -10,7 +10,6 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Segment, cardStyle, btnPrimary, btnSecondary, panelStyle, sectionLabel, segmentBtn } from "./Icons.jsx";
 import DiagnoseRaster from "./DiagnoseRaster.jsx";
-import HochhausTest from "./HochhausTest.jsx";
 import StandortCheck from "./StandortCheck.jsx";
 import { useAktiv } from "../core/modules.js";
 import { useLanguage } from "../i18n/index.jsx";
@@ -33,7 +32,7 @@ export default function FoerderDiagnose() {
   const [teil, setTeil] = useState("ueberblick");
   const Reiter = (
     <Segment style={{ marginBottom: 14 }}>
-      {["ueberblick", "check", "raster", "hochhaus"].map((k) => (
+      {["ueberblick", "check", "raster"].map((k) => (
         <button key={k} onClick={() => setTeil(k)} aria-pressed={teil === k}
           style={{ ...segmentBtn, fontWeight: teil === k ? 700 : 500, color: teil === k ? "var(--accent)" : "var(--text2)" }}>{t(`foerder.diag.teil.${k}`)}</button>
       ))}
@@ -41,7 +40,6 @@ export default function FoerderDiagnose() {
   );
   if (teil === "check") return <div>{Reiter}<StandortCheck /></div>;
   if (teil === "raster") return <div>{Reiter}<DiagnoseRaster /></div>;
-  if (teil === "hochhaus") return <div>{Reiter}<HochhausTest /></div>;
   return (
     <div>
       {Reiter}

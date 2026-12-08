@@ -11,23 +11,28 @@ import { useLanguage } from "../i18n/index.jsx";
 
 const H = 420, B = 150;
 
-export default function HochhausTest() {
+// Als Teil des Standortchecks kommt das Kind von außen (`kursId`/`personId`), dann entfallen die eigenen Auswahlfelder.
+export default function HochhausTest({ kursId: kursP, personId: personP, kopf = null }) {
   const { t } = useLanguage();
+  const extern = kursP !== undefined;
   const [kurse, setKurse] = useState([]);
-  const [kursId, setKursId] = useState("");
+  const [kursEigen, setKursEigen] = useState("");
   const [kinder, setKinder] = useState([]);
-  const [personId, setPersonId] = useState("");
+  const [personEigen, setPersonEigen] = useState("");
+  const kursId = extern ? kursP : kursEigen, setKursId = setKursEigen;
+  const personId = extern ? personP : personEigen, setPersonId = setPersonEigen;
   const [zahlen, setZahlen] = useState(null);       // null = nicht gestartet
   const [antworten, setAntworten] = useState([]);
   const [marke, setMarke] = useState(null);         // y der gesetzten Marke
   const [gespeichert, setGespeichert] = useState("");
   const svg = useRef(null);
 
-  useEffect(() => { hol("/api/kurse", []).then((d) => setKurse(Array.isArray(d) ? d : [])); }, []);
+  useEffect(() => { if (!extern) hol("/api/kurse", []).then((d) => setKurse(Array.isArray(d) ? d : [])); }, [extern]);
   useEffect(() => {
+    if (extern) return;
     setKinder([]); setPersonId("");
     if (kursId) hol(`/api/kurse/${kursId}/kinder`, []).then((d) => setKinder(Array.isArray(d) ? d.filter((k) => k.person_id) : []));
-  }, [kursId]);
+  }, [kursId, extern]);
 
   const nr = zahlen ? antworten.length : 0;
   const fertig = zahlen && nr >= zahlen.length;
@@ -60,7 +65,8 @@ export default function HochhausTest() {
     return (
       <div style={{ maxWidth: 560 }}>
         <p style={{ fontSize: 13, color: "var(--text2)", marginTop: 0 }}>{t("foerder.hoch.einleitung", { oben: OBEN, unten: UNTEN })}</p>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+        {kopf}
+        {!extern && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
           <select value={kursId} onChange={(e) => setKursId(e.target.value)} style={selectStyle} aria-label={t("foerder.raster.kurs")}>
             <option value="">{t("foerder.hoch.ohneKind")}</option>
             {kurse.map((k) => <option key={k.id} value={k.id}>{k.fach ? `${k.fach} · ` : ""}{k.name}</option>)}
@@ -71,7 +77,7 @@ export default function HochhausTest() {
               {kinder.map((k) => <option key={k.person_id} value={k.person_id}>{k.name}</option>)}
             </select>
           )}
-        </div>
+        </div>}
         <button onClick={neu} style={btnPrimary}>{t("foerder.hoch.start")}</button>
       </div>
     );

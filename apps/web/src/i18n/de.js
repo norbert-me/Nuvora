@@ -1581,6 +1581,7 @@ export default {
   "foerder.raster.beleg": "Stand aus {{n}} Thema/Themen",
   "foerder.diag.teil.check": "Standortcheck",
   "foerder.check.einleitung": "Ein kurzer Check am Bildschirm: wenige Aufgaben je Block, aus den Standortbestimmungen von „Mathe sicher können“ gekürzt. Am Ende steht je Teilkompetenz „sicher“ oder „noch nicht sicher“ — mit einem Klick im Förderplan des Kindes.",
+  "foerder.check.hochhaus": "Hochhaus-Test (Zahlenraum bis 100)",
   "foerder.check.block": "Block",
   "foerder.check.aufgaben": "{{n}} Aufgaben",
   "foerder.check.antwort": "Antwort",

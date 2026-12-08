@@ -17,6 +17,7 @@
 // Jede Aufgabe prüft EINE Teilkompetenz der Mathe-Vorlage des Förderplans (`bereich` und
 // `aussage` müssen dort wörtlich stehen — der Test `standortcheck.test.js` hält das fest).
 import { einKey } from "./foerdervorlagen.js";
+import { AUFGABEN_LISUM, QUELLE_LISUM } from "./standortcheckLisum.js";
 
 export const QUELLE = "Mathe sicher können (DZLM, TU Dortmund), CC BY-NC-SA 4.0 — Aufgaben gekürzt und für den Bildschirm angepasst";
 
@@ -24,10 +25,15 @@ export const BLOECKE = [
   { key: "zahlen", name: "Natürliche Zahlen" },
   { key: "brueche", name: "Brüche und Prozente" },
   { key: "dezimal", name: "Dezimalzahlen" },
+  { key: "sek1", name: "Sek I: Zahlen und Operationen (Niveaustufen E–G)" },
 ];
 
+/** Namensnennung je Block: die Aufgaben stammen aus zwei Quellen mit verschiedener Lizenz. */
+export const quelleFuer = (block) => (block === "sek1" ? QUELLE_LISUM : QUELLE);
+
 // typ: "zahl" (Zahl eintippen), "bruch" (Bruch a/b; exakt = genau diese Darstellung, sonst gleicher Wert),
-//      "wahl" (eine Antwort ankreuzen, loesung = Index), "strahl" (Stelle auf dem Zahlenstrahl anklicken).
+//      "wahl" (eine Antwort ankreuzen, loesung = Index), "strahl" (Stelle auf dem Zahlenstrahl anklicken),
+//      "reihe" (Zahlen der Reihe nach, mit Semikolon oder Leerzeichen getrennt; loesung = Liste).
 const I = (block, bereich, aussage, typ, frage, loesung, extra = {}) => ({ block, bereich, aussage, typ, frage, loesung, ...extra });
 
 export const AUFGABEN = [
@@ -74,7 +80,7 @@ export const AUFGABEN = [
   I("dezimal", "D4 · Dezimalzahlen multiplizieren und dividieren", "Mit Zehnerzahlen multiplizieren und dividieren", "zahl", "37,2 · 100 = ?", 3720),
   I("dezimal", "D4 · Dezimalzahlen multiplizieren und dividieren", "Mit natürlichen Zahlen multiplizieren und dividieren", "zahl", "0,6 · 4 = ?", 2.4),
   I("dezimal", "DB · Dezimalzahlen und Brüche", "Einfache Dezimalzahlen und Brüche ineinander umwandeln", "bruch", "Schreibe 0,25 als Bruch, soweit wie möglich gekürzt.", "1/4", { exakt: true }),
-].map((a, i) => ({ id: i + 1, ...a }));
+].concat(AUFGABEN_LISUM).map((a, i) => ({ id: i + 1, ...a }));
 
 export const aufgabenFuer = (block) => AUFGABEN.filter((a) => a.block === block);
 
@@ -100,6 +106,10 @@ export function pruefe(a, antwort) {
   if (a.typ === "wahl") return Number(antwort) === a.loesung;
   if (a.typ === "strahl") return Math.abs(Number(antwort) - a.loesung.ziel) <= a.loesung.toleranz;
   if (a.typ === "zahl") { const z = zahlLesen(antwort); return z !== null && gleich(z, a.loesung); }
+  if (a.typ === "reihe") {
+    const z = String(antwort).split(/[;\s]+/).filter(Boolean).map(zahlLesen);
+    return z.length === a.loesung.length && z.every((x, i) => x !== null && gleich(x, a.loesung[i]));
+  }
   if (a.typ === "bruch") {
     const b = bruchLesen(antwort), l = bruchLesen(a.loesung);
     if (!b || !l) return false;
@@ -113,13 +123,16 @@ export function pruefe(a, antwort) {
  * eine Aufgabe je Teilkompetenz sagt „ja“ oder „nein“, kein „teils“), Zähler und je Aufgabe das Urteil.
  */
 export function auswerten(aufgaben, antworten) {
-  const ratings = {}, urteile = [];
+  const ratings = {}, urteile = [], niveaus = {};
   let richtig = 0;
   for (const a of aufgaben) {
     const ok = pruefe(a, antworten[a.id]);
     if (ok) richtig += 1;
-    ratings[einKey(a.bereich, a.aussage)] = ok ? 2 : 0;
-    urteile.push({ id: a.id, bereich: a.bereich, aussage: a.aussage, ok });
+    // Prüfen mehrere Aufgaben dieselbe Teilkompetenz, ist sie nur „sicher“, wenn ALLE stimmen.
+    const k = einKey(a.bereich, a.aussage);
+    ratings[k] = ratings[k] === 0 ? 0 : (ok ? 2 : 0);
+    urteile.push({ id: a.id, bereich: a.bereich, aussage: a.aussage, ok, niveau: a.niveau || "" });
+    if (a.niveau) { niveaus[a.niveau] = niveaus[a.niveau] || { r: 0, n: 0 }; niveaus[a.niveau].n += 1; if (ok) niveaus[a.niveau].r += 1; }
   }
-  return { ratings, richtig, gesamt: aufgaben.length, urteile };
+  return { ratings, richtig, gesamt: aufgaben.length, urteile, niveaus };
 }

@@ -7,7 +7,8 @@ import { hol } from "../core/melden.js";
 import { planErgaenzen } from "../core/foerderplanApi.js";
 import StandortCheckDruck from "./StandortCheckDruck.jsx";
 import { einKey } from "../core/foerdervorlagen.js";
-import { BLOECKE, QUELLE, aufgabenFuer, auswerten } from "../core/standortcheck.js";
+import { BLOECKE, aufgabenFuer, auswerten, quelleFuer } from "../core/standortcheck.js";
+import HochhausTest from "./HochhausTest.jsx";
 import { useLanguage } from "../i18n/index.jsx";
 
 const B = 420, H = 56;
@@ -90,7 +91,7 @@ export default function StandortCheck() {
           <button onClick={() => { setPapier(false); setHaken({}); setGespeichert(""); }} style={btnSecondary}>{t("foerder.hoch.ende")}</button>
           {gespeichert && <span style={{ fontSize: 13, color: gespeichert === "fehler" ? C.danger : "var(--text2)" }}>{t(`foerder.hoch.gespeichert.${gespeichert}`)}</span>}
         </div>
-        <p style={{ fontSize: 11, color: "var(--text3)", margin: "14px 0 0" }}>{QUELLE}</p>
+        <p style={{ fontSize: 11, color: "var(--text3)", margin: "14px 0 0" }}>{quelleFuer(block)}</p>
       </div>
     );
   }
@@ -102,6 +103,7 @@ export default function StandortCheck() {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
           <select value={block} onChange={(e) => setBlock(e.target.value)} style={selectStyle} aria-label={t("foerder.check.block")}>
             {BLOECKE.map((b) => <option key={b.key} value={b.key}>{b.name} · {t("foerder.check.aufgaben", { n: aufgabenFuer(b.key).length })}</option>)}
+            <option value="hochhaus">{t("foerder.check.hochhaus")}</option>
           </select>
           <select value={kursId} onChange={(e) => setKursId(e.target.value)} style={selectStyle} aria-label={t("foerder.raster.kurs")}>
             <option value="">{t("foerder.hoch.ohneKind")}</option>
@@ -114,13 +116,14 @@ export default function StandortCheck() {
             </select>
           )}
         </div>
+        {block === "hochhaus" ? <HochhausTest kursId={kursId} personId={personId} /> : <>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button onClick={start} style={btnPrimary}>{t("foerder.check.amBildschirm")}</button>
           <button onClick={() => setDruck({ loesung: false })} style={btnSecondary}><Icon d={ICONS.print} size={15} /> {t("foerder.check.a4")}</button>
           <button onClick={() => setDruck({ loesung: true })} style={btnSecondary}>{t("foerder.check.a4Loesung")}</button>
           <button onClick={() => { setPapier(true); setHaken({}); setGespeichert(""); }} style={btnSecondary}>{t("foerder.check.vomPapier")}</button>
         </div>
-        <p style={{ fontSize: 11, color: "var(--text3)", margin: "14px 0 0" }}>{QUELLE}</p>
+        <p style={{ fontSize: 11, color: "var(--text3)", margin: "14px 0 0" }}>{quelleFuer(block)}</p></>}
         {druck && <StandortCheckDruck block={block} mitLoesung={druck.loesung} />}
       </div>
     );
@@ -145,7 +148,7 @@ export default function StandortCheck() {
           <button onClick={() => setAufgaben(null)} style={btnSecondary}>{t("foerder.hoch.ende")}</button>
           {gespeichert && <span style={{ fontSize: 13, color: gespeichert === "fehler" ? C.danger : "var(--text2)" }}>{t(`foerder.hoch.gespeichert.${gespeichert}`)}</span>}
         </div>
-        <p style={{ fontSize: 11, color: "var(--text3)", margin: "14px 0 0" }}>{QUELLE}</p>
+        <p style={{ fontSize: 11, color: "var(--text3)", margin: "14px 0 0" }}>{quelleFuer(block)}</p>
       </div>
     );
   }
