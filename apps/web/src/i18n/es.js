@@ -1632,6 +1632,8 @@ export default {
   "foerder.diag.nrw.anteil": "Sinus.NRW: noción de fracción como base del cálculo con fracciones (cursos 5–7), con pre- y postest",
   "foerder.diag.nrwLink": "Resumen en QUA-LiS NRW",
   "foerder.diag.drei": "Diagnóstico según Häsel-Weide y Prediger: antes del apoyo la situación de partida (check de nivel, cuadrícula), durante el proceso de aprendizaje (observaciones en el plan), después el resultado (post-check, resultado por objetivo).",
+  "foerder.gruppeMehr": "Más grupos (currículo)",
+  "foerder.gruppeWeniger": "Menos",
   "foerder.fach": "Asignatura",
   "foerder.art.fach": "Asignatura",
   "foerder.art.allgemein": "General",

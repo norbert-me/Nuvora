@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AddButton, COLORS as C, Icon, ICONS, Modal, Segment, badge, btnPrimary, btnSecondary, cardStyle, iconBtn,
+  AddButton, COLORS as C, Icon, ICONS, Modal, Segment, badge, btnPrimary, btnSecondary, btnSmall, cardStyle, iconBtn,
   inputStyle, pageApp, panelStyle, sectionLabel, segmentBtn, selectStyle,
 } from "../components/Icons.jsx";
 import Werkzeugleiste from "../components/Werkzeugleiste.jsx";
@@ -550,6 +550,11 @@ function EinschaetzungDialog({ art, bereiche, start, onClose, onUebernehmen }) {
   // einer, sonst sind es über fünfzig Zeilen auf einmal.
   const gruppen = useMemo(() => [...new Set(bereiche.map((b) => b.gruppe).filter(Boolean))], [bereiche]);
   const [gruppe, setGruppe] = useState(gruppen[0] || "");
+  // Schnell zu einem ersten Plan: nur die Kerngruppen; Lehrplan-Kompetenzen (NRW) und Weiterführendes
+  // erst auf Wunsch. Eine spätere Diagnose (Standortcheck) überschreibt die Einschätzung ohnehin.
+  const kern = useMemo(() => gruppen.filter((g) => !/^(NRW|Weiterführend)/.test(g)), [gruppen]);
+  const [mehr, setMehr] = useState(false);
+  const sichtbar = mehr || kern.length === gruppen.length ? gruppen : kern;
   const zeigen = gruppen.length ? bereiche.filter((b) => b.gruppe === gruppe) : bereiche;
   const setze = (k, v) => setR((x) => { const n = { ...x }; if (n[k] === v) delete n[k]; else n[k] = v; return n; });
   const ergebnis = useMemo(() => ausEinschaetzung(art, bereiche, r), [art, bereiche, r]);
@@ -560,9 +565,16 @@ function EinschaetzungDialog({ art, bereiche, start, onClose, onUebernehmen }) {
     <Modal onClose={onClose} width={640} title={t("foerder.einschaetzung")}>
       <p style={{ fontSize: 13, color: "var(--text2)", margin: "0 0 10px" }}>{allg ? t("foerder.einHinweisAllg") : t("foerder.einHinweis")}</p>
       {gruppen.length > 1 && (
-        <select value={gruppe} onChange={(ev) => setGruppe(ev.target.value)} style={{ ...selectStyle, width: "100%", marginBottom: 8 }} aria-label={t("foerder.gruppe")}>
-          {gruppen.map((g) => <option key={g} value={g}>{g}</option>)}
-        </select>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+          <select value={gruppe} onChange={(ev) => setGruppe(ev.target.value)} style={{ ...selectStyle, flex: 1, minWidth: 0 }} aria-label={t("foerder.gruppe")}>
+            {sichtbar.map((g) => <option key={g} value={g}>{g}</option>)}
+          </select>
+          {kern.length < gruppen.length && (
+            <button onClick={() => { if (mehr && !kern.includes(gruppe)) setGruppe(kern[0]); setMehr(!mehr); }} style={btnSmall}>
+              {mehr ? t("foerder.gruppeWeniger") : t("foerder.gruppeMehr")}
+            </button>
+          )}
+        </div>
       )}
       <div style={{ maxHeight: "52vh", overflowY: "auto", paddingRight: 4 }}>
         {zeigen.map((b) => (

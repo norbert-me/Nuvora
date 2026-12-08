@@ -1631,6 +1631,8 @@ export default {
   "foerder.diag.nrw.anteil": "Sinus.NRW: sense of fractions as basis for fraction arithmetic (grades 5–7), with pre- and post-test",
   "foerder.diag.nrwLink": "Overview at QUA-LiS NRW",
   "foerder.diag.drei": "Diagnosis after Häsel-Weide & Prediger: before support the starting point (placement check, class grid), during it the learning process (observations in the plan), afterwards the result (follow-up check, result per goal).",
+  "foerder.gruppeMehr": "More groups (curriculum)",
+  "foerder.gruppeWeniger": "Fewer",
   "foerder.fach": "Subject",
   "foerder.art.fach": "Subject",
   "foerder.art.allgemein": "General",

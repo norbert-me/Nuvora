@@ -1616,6 +1616,8 @@ export default {
   "foerder.diag.nrw.anteil": "Sinus.NRW: Anteilsvorstellung als Grundlage der Bruchrechnung (Jg. 5–7), mit Pre- und Posttest",
   "foerder.diag.nrwLink": "Übersicht bei QUA-LiS NRW",
   "foerder.diag.drei": "Diagnose nach Häsel-Weide & Prediger: vor der Förderung die Lernausgangslage (Standortcheck, Klassenraster), währenddessen der Lernprozess (Beobachtungen im Plan), danach das Lernergebnis (Nach-Check, Ergebnis je Ziel).",
+  "foerder.gruppeMehr": "Mehr Gruppen (Lehrplan)",
+  "foerder.gruppeWeniger": "Weniger",
   "foerder.fach": "Fach",
   "foerder.art.fach": "Fach",
   "foerder.art.allgemein": "Allgemein",
