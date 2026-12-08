@@ -1685,7 +1685,7 @@ export default {
   "mod.reihen.img": "Liste der Reihen; eine geöffnet mit Stunden, Dateien und Notizen fürs nächste Mal.",
   "wh.t.foerderplaene": "Förderpläne",
   "mod.foerderplan.kurz": "Individuelle Förderpläne je Kind — allgemein oder fachbezogen, mit Vorlagen für Mathematik und Informatik.",
-  "mod.foerderplan.help": "Förderpläne nach dem Muster der Hessischen Mustervorlagen: je Kind ein allgemeiner Plan (soziale Kompetenzen, Arbeitsverhalten) oder ein Fachplan mit Kompetenzbereichen. Vorlagen für Mathematik (Mathe sicher können) und Informatik, weitere Fächer frei. Ausgangslage, Ziele, Maßnahmen, Zeitraum und Ergebnis stehen in einer Tabelle; die Ausgangslage lässt sich aus Themenstand und Noten vorschlagen. Ausdruck mit Unterschriftszeilen. Alles liegt verschlüsselt und steht in keinem Export.",
+  "mod.foerderplan.help": "Förderpläne nach dem Muster der Hessischen Mustervorlagen: je Kind ein allgemeiner Plan (soziale Kompetenzen, Arbeitsverhalten) oder ein Fachplan mit Kompetenzbereichen. Vorlagen für Mathematik (Mathe sicher können) und Informatik, weitere Fächer frei. Ausgangslage, Ziele, Maßnahmen, Zeitraum und Ergebnis stehen in einer Tabelle; die Ausgangslage lässt sich aus Themenstand und Noten vorschlagen. Ausdruck mit Unterschriftszeilen. Alles liegt verschlüsselt und steht in keinem Export (außer der Auskunft über die eigenen Daten).",
   "mod.foerderplan.img": "Liste der Pläne je Kind; ein Plan geöffnet mit Förderzielen und Ergebnissen.",
   "foerder.title": "Förderpläne",
   "foerder.neu": "Neuer Förderplan",

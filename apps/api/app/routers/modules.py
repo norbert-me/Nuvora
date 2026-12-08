@@ -454,7 +454,7 @@ REGISTRY: List[ModuleDef] = [
             "Elterninformation dazu. Die Ausgangslage lässt sich aus Themenstand "
             "und Noten vorschlagen, wenn die Module laufen. Ausdruck im Layout "
             "der Vorlage mit Unterschriftszeilen. Die Inhalte liegen "
-            "verschlüsselt und stehen in keinem Export."
+            "verschlüsselt und stehen in keinem Export (außer der Auskunft über die eigenen Daten)."
         ),
         path="/foerderplan",
         stage="beta",
