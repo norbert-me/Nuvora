@@ -88,13 +88,20 @@ export const stufeVon = (jahrgang) => { const m = /\d+/.exec(String(jahrgang || 
 /** Aufgaben eines Blocks; mit Klassenstufe nur die, die dort schon dran waren (`ab`). */
 export const aufgabenFuer = (block, stufe = null) => AUFGABEN.filter((a) => a.block === block && (!stufe || !a.ab || a.ab <= stufe));
 
+/** `n` Aufgaben gleichmäßig über den Block verteilt, je Teilkompetenz höchstens eine — nicht einfach die ersten n. */
+function verteilt(liste, n) {
+  const eine = [...new Map(liste.map((a) => [`${a.bereich}|${a.aussage}`, a])).values()];
+  if (eine.length <= n) return eine;
+  return Array.from({ length: n }, (_, i) => eine[Math.floor((i * eine.length) / n)]);
+}
+
 /** Schnellstart: wenige Aufgaben quer durch die Grundlagen, passend zur Klassenstufe. Grundlagen (MSK) gelten für jedes Kind,
  *  Sek-I-Aufgaben nur, soweit die Klasse sie schon hatte. */
 export function schnellAufgaben(stufe = null) {
   const n = !stufe || stufe <= 5 ? { zahlen: 6, brueche: 3, dezimal: 2, sek1: 0 }
     : stufe <= 7 ? { zahlen: 3, brueche: 4, dezimal: 3, sek1: 4 }
       : { zahlen: 2, brueche: 3, dezimal: 2, sek1: 6 };
-  return ["zahlen", "brueche", "dezimal", "sek1"].flatMap((b) => aufgabenFuer(b, stufe).slice(0, n[b]));
+  return ["zahlen", "brueche", "dezimal", "sek1"].flatMap((b) => verteilt(aufgabenFuer(b, stufe), n[b]));
 }
 
 /** Eintippte Zahl lesen: Komma oder Punkt, Leerzeichen als Tausendertrenner, − oder - als Vorzeichen. */

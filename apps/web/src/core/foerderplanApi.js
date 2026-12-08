@@ -8,6 +8,7 @@ import { alsJson, hol } from "./melden.js";
 import { ausEinschaetzung, bereicheFuer, leererPlan } from "./foerdervorlagen.js";
 
 const heute = heuteYmd;
+export const MAX_NEUE_ZIELE = 3;
 
 /**
  * @returns "neu" | "ergaenzt" | "uebersprungen" | "fehler"
@@ -23,7 +24,9 @@ export async function planErgaenzen({ personId, fach, ratings, beobachtung = "" 
   const e = ausEinschaetzung("fach", bereiche, rat);
 
   const ziele = [...(inh.ziele || [])];
-  for (const z of e.ziele) {
+  // Höchstens drei NEUE Ziele je Diagnose, die grundlegenden (Reihenfolge der Vorlage) zuerst:
+  // fünf, sechs Ziele zugleich fördert niemand ernsthaft. Der Rest steht im Protokoll.
+  for (const z of e.ziele.slice(0, MAX_NEUE_ZIELE)) {
     if (!ziele.some((x) => x.bereich === z.bereich && x.ziel === z.ziel)) ziele.push(z);
   }
   const neueStaerken = e.staerken.filter((x) => !(inh.staerken || "").includes(x));

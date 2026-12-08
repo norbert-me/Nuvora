@@ -116,3 +116,13 @@ describe("Klassenstufe und Schnellstart", () => {
     expect(schnellAufgaben(5).some((a) => a.block === "sek1")).toBe(false);
   });
 });
+
+describe("Schnellstart deckt breit ab", () => {
+  it("je Teilkompetenz höchstens eine Aufgabe und nicht nur die ersten Themen", () => {
+    const l = schnellAufgaben(7);
+    const k = l.map((a) => `${a.bereich}|${a.aussage}`);
+    expect(new Set(k).size).toBe(k.length);
+    const zahlen = l.filter((a) => a.block === "zahlen").map((a) => a.bereich.split(" ·")[0]);
+    expect(new Set(zahlen).size).toBeGreaterThan(2);
+  });
+});

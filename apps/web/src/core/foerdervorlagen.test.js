@@ -54,7 +54,10 @@ describe("Einschätzung", () => {
     const e = ausEinschaetzung("fach", mathe, r);
     expect(e.staerken).toEqual([b.bausteine[0]]);
     expect(e.ziele).toHaveLength(1);
-    expect(e.ziele[0]).toMatchObject({ bereich: b.bereich, ziel: b.bausteine[1] });
+    expect(e.ziele[0].bereich).toBe(b.bereich);
+    expect(e.ziele[0].ziel).toContain(b.bausteine[1]);
+    expect(e.ziele[0].ziel).toContain("mindestens 4 von 5");
+    expect(e.ziele[0].zeitraum).toBe("bis zum nächsten Elterngespräch");
     expect(e.ziele[0].ausgangslage).toContain(`Danach: ${b.bausteine[2]}`);
   });
   it("Dyskalkulie-Grundlagen stehen vor den Verstehensgrundlagen, und NRW hat die vier Inhaltsfelder je Stufe", () => {

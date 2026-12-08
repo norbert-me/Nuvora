@@ -311,7 +311,9 @@ export function ausEinschaetzung(art, bereiche, ratings) {
       if (offen.length) {
         const rest = offen.slice(1);
         ziele.push({
-          ...leeresZiel(b.bereich, offen[0]),
+          // überprüfbar formuliert (Zeitraum und Maßstab stehen dabei, die Lehrkraft schärft nach)
+          ...leeresZiel(b.bereich, `${offen[0]} — sicher beherrschen (mindestens 4 von 5 Aufgaben richtig)`),
+          zeitraum: "bis zum nächsten Elterngespräch",
           ausgangslage: `Einschätzung der Lehrkraft: noch nicht sicher${rest.length ? `. Danach: ${rest.join("; ")}` : ""}`,
         });
       }
