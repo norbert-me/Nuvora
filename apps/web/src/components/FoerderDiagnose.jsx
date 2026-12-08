@@ -65,7 +65,16 @@ export default function FoerderDiagnose() {
       </div>
 
       <div style={{ ...panelStyle, padding: 16, marginBottom: 12 }}>
-        <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>{t("foerder.diag.ablauf")}</div>
+        <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>{t("foerder.diag.nrw")}</div>
+        <ul style={{ fontSize: 13, color: "var(--text2)", margin: "0 0 10px", paddingLeft: 18 }}>
+          {["vera", "browser", "sinus", "anteil"].map((k) => <li key={k}>{t(`foerder.diag.nrw.${k}`)}</li>)}
+        </ul>
+        <Extern href="https://www.qua-lis.nrw.de/schulentwicklung/uebergreifende-themen/individuelle-foerderung/mathematik-sekundarstufe-I">{t("foerder.diag.nrwLink")}</Extern>
+      </div>
+
+      <div style={{ ...panelStyle, padding: 16, marginBottom: 12 }}>
+        <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>{t("foerder.diag.ablauf")}</div>
+        <p style={{ fontSize: 12, color: "var(--text3)", margin: "0 0 8px" }}>{t("foerder.diag.drei")}</p>
         {[1, 2, 3, 4, 5].map((n) => (
           <div key={n} style={{ display: "flex", gap: 10, padding: "4px 0", fontSize: 13 }}>
             <span style={{ fontWeight: 700, color: "var(--accent)", minWidth: 16 }}>{n}</span>
