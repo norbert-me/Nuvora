@@ -36,7 +36,7 @@ Nuvora ist ausdrücklich **nicht**:
 - **kein Produkt mit Support.** Ein-Personen-Projekt ohne Einnahmen, ohne
   Zusage auf Antwortzeit und ohne Zusicherung, dass ein Modul erhalten bleibt.
 
-**Stand:** Version 4.8.5. Der Rahmen steht, 20 Module sitzen darauf, keins hat
+**Stand:** Version 4.8.6. Der Rahmen steht, 20 Module sitzen darauf, keins hat
 eigene Konten oder eine eigene Datenbank. Rund 1000 API-Tests und 550
 Frontend-Tests laufen bei jedem Push; nach jedem Deploy benutzt ein Selbsttest
 jedes Modul einmal wirklich. Was das *nicht* heißt: dass jemand außer dem Autor
