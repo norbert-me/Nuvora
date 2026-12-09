@@ -68,7 +68,6 @@ def ohne_punkte(name: str) -> str:
     """Im Namen steht kein Punkt ausser dem vor der Endung („7.5“ als Klasse machte aus
     `noten-7.5_LZ.zip` eine Datei mit der Endung „.5_LZ.zip“). Gegenstueck im Browser:
     `apps/web/src/core/dateiname.js`."""
-    import re
     m = re.search(r"\.([A-Za-z0-9]{1,5})$", name)
     stamm = name[:m.start()] if m else name
     stamm = stamm.replace(".", "_")
