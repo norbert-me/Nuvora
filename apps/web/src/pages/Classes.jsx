@@ -8,6 +8,7 @@
 //
 // Kartendruck und Auswertung liegen NICHT hier, sondern im Modul unter
 // /cardvote/cards: der Kern kennt Klassen, nicht was ein Modul damit tut.
+import { dateiname } from "../core/dateiname.js";
 import { useState, useEffect, useMemo } from "react";
 import { askConfirm, askPrompt, showAlert } from "../core/dialog.jsx";
 import { undoDelete } from "../core/undo.jsx";
@@ -103,7 +104,7 @@ export default function Classes() {
     const blob = await r.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "Zugaenge.pdf";
+    a.download = dateiname("Zugaenge.pdf");
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
@@ -338,7 +339,7 @@ export default function Classes() {
     const blob = await res.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = filename;
+    a.download = dateiname(filename);
     a.click();
     URL.revokeObjectURL(a.href);
   };

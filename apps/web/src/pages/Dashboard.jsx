@@ -1,3 +1,4 @@
+import { dateiname } from "../core/dateiname.js";
 import { useState, useEffect, useRef } from "react";
 import { useNavigationType, useSearchParams } from "react-router-dom";
 import { askConfirm, askPrompt } from "../core/dialog.jsx";
@@ -508,7 +509,7 @@ export default function Dashboard() {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${name}.json`;
+    a.download = dateiname(`${name}.json`);
     a.click();
   };
 
@@ -611,7 +612,7 @@ export default function Dashboard() {
     const b = await r.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b);
-    a.download = `${qs.name}.${form}`;
+    a.download = dateiname(`${qs.name}.${form}`);
     a.click();
     URL.revokeObjectURL(a.href);
   };

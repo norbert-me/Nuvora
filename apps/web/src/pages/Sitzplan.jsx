@@ -1,6 +1,7 @@
 // Modul Sitzplan — freie Fläche statt Raster. Tische frei platzieren und
 // drehen (z.B. schräge Tische). Gespeichert wird { seats: [{sid,x,y,rot}] }.
 // Schüler bleiben im Kern; hier nur ihre Positionen (Regel 3).
+import { dateiname } from "../core/dateiname.js";
 import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
 import { selectStyle, cardStyle, chipStyle, panelStyle, sectionLabel, Segment, segmentBtn, toolbarBtn, Icon, ICONS, toolbarIconBtn, CONTROL_R, SHADOW, dateiWaehlen, COLORS as C, Empty } from "../components/Icons.jsx";
 import KursKlasseSelect from "../components/KursKlasseSelect.jsx";
@@ -780,7 +781,7 @@ export default function Sitzplan() {
     const data = { type: "nuvora_sitzplan", slots: seats.map((s) => ({ x: s.x, y: s.y, rot: s.rot || 0 })), tafel };
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
-    a.download = `Sitzplan_${cls?.name || "klasse"}.json`; a.click(); URL.revokeObjectURL(a.href);
+    a.download = dateiname(`Sitzplan_${cls?.name || "klasse"}.json`); a.click(); URL.revokeObjectURL(a.href);
   };
   const doImport = async (file) => {
     try {

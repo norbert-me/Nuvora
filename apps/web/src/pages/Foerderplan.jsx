@@ -10,6 +10,7 @@
 //
 // Alles Inhaltliche liegt verschlüsselt am Server (DSGVO Art. 9) und steht in
 // keinem Export. Gedruckt wird nur auf Knopfdruck.
+import { dateiname } from "../core/dateiname.js";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -333,7 +334,7 @@ function Editor({ id }) {
     const blob = await r.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `Foerderplan-${detail.person_name.replace(/\s+/g, "_")}.pdf`;
+    a.download = dateiname(`Foerderplan-${detail.person_name.replace(/\s+/g, "_")}.pdf`);
     a.click();
     URL.revokeObjectURL(a.href);
   };

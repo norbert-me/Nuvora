@@ -1,3 +1,4 @@
+import { dateiname } from "../core/dateiname.js";
 import { useState, useEffect } from "react";
 import { askConfirm } from "../core/dialog.jsx";
 import { Link } from "react-router-dom";
@@ -54,7 +55,7 @@ export default function Tests() {
     const b = await r.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b);
-    a.download = `Auswertung_${s.class_name || s.id}.xlsx`;
+    a.download = dateiname(`Auswertung_${s.class_name || s.id}.xlsx`);
     a.click();
     URL.revokeObjectURL(a.href);
   };

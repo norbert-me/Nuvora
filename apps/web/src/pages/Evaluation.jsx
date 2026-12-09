@@ -1,3 +1,4 @@
+import { dateiname } from "../core/dateiname.js";
 import { useState, useEffect, useRef } from "react";
 import { anzeigeName } from "../core/namen.js";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
@@ -196,7 +197,7 @@ export default function Evaluation() {
     const b = await r.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b);
-    a.download = dateiname;
+    a.download = dateiname(dateiname);
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -845,7 +846,7 @@ export default function Evaluation() {
                   <td style={{ ...td, ...klebtLinks, fontWeight: "bold" }}>
                     <a
                       href="#"
-                      onClick={async (e) => { e.preventDefault(); const r = await fetch(`${API}/sessions/${id}/student-pdf/${student.card_id}`); if (!r.ok) return; const b = await r.blob(); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `${student.name}_${id}.pdf`; a.click(); URL.revokeObjectURL(a.href); }}
+                      onClick={async (e) => { e.preventDefault(); const r = await fetch(`${API}/sessions/${id}/student-pdf/${student.card_id}`); if (!r.ok) return; const b = await r.blob(); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = dateiname(`${student.name}_${id}.pdf`); a.click(); URL.revokeObjectURL(a.href); }}
                       style={{ color: "var(--text)", textDecoration: "none" }}
                       title={t("cv.downloadPdf")}
                     >

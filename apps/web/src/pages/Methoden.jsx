@@ -1,6 +1,7 @@
 // Modul Einstiege — Sammlung von Ideen fuer den Unterrichtseinstieg.
 // Je Einstieg: Idee (Text), Ablauf mit Material, Materialliste, ca. Dauer.
 // Wiederverwendbar; im Kalender einer Stunde zuweisbar.
+import { dateiname } from "../core/dateiname.js";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { askConfirm } from "../core/dialog.jsx";
@@ -189,7 +190,7 @@ export default function Methoden({ embedded } = {}) {
     const r = await fetch(`${API}/export`).catch(() => null);
     if (!r || !r.ok) return;
     const blob = await r.blob(); const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "einstiege.json"; a.click(); URL.revokeObjectURL(a.href);
+    a.href = URL.createObjectURL(blob); a.download = dateiname("einstiege.json"); a.click(); URL.revokeObjectURL(a.href);
   };
   const doImport = async (file) => {
     setError("");
@@ -212,7 +213,7 @@ export default function Methoden({ embedded } = {}) {
       <Werkzeugleiste style={{ marginBottom: 8 }} mehr={[
         { key: "export", label: t("common.export"), icon: ICONS.export, onClick: doExport },
         { key: "import", label: t("methoden.importFile"), icon: ICONS.import, onClick: () => dateiWaehlen(doImport) },
-        { key: "vorlage", label: t("methoden.jsonTemplate"), icon: ICONS.download, onClick: () => { const a = document.createElement("a"); a.href = "/beispiel-einstiege.json"; a.download = "beispiel-einstiege.json"; a.click(); } },
+        { key: "vorlage", label: t("methoden.jsonTemplate"), icon: ICONS.download, onClick: () => { const a = document.createElement("a"); a.href = "/beispiel-einstiege.json"; a.download = dateiname("beispiel-einstiege.json"); a.click(); } },
       ]}>
         <div data-tour="ein-neu" style={{ position: "relative", display: "inline-flex" }}>
           <AddButton onClick={() => setAddOpen((v) => !v)} title={t("methoden.new")} />

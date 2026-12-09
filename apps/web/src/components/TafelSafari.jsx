@@ -22,7 +22,11 @@ import { SAFARI_ARTEN, SafariTier } from "./SafariTiere.jsx";
 const TIERE = SAFARI_ARTEN;
 // Bei Laerm: alle WEG_S Sekunden laeuft ein Tier weg — nicht alle auf einmal,
 // sonst ist ein einziger Ausrutscher die Arbeit einer halben Stunde.
-const WEG_S = 5;
+const WEG_S = 3;
+// Laut bleibt „laut“, bis es RUHE_S Sekunden lang unter der Schwelle war. Ein Klassenraum pendelt um die
+// Schwelle herum; bei hartem Zuruecksetzen reichte eine einzige leise Sekunde, und die Uhr bis zum
+// naechsten Weglaufen fing von vorn an — die Tiere liefen dann nie weg, obwohl es laut war.
+const RUHE_S = 1.5;
 // Ein kurzer Knall ist kein Laerm: erst nach LAUT_HALTE_S Sekunden ueber der
 // Schwelle gilt der Raum als zu laut.
 const LAUT_HALTE_S = 1;
@@ -61,6 +65,7 @@ export default function TafelSafari({ item, t, onPatch }) {
   const [offen, setOffen] = useState(false);       // Einstellungen
   const [messe, setMesse] = useState(null);        // Einmessen: {bis, max}
   const ueber = useRef(0);                         // seit wann ueber der Schwelle (ms)
+  const unter = useRef(0);                         // seit wann darunter (ms), nur im Laermzustand
   const lautSeit = useRef(0);                      // fuer das Weglaufen
   const tiereRef = useRef(tiere);
   tiereRef.current = tiere;
@@ -97,18 +102,24 @@ export default function TafelSafari({ item, t, onPatch }) {
     }
     if (wert >= schwelle) {
       ueber.current += delta;
-      if (ueber.current >= LAUT_HALTE_S * 1000) {
-        if (!laut) setLaut(true);
-        if (modus === "weglaufen") {
-          lautSeit.current += delta;
-          if (lautSeit.current >= WEG_S * 1000) { lautSeit.current = 0; wegLaufen(); }
-        }
+      unter.current = 0;
+      if (ueber.current >= LAUT_HALTE_S * 1000 && !laut) setLaut(true);
+    } else if (laut || ueber.current > 0) {
+      unter.current += delta;
+      if (unter.current >= RUHE_S * 1000) {
+        ueber.current = 0; unter.current = 0; lautSeit.current = 0;
+        if (laut) setLaut(false);
+      }
+    }
+    if (ueber.current >= LAUT_HALTE_S * 1000) {
+      // Im Laermzustand (auch bei kurzen Atempausen darin): die Uhr laeuft weiter.
+      if (modus === "weglaufen") {
+        lautSeit.current += delta;
+        if (lautSeit.current >= WEG_S * 1000) { lautSeit.current = 0; wegLaufen(); }
       }
       return;
     }
-    ueber.current = 0;
-    lautSeit.current = 0;
-    if (laut) setLaut(false);
+    if (wert >= schwelle || unter.current > 0) return;     // Uebergang: noch keine Ruhe, noch kein Laerm
     ruhig.current += delta;
     if (ruhig.current >= warte.current) {
       ruhig.current = 0;
@@ -129,6 +140,9 @@ export default function TafelSafari({ item, t, onPatch }) {
       <style>{`
         @keyframes safariKommt { from { opacity: 0; transform: translateY(30px) scale(.7); } to { opacity: 1; transform: none; } }
         @keyframes safariWeg { to { opacity: 0; transform: translateX(260px); } }
+        /* Aufschrecken: das Ausrufezeichen springt kurz auf und zittert. */
+        @keyframes safariSchreck { 0% { transform: translateX(-50%) scale(0); } 25% { transform: translateX(-50%) scale(1.25); } 40%, 100% { transform: translateX(-50%) scale(1); } }
+        @keyframes safariZittern { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
         /* Umherstreifen: stehen, hinlaufen (Blick in Laufrichtung), stehen, zurück.
            Emoji schauen von Haus aus nach links; nach rechts wird gespiegelt. */
         @keyframes safariStreifen {
@@ -176,9 +190,17 @@ export default function TafelSafari({ item, t, onPatch }) {
           position: "absolute", left: `${x.x}%`, top: `${x.y}%`, transform: "translate(-50%, -100%)",
           fontSize: `${2.2 + (x.y - 60) * 0.12}em`, lineHeight: 1, pointerEvents: "none",
         }}>
+          {/* Aufschreckzeichen: solange es laut ist (oder das Tier gerade flieht). */}
+          {(laut || x.weg) && (
+            <span aria-hidden="true" style={{
+              position: "absolute", left: "50%", bottom: "100%", marginBottom: "0.05em", width: "0.5em", height: "0.5em", borderRadius: "50%",
+              background: C.danger, color: "#fff", fontSize: "0.5em", fontWeight: 800, lineHeight: "1em", textAlign: "center",
+              boxShadow: "0 1px 3px rgba(0,0,0,.3)", animation: "safariSchreck .35s ease-out both",
+            }}><span style={{ display: "inline-block", animation: "safariZittern .25s linear infinite" }}>!</span></span>
+          )}
           <span style={{
             display: "inline-block",
-            animation: x.weg ? "safariWeg 1.2s ease-in forwards" : "safariKommt .8s ease-out both",
+            animation: x.weg ? "safariWeg 1.2s ease-in forwards" : laut ? "none" : "safariKommt .8s ease-out both",
           }}>
             {/* spiegeln: läuft zuerst nach links statt nach rechts (Strecke umgedreht). */}
             <span className="saf-streifen" style={{ display: "inline-block",

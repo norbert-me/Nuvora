@@ -1,3 +1,4 @@
+import { dateiname } from "../core/dateiname.js";
 import { useEffect, useState } from "react";
 import {
   Modal, DialogKopf, Toggle, btnSecondary, btnSmall, cardStyle, COLORS as C,
@@ -72,7 +73,7 @@ export default function BugAdmin() {
     if (!res || !res.ok) return;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(await res.blob());
-    a.download = an.name || "anhang";
+    a.download = dateiname(an.name || "anhang");
     a.click();
     URL.revokeObjectURL(a.href);
   };

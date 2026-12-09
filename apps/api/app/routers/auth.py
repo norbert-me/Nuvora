@@ -370,17 +370,22 @@ def _make_email_change_token(user: User) -> str:
     return base64.urlsafe_b64encode(f"{user.id}:{ts}:{sig}".encode()).decode().rstrip("=")
 
 
+async def _mail(an: str, betreff: str, anrede: str, absaetze: list, knopf: str = "", link: str = "", fuss: str = "", **mehr):
+    text, html = mailer.vorlage(anrede, absaetze, knopf, link, fuss, **mehr)
+    return await mailer.send_email(an, betreff, text, html=html)
+
+
 async def _send_verify_mail(user: User):
     token = _make_verify_token(user)
     link = f"{SITE_URL}/verify-email?token={token}" if SITE_URL else f"/verify-email?token={token}"
-    await mailer.send_email(
-        user.email,
-        "Nuvora — E-Mail bestätigen",
-        "Hallo,\n\n"
-        "bitte bestätige deine E-Mail-Adresse, um dein Nuvora-Konto zu aktivieren:\n\n"
-        f"{link}\n\n"
-        "Wichtig: Wird die Adresse nicht innerhalb von 14 Tagen bestätigt, wird das Konto automatisch gelöscht.\n\n"
-        "Viele Grüße\nDein Nuvora-Team",
+    await _mail(
+        user.email, "Nuvora: bitte bestätige deine E-Mail-Adresse", "",
+        ["schön, dass du da bist. Bitte bestätige deine E-Mail-Adresse, dann ist dein Konto freigeschaltet.",
+         "Danach wählst du selbst, welche Teile von Nuvora du nutzen möchtest — du fängst mit dem an, was du brauchst."],
+        "Konto freischalten", link,
+        "Der Link gilt 14 Tage, danach räumen wir das unbestätigte Konto wieder auf. "
+        "Du hast dich nicht angemeldet? Dann ignoriere diese Mail einfach, es passiert nichts.",
+        titel="Willkommen bei Nuvora",
     )
 
 
@@ -392,17 +397,12 @@ async def _send_schon_vergeben_mail(user: User):
     richtigen Person genau das, was sie wissen muss.
     """
     link = f"{SITE_URL}/forgot-password" if SITE_URL else "/forgot-password"
-    await mailer.send_email(
-        user.email,
-        "Nuvora — Konto besteht bereits",
-        "Hallo,\n\n"
-        "mit dieser Adresse wurde gerade versucht, ein Nuvora-Konto anzulegen — "
-        "es gibt aber schon eines.\n\n"
-        "Warst du das und hast dein Passwort vergessen, setze es hier zurück:\n\n"
-        f"{link}\n\n"
-        "Warst du das nicht, kannst du diese Nachricht ignorieren. "
-        "Es wurde nichts angelegt und nichts geändert.\n\n"
-        "Viele Grüße\nDein Nuvora-Team",
+    await _mail(
+        user.email, "Nuvora — dein Konto gibt es schon", user.name or "",
+        ["mit dieser Adresse wollte sich gerade jemand bei Nuvora anmelden — es gibt aber schon ein Konto. "
+         "Warst du das und hast dein Passwort vergessen, kannst du es hier zurücksetzen."],
+        "Passwort zurücksetzen", link,
+        "Warst du das nicht, ignoriere diese Mail. Es wurde nichts angelegt und nichts geändert.",
     )
 
 
@@ -827,15 +827,11 @@ async def forgot_password(body: ForgotPasswordBody, request: Request, db: AsyncS
     if user:
         token = _make_reset_token(user)
         link = f"{SITE_URL}/reset-password?token={token}" if SITE_URL else f"/reset-password?token={token}"
-        await mailer.send_email(
-            user.email,
-            "Nuvora — Passwort zurücksetzen",
-            "Hallo,\n\n"
-            "du hast angefordert, dein Nuvora-Passwort zurückzusetzen. "
-            "Öffne dazu den folgenden Link (1 Stunde gültig):\n\n"
-            f"{link}\n\n"
-            "Wenn du das nicht warst, kannst du diese E-Mail ignorieren — dein Passwort bleibt unverändert.\n\n"
-            "Viele Grüße\nDein Nuvora-Team",
+        await _mail(
+            user.email, "Nuvora — Passwort zurücksetzen", user.name or "",
+            ["du hast darum gebeten, dein Nuvora-Passwort zurückzusetzen. Der Link ist eine Stunde gültig."],
+            "Neues Passwort festlegen", link,
+            "Warst du das nicht, ignoriere diese Mail. Dein Passwort bleibt unverändert.",
         )
     # Keine Auskunft, ob das Konto existiert (kein Account-Enumeration)
     return {"ok": True}
@@ -950,14 +946,11 @@ async def change_email(body: ChangeEmailBody, request: Request, user: User = Dep
     user.pending_email = new_email
     token = _make_email_change_token(user)
     link = f"{SITE_URL}/confirm-email-change?token={token}" if SITE_URL else f"/confirm-email-change?token={token}"
-    sent = await mailer.send_email(
-        new_email,
-        "Nuvora — Neue E-Mail-Adresse bestätigen",
-        "Hallo,\n\n"
-        "bitte bestätige deine neue E-Mail-Adresse für dein Nuvora-Konto:\n\n"
-        f"{link}\n\n"
-        "Wenn du das nicht warst, kannst du diese E-Mail ignorieren — deine bisherige Adresse bleibt gültig.\n\n"
-        "Viele Grüße\nDein Nuvora-Team",
+    sent = await _mail(
+        new_email, "Nuvora — neue E-Mail-Adresse bestätigen", user.name or "",
+        ["du möchtest diese Adresse für dein Nuvora-Konto verwenden. Bitte bestätige sie."],
+        "Neue Adresse bestätigen", link,
+        "Warst du das nicht, ignoriere diese Mail. Deine bisherige Adresse bleibt gültig.",
     )
     # Ohne zustellbare Bestaetigungsmail darf die Adresse nicht wechseln:
     # sonst haengt ein pending_email fest, das nie bestaetigt werden kann.

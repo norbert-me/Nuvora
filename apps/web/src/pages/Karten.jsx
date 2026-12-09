@@ -1,5 +1,6 @@
 // Modul Karten (Lehrer): Stapel & Karten verwalten, QR-Tokens drucken,
 // Fortschritt sehen. Schüler lernen kontenlos über den Token (siehe Lernen.jsx).
+import { dateiname } from "../core/dateiname.js";
 import { anzeigeName } from "../core/namen.js";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -719,7 +720,7 @@ function Deck({ kurse = [], deck, kursId = null, t, call, topics = [], showTopic
     const data = { type: "nuvora_karten_deck", version: 1, name: deck.name || "", cards: deck.cards.map((c) => ({ front: c.front, back: c.back, niveau: c.niveau || "" })) };
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    a.download = `${(deck.name || "stapel").replace(/[^\w-]+/g, "_")}.json`; a.click(); URL.revokeObjectURL(a.href);
+    a.download = dateiname(`${(deck.name || "stapel").replace(/[^\w-]+/g, "_")}.json`); a.click(); URL.revokeObjectURL(a.href);
   };
   /** Zuklappen/Verlassen mit offenem Entwurf: fragen, nie still verwerfen. */
   const zuklappen = async () => {

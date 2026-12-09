@@ -4,6 +4,7 @@
 // liegen im Kern (/classes) — hier steht nur, was CardVote mit ihnen tut:
 // Karten drucken und auswerten. Frueher hingen beide Knoepfe an der
 // Kern-Klassenseite; damit trug der Kern Modulwissen (Regel 3 in CLAUDE.md).
+import { dateiname } from "../core/dateiname.js";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Icon, ICONS, iconBtn, cardStyle, sectionLabel, pageApp } from "../components/Icons.jsx";
@@ -34,7 +35,7 @@ export default function Cards() {
     const b = await r.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b);
-    a.download = filename;
+    a.download = dateiname(filename);
     a.click();
     URL.revokeObjectURL(a.href);
   };

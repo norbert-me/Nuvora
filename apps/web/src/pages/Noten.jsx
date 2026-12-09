@@ -7,6 +7,7 @@
 //
 // Klick auf einen Namen öffnet alle Infos zur Person. Beobachtungen zählen nie
 // in den Schnitt — „Anstrengungsbereitschaft“ ist kein Messwert.
+import { dateiname } from "../core/dateiname.js";
 import { vergessenZahl } from "../core/vergessen.js";
 import { memo, useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { askConfirm, showAlert } from "../core/dialog.jsx";
@@ -314,7 +315,7 @@ export default function Noten() {
     if (!r || !r.ok) return;
     const blob = await r.blob(); const cls = classes.find((c) => c.id === classId);
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = `noten-${(cls?.name || "klasse")}-hj${term}.zip`; a.click(); URL.revokeObjectURL(a.href);
+    a.download = dateiname(`noten-${(cls?.name || "klasse")}-hj${term}.zip`); a.click(); URL.revokeObjectURL(a.href);
   };
   const doExportJson = async () => {
     if (!classId) return;
@@ -322,7 +323,7 @@ export default function Noten() {
     if (!r || !r.ok) return;
     const blob = await r.blob(); const cls = classes.find((c) => c.id === classId);
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = `noten-${(cls?.name || "klasse")}-hj${term}.json`; a.click(); URL.revokeObjectURL(a.href);
+    a.download = dateiname(`noten-${(cls?.name || "klasse")}-hj${term}.json`); a.click(); URL.revokeObjectURL(a.href);
   };
   const doZeugnis = async () => {
     if (!classId) return;
@@ -330,7 +331,7 @@ export default function Noten() {
     if (!r || !r.ok) return;
     const blob = await r.blob(); const cls = classes.find((c) => c.id === classId);
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = `Zeugnis_${(cls?.name || "klasse")}_hj${term}.pdf`; a.click(); URL.revokeObjectURL(a.href);
+    a.download = dateiname(`Zeugnis_${(cls?.name || "klasse")}_hj${term}.pdf`); a.click(); URL.revokeObjectURL(a.href);
   };
   const doZeugnisStudent = async (sid) => {
     if (!classId || !sid) return;
@@ -338,7 +339,7 @@ export default function Noten() {
     if (!r || !r.ok) return;
     const blob = await r.blob(); const st = students.find((x) => x.id === sid);
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = `Zeugnis_${(st?.name || "schueler").replace(/[^\w-]+/g, "_")}_hj${term}.pdf`; a.click(); URL.revokeObjectURL(a.href);
+    a.download = dateiname(`Zeugnis_${(st?.name || "schueler").replace(/[^\w-]+/g, "_")}_hj${term}.pdf`); a.click(); URL.revokeObjectURL(a.href);
   };
   const doImport = async (file) => {
     if (!classId) return;

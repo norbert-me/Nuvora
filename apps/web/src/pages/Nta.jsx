@@ -4,6 +4,7 @@
 // Klassenkonferenz → Entscheidung der Schulleitung → Information der Eltern →
 // Gültigkeit und Überprüfung. Die Übersicht zeigt, wo jedes Verfahren steht und
 // was fällig ist. Alles Inhaltliche liegt verschlüsselt am Server (Art. 9).
+import { dateiname } from "../core/dateiname.js";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -164,7 +165,7 @@ function Editor({ id }) {
     if (!r || !r.ok) { await askConfirm(t("common.notWork"), { ok: t("common.ok") }); return; }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(await r.blob());
-    a.download = `Nachteilsausgleich-${detail.person_name.replace(/\s+/g, "_")}.pdf`;
+    a.download = dateiname(`Nachteilsausgleich-${detail.person_name.replace(/\s+/g, "_")}.pdf`);
     a.click();
     URL.revokeObjectURL(a.href);
   };

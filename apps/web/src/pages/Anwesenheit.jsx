@@ -1,6 +1,7 @@
 // Modul Anwesenheit — Anwesenheit/Fehlzeiten je Klasse und Tag.
 // Pro Schüler ein Status (da/fehlt/verspätet/entschuldigt). "da" ist Normalfall
 // und wird nicht gespeichert. Übersicht zeigt Fehlzeiten und lässt nachtragen.
+import { dateiname } from "../core/dateiname.js";
 import { anzeigeName } from "../core/namen.js";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -267,7 +268,7 @@ export default function Anwesenheit() {
     if (!r || !r.ok) return;
     const blob = await r.blob();
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+    a.href = URL.createObjectURL(blob); a.download = dateiname(name); a.click(); URL.revokeObjectURL(a.href);
   };
 
   const ladeVerlauf = (sid) => hol(`${API}/${classId}/student/${sid}`).then((d) => { frischV.current = true; setVerlauf(Array.isArray(d) ? d : []); });

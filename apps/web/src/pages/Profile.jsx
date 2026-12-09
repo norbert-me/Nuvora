@@ -1,3 +1,4 @@
+import { dateiname } from "../core/dateiname.js";
 import { LetzteAenderungen } from "../components/WasIstNeu.jsx";
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
@@ -758,7 +759,7 @@ export default function Profile({ user, onLogout, onUserUpdate }) {
           const blob = await res.blob();
           const a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
-          a.download = `nuvora-export-${new Date().toISOString().slice(0, 10)}.json`;
+          a.download = dateiname(`nuvora-export-${new Date().toISOString().slice(0, 10)}.json`);
           a.click();
           URL.revokeObjectURL(a.href);
         }} style={btnSecondary}>{t("profile.exportData")}</button>

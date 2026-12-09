@@ -4,6 +4,8 @@ import os
 import smtplib
 import ssl
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
+from html import escape
 
 logger = logging.getLogger("cardvote.mail")
 
@@ -41,8 +43,50 @@ def email_configured() -> bool:
 ANHANG_MAX = 3 * 1024 * 1024
 
 
+def vorlage(anrede: str, absaetze: list[str], knopf: str = "", link: str = "", fuss: str = "",
+            titel: str = "", liste: list[str] | None = None) -> tuple[str, str]:
+    """Eine Mail in zwei Fassungen: Klartext und schlichtes HTML (Tabellen, Inline-Stile, keine Bilder —
+    mehr vertragen die Mailprogramme nicht, und ein Bild kaeme als „extern nachladen“ im Spam an).
+    Der Klartext bleibt vollwertig: der Link steht dort ausgeschrieben. `anrede` und alle Texte
+    kommen als Klartext; HTML-Zeichen werden hier entschaerft (der Name kommt aus dem Formular)."""
+    liste = liste or []
+    text = ([titel, ""] if titel else []) + [f"Hallo {anrede}," if anrede else "Hallo,", ""]
+    for a in absaetze:
+        text += [a, ""]
+    if liste:
+        text += [f"  • {x}" for x in liste] + [""]
+    if link:
+        text += [f"{knopf}:" if knopf else "", link, ""]
+    if fuss:
+        text += [fuss, ""]
+    text += ["Viele Grüße", "dein Nuvora-Team"]
+    k = (f'<p style="margin:24px 0"><a href="{escape(link, quote=True)}" style="background:#4f46e5;color:#ffffff;'
+         f'text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600;display:inline-block">'
+         f'{escape(knopf or "Öffnen")}</a></p>'
+         f'<p style="font-size:13px;color:#6b7280;margin:0 0 8px">Funktioniert der Knopf nicht? Diesen Link in den Browser kopieren:<br>'
+         f'<span style="word-break:break-all">{escape(link)}</span></p>') if link else ""
+    ps = "".join(f'<p style="margin:0 0 14px">{escape(a)}</p>' for a in absaetze)
+    if liste:
+        ps += ('<ul style="margin:0 0 14px;padding-left:20px;color:#374151">'
+               + "".join(f'<li style="margin:0 0 6px">{escape(x)}</li>' for x in liste) + "</ul>")
+    f = f'<p style="font-size:13px;color:#6b7280;margin:18px 0 0">{escape(fuss)}</p>' if fuss else ""
+    html = (
+        '<!DOCTYPE html><html lang="de"><body style="margin:0;padding:24px 12px;background:#f3f4f6">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;'
+        'border-radius:12px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#111827">'
+        '<tr><td style="padding:24px 28px;background:#4f46e5;border-radius:12px 12px 0 0;color:#ffffff">'
+        '<div style="font-size:15px;font-weight:600;letter-spacing:.5px;opacity:.9">Nuvora</div>'
+        + (f'<div style="font-size:24px;font-weight:700;line-height:1.3;margin-top:6px">{escape(titel)}</div>' if titel else "")
+        + '</td></tr>'
+        f'<tr><td style="padding:24px 28px 28px"><p style="margin:0 0 14px">{escape("Hallo " + anrede + "," if anrede else "Hallo,")}</p>'
+        f'{ps}{k}{f}<p style="margin:24px 0 0">Viele Grüße<br>dein Nuvora-Team</p></td></tr>'
+        '</table></td></tr></table></body></html>')
+    return "\n".join(text), html
+
+
 def _send_sync(to: str, subject: str, body: str, reply_to: str = "",
-               anhang: tuple | None = None) -> bool:
+               anhang: tuple | None = None, html: str = "") -> bool:
     host = os.environ.get("SMTP_HOST")
     port = int(os.environ.get("SMTP_PORT", "465"))
     user = os.environ.get("SMTP_USER")
@@ -55,10 +99,18 @@ def _send_sync(to: str, subject: str, body: str, reply_to: str = "",
     msg = EmailMessage()
     msg["From"] = f"{from_name} <{sender}>" if from_name else sender
     msg["To"] = to
+    # Spam-Filter werten fehlende Kopfzeilen: ohne Date und Message-ID setzt manch ein Server 1–2 Punkte
+    # (smtplib ergaenzt beides NICHT). Auto-Submitted kennzeichnet eine Systemmail — Antwortautomaten
+    # und Filter behandeln sie dann als Transaktionsmail, nicht als Werbung.
+    msg["Date"] = formatdate(localtime=False)
+    msg["Message-ID"] = make_msgid(domain=sender.rpartition("@")[2] or None)
+    msg["Auto-Submitted"] = "auto-generated"
     if reply_to:
         msg["Reply-To"] = reply_to
     msg["Subject"] = subject
     msg.set_content(body)
+    if html:
+        msg.add_alternative(html, subtype="html")
     # Anhang: (Dateiname, MIME-Typ, Bytes). Der Typ kommt vom Aufrufer geprueft;
     # hier wird nur noch angehaengt.
     if anhang:
@@ -93,13 +145,13 @@ def _adresse_kurz(adresse: str) -> str:
 
 
 async def send_email(to: str, subject: str, body: str, reply_to: str = "",
-                     anhang: tuple | None = None) -> bool:
+                     anhang: tuple | None = None, html: str = "") -> bool:
     """Versendet best-effort — wirft nie, blockiert nie den Request (läuft im Threadpool)."""
     if not email_configured():
         logger.info("SMTP nicht konfiguriert — E-Mail an %s übersprungen", _adresse_kurz(to))
         return False
     try:
-        return await asyncio.to_thread(_send_sync, to, subject, body, reply_to, anhang)
+        return await asyncio.to_thread(_send_sync, to, subject, body, reply_to, anhang, html)
     except Exception as e:
         logger.warning("E-Mail-Versand an %s fehlgeschlagen: %s", _adresse_kurz(to), _fuer_log(str(e), 300))
         return False

@@ -1,3 +1,4 @@
+import { dateiname } from "../core/dateiname.js";
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { DownloadLink, COLORS as C, pageApp, pageTitle, th as thBasis, td as tdBasis, Icon, ICONS, quoteFarbe, sectionLabel, StatCard } from "../components/Icons.jsx";
@@ -130,7 +131,7 @@ export default function StudentEvaluation() {
       </table>
 
       <div style={{ marginTop: 24 }}>
-        <DownloadLink onClick={async () => { const r = await fetch(`${API}/classes/${classId}/all-tests-student-pdf/${cardId}`); if (!r.ok) return; const b = await r.blob(); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `${t("cv.pdfOverviewFile")}_${student.name}.pdf`; a.click(); URL.revokeObjectURL(a.href); }}>
+        <DownloadLink onClick={async () => { const r = await fetch(`${API}/classes/${classId}/all-tests-student-pdf/${cardId}`); if (!r.ok) return; const b = await r.blob(); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = dateiname(`${t("cv.pdfOverviewFile")}_${student.name}.pdf`); a.click(); URL.revokeObjectURL(a.href); }}>
           {t("cv.downloadPdf")}
         </DownloadLink>
       </div>

@@ -64,6 +64,17 @@ def dateiname_sicher(name: str) -> str:
     return sauber.strip()[:120] or "datei"
 
 
+def ohne_punkte(name: str) -> str:
+    """Im Namen steht kein Punkt ausser dem vor der Endung („7.5“ als Klasse machte aus
+    `noten-7.5_LZ.zip` eine Datei mit der Endung „.5_LZ.zip“). Gegenstueck im Browser:
+    `apps/web/src/core/dateiname.js`."""
+    import re
+    m = re.search(r"\.([A-Za-z0-9]{1,5})$", name)
+    stamm = name[:m.start()] if m else name
+    stamm = stamm.replace(".", "_")
+    return f"{stamm}.{m.group(1)}" if m else stamm
+
+
 def anhang_kopf(name: str, art: str = "attachment") -> str:
     """Fertiger `Content-Disposition`-Wert fuer einen Dateinamen aus Nutzerdaten.
 
@@ -81,7 +92,7 @@ def anhang_kopf(name: str, art: str = "attachment") -> str:
     """
     from urllib.parse import quote
 
-    sauber = dateiname_sicher(name)
+    sauber = ohne_punkte(dateiname_sicher(name))
     einfach = sauber.encode("ascii", "replace").decode("ascii")
     return f"{art}; filename=\"{einfach}\"; filename*=UTF-8''{quote(sauber, safe='')}"
 

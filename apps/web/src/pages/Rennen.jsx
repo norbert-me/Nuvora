@@ -224,6 +224,7 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
     w.gen += 1;
     w.besteKi = w.gehirne[bi];
     w.letzte = beste;
+    w.letzteBelohnung = Math.round((punkte[bi] / strecke.n) * 100);
     w.zeiten = [...w.zeiten, beste].slice(-200);
     w.geschafft = [...w.geschafft, w.autos.filter((a) => a.runden > 0).length / w.autos.length].slice(-200);
     // Was das gekostet hat: Rechnungen aller Autos zusammen (Sekunden × Netzgroesse).
@@ -251,6 +252,7 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
       netz = { g: w.gehirne[bi], werte: denkeInnen(w.gehirne[bi], [...sensoren(a, strecke), a.v / PHYSIK.max]) };
     }
     setHud({
+      belohnung: bi >= 0 ? Math.round((w.autos[bi].weg / strecke.n) * 100) : null, belohnungLetzte: w.letzteBelohnung ?? null,
       netz, aufwand: (w.aufwand || 0) + rechnungen(w.autos.reduce((x, a) => x + a.t, 0), w.form),
       gen: w.gen, lebend: w.autos.filter((a) => a.lebt).length, zeit: m ? m.t - m.rundeSeit : w.simZeit,
       runde: m ? m.runden_zeiten[m.runden_zeiten.length - 1] ?? null : null,
@@ -295,6 +297,13 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
         let d = 0; while (d < STRAHL_MAX && strecke.aufStrasse(beste.x + c * d, beste.y + sn * d)) d += 4;
         g.beginPath(); g.moveTo(beste.x, beste.y); g.lineTo(beste.x + c * d, beste.y + sn * d); g.stroke();
       });
+    }
+    // Die Belohnung am Auto: so viel Prozent einer Runde ist es gefahren — die Zahl, nach der ausgewaehlt wird.
+    if (beste && beste.lebt && modus === "ki") {
+      const txt = `★ ${Math.round((beste.weg / strecke.n) * 100)} %`;
+      g.font = "bold 15px sans-serif"; g.textAlign = "center";
+      g.lineWidth = 4; g.strokeStyle = "rgba(0,0,0,0.65)"; g.strokeText(txt, beste.x, beste.y - 18);
+      g.fillStyle = "#fff"; g.fillText(txt, beste.x, beste.y - 18);
     }
     if (w.mensch) auto(g, w.mensch, "#e53935", 1);
   };
@@ -385,7 +394,7 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
       <div style={{ ...cardStyle, padding: 0, overflow: "hidden", position: "relative", display: modus === "experiment" ? "none" : "block",
         // Die Strecke muss ganz ins Fenster passen: auf breiten Schirmen bestimmt die HOEHE die
         // Breite. Nicht unter 560 px, sonst liegen die Felder auf der Karte uebereinander.
-        width: `min(100%, max(560px, calc((100dvh - 180px) * ${BREITE / HOEHE})))`, margin: "0 auto" }}>
+        width: `min(100%, max(560px, calc((100dvh - 290px) * ${BREITE / HOEHE})))`, margin: "0 auto" }}>
         <canvas ref={canvas} width={BREITE} height={HOEHE} style={{ width: "100%", height: "auto", display: "block" }} />
 
         {/* Play/Pause mitten oben im Spielfeld — dort, wo man hinschaut. */}
@@ -435,6 +444,11 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
             <div>{t("rennen.zeitGen")} {zeitText(hud.zeit)} / {zeitText(grenze)}</div>
             <div>{t("rennen.kiBeste")} {zeitText(hud.beste)}</div>
             <div title={t("rennen.aufwandHint")}>{t("rennen.aufwand", { n: rechnungenText(hud.aufwand || 0) })}</div>
+            {/* Die Belohnung offen gelegt: was die Auswahl zaehlt, steht auf dem Bildschirm, nicht nur im Quelltext. */}
+            <div title={t("rennen.belohnungHint")} style={{ marginTop: 4 }}>
+              <b>{t("rennen.belohnung")}</b> {hud.belohnung ?? 0} % {hud.belohnungLetzte != null && <span style={{ opacity: 0.8 }}>· {t("rennen.belohnungLetzte", { n: hud.belohnungLetzte })}</span>}
+            </div>
+            <div style={{ fontSize: 11, opacity: 0.8, maxWidth: 230, lineHeight: 1.35 }}>{t("rennen.belohnungRegel")}</div>
           </>) : (<>
             <div><b>{t("rennen.runde")}</b> {zeitText(hud.zeit)}</div>
             <div>{t("rennen.letzte")} {zeitText(hud.runde)}</div>

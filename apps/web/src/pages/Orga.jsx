@@ -1,6 +1,7 @@
 // Modul Orga — Sammel-Checklisten je Klasse. Punkte (z.B. „Unterschrift KA1")
 // als Spalten, Schüler als Zeilen, je Zelle ein Häkchen. Nur die Häkchen liegen
 // im Modul, die Schüler im Kern.
+import { dateiname } from "../core/dateiname.js";
 import { anzeigeName } from "../core/namen.js";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -190,7 +191,7 @@ export default function Orga() {
     if (!r || !r.ok) return;
     const blob = await r.blob();
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = `checklisten-${cls?.name || "kurs"}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
+    a.download = dateiname(`checklisten-${cls?.name || "kurs"}.xlsx`); a.click(); URL.revokeObjectURL(a.href);
   };
 
   return (

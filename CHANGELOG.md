@@ -14,6 +14,14 @@ dünner ausfällt als die der Zwischenschritte. Das war falsch: „Neu in 4.3.0"
 muss aufzählen, was in 4.3.0 neu ist. Wer 4.1.x übersprungen hat, findet die
 Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweimal.
 
+## 4.8.6 — 09.12.2026
+
+- **Mails:** die Bestätigungsmail (und Passwort-Zurücksetzen, „Konto gibt es schon", neue Adresse) ist freundlicher gestaltet, mit Knopf; Kopfzeilen gegen Spam-Filter ergänzt.
+- **Export:** Dateinamen enthalten keinen Punkt mehr außer dem vor der Endung („noten-7_5_…zip“ statt „noten-7.5_…zip“).
+- **Tafel, Stille-Safari:** Tiere laufen bei Lärm wieder weg, auch wenn der Pegel um die Schwelle pendelt; ein rotes „!“ zeigt das Aufschrecken.
+- **KI-Rennen:** Belohnung offen gelegt (Weg in Prozent einer Runde, am Auto und links oben); Strecke ragt nicht mehr unter den Fuß.
+- **Mac-App:** Electron 45.
+
 ## 4.8.5 — 08.12.2026
 
 - **Förderplan:** eigene Textbausteine und eigene Plan-Vorlagen anlegen.

@@ -5,6 +5,7 @@
 // WOFUER die Datei steht ("arbeit"/"erwartung"); `titel` benennt den Kasten
 // entsprechend. Kern-Feature, kein Modul-Gate. Download laeuft ueber fetch (Bearer-Token), nicht ueber <a href>,
 // weil eine Browser-Navigation den Token nicht mitschickt.
+import { dateiname } from "../core/dateiname.js";
 import { useState, useEffect, useRef } from "react";
 import { Icon, ICONS, btnSecondary, btnSmall, iconBtn, chipStyle, cardStyle, COLORS as C, CONTROL_R, Modal } from "./Icons.jsx";
 import { useLanguage } from "../i18n/index.jsx";
@@ -118,7 +119,7 @@ export default function MaterialPanel({ topicId = null, entryId = null, methodId
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = m.filename; a.click();
+    a.href = url; a.download = dateiname(m.filename); a.click();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
 

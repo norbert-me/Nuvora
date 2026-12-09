@@ -8,6 +8,7 @@
 //
 // Alle Stile kommen aus components/Icons.jsx — pro Seite wird hier nichts neu
 // definiert (CLAUDE.md: einzige Design-Quelle).
+import { dateiname } from "../core/dateiname.js";
 import { useState, useEffect, useRef } from "react";
 import { useLanguage } from "../i18n/index.jsx";
 import { askConfirm, askPrompt } from "../core/dialog.jsx";
@@ -157,7 +158,7 @@ export default function Backup() {
       const blob = await r.blob();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = name;
+      a.download = dateiname(name);
       a.click();
       URL.revokeObjectURL(a.href);
     } catch (e) {
