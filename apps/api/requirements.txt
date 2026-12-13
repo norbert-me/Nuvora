@@ -9,8 +9,8 @@
 #
 # Mit Python 3.14 erzeugen (wie python:3.14-slim im Dockerfile) — pip-compile
 # loest fuer den Interpreter, unter dem es laeuft.
-fastapi>=0.165.1,<1.0
-uvicorn[standard]>=0.55.0,<1.0
+fastapi>=0.167.0,<1.0
+uvicorn[standard]>=0.56.0,<1.0
 sqlalchemy>=2.1.10,<3.0
 asyncpg>=0.32.0,<1.0
 greenlet>=3.5.6,<4.0
