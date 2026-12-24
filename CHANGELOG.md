@@ -14,6 +14,19 @@ dünner ausfällt als die der Zwischenschritte. Das war falsch: „Neu in 4.3.0"
 muss aufzählen, was in 4.3.0 neu ist. Wer 4.1.x übersprungen hat, findet die
 Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweimal.
 
+## 4.9.0 — 24.12.2026
+
+- **Erste Schritte:** neue Konten sehen auf der Startseite und im Tutorial, was als Nächstes dran ist — Kurs anlegen, Kinder eintragen, Module einschalten. Der Willkommens-Dialog entfällt.
+- **Kurse:** ein neuer Kurs klappt gleich auf; jede Karte zeigt „Kinder eintragen“ bzw. die Zahl der Kinder.
+- **Navigation:** „?“ führt zum Tutorial; Papierkorb und Sicherung liegen jetzt im Profil.
+- **Tutorial:** gegliedert in Grundlagen, deine Module und Später.
+- **Notenbuch:** E/G steht hinter dem Namen; am Handy rutscht die Zeile beim Eintragen nicht mehr oben hinaus.
+- **KI-Rennen:** auf breiten Bildschirmen stehen die Felder neben der Strecke; das neuronale Netz flackert nicht mehr.
+- **KI-Rennen, Experiment:** Werte beim Überfahren der Kurve; der Aufwand endet genau bei der gewählten Grenze; die Spalte „Erste Runde“ ist weg.
+- **KI-Rennen:** die Anzeige „Belohnung“ ist wieder entfernt, ebenso der doppelte „Weiter“-Knopf.
+- **Windows:** Auswahllisten auf dunklem Grund sind wieder lesbar.
+- **Wartung:** Abhängigkeiten aktualisiert.
+
 ## 4.8.6 — 09.12.2026
 
 - **Mails:** die Bestätigungsmail (und Passwort-Zurücksetzen, „Konto gibt es schon", neue Adresse) ist freundlicher gestaltet, mit Knopf; Kopfzeilen gegen Spam-Filter ergänzt.
