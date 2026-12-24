@@ -3,7 +3,7 @@ import { LetzteAenderungen } from "../components/WasIstNeu.jsx";
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { askConfirm, askPrompt, showAlert } from "../core/dialog.jsx";
-import { istAdmin } from "../core/admin.js";
+import { istAdmin, istBetreiber } from "../core/admin.js";
 import { useLanguage, LANGUAGES } from "../i18n/index.jsx";
 import { sparsamAn, setzeSparsam } from "../core/sparsam.js";
 import { beamerWahl, setzeBeamerWahl } from "../core/beamer.js";
@@ -340,6 +340,12 @@ export default function Profile({ user, onLogout, onUserUpdate }) {
           <button key={id} type="button" onClick={() => window.dispatchEvent(new CustomEvent("nuvora:profil-oeffne", { detail: id }))}
             style={{ ...chipStyle, cursor: "pointer", border: "1px solid var(--border2)", background: "var(--card)", fontSize: 13 }}>{l}</button>
         ))}
+      </div>
+
+      {/* Selten gebraucht — stand frueher in der Hauptnavigation neben Kurse und Themen. */}
+      <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 16, fontSize: 14 }}>
+        <Link to="/papierkorb" style={{ color: "var(--accent)" }}>{t("nav.trash")}</Link>
+        {istBetreiber(user) && <Link to="/backup" style={{ color: "var(--accent)" }}>{t("nav.backup")}</Link>}
       </div>
 
       {/* Drei Karten, und jede hat GENAU EINE Art zu speichern: das Konto

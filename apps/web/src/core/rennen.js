@@ -274,10 +274,14 @@ export function naechsteGeneration(gehirne, punkte, rate, rnd = Math.random) {
 export const ZEITGRENZE = 30;   // Sekunden Fahrzeit je Generation
 
 // Eine Generation ohne Bild zu Ende fahren — fuer Tests und den Schnelllauf.
-export function fahreGeneration(gehirne, strecke, grenze = ZEITGRENZE) {
+// `maxSekunden`: Fahrzeit ALLER Autos zusammen — danach ist Schluss, mitten in der Generation.
+export function fahreGeneration(gehirne, strecke, grenze = ZEITGRENZE, maxSekunden = Infinity) {
   const autos = gehirne.map(() => neuesAuto(strecke));
   const schritte = Math.round(grenze / DT);
+  let gefahren = 0;
   for (let s = 0; s < schritte; s++) {
+    gefahren += autos.filter((a) => a.lebt).length * DT;
+    if (gefahren > maxSekunden) { autos.abgeschnitten = true; break; }
     let lebend = 0;
     for (let i = 0; i < autos.length; i++) {
       if (!autos[i].lebt) continue;
@@ -304,14 +308,18 @@ export function experimentLauf({ rate, anzahl, grenze, seed, strecke: st, schich
   const rnd = zufallsquelle(seed);
   const form = netzForm(schichten, neuronen);
   let gehirne = Array.from({ length: anzahl }, () => zufallsGehirn(rnd, form));
+  let letzte = null;
   return {
-    weiter() {
-      const autos = fahreGeneration(gehirne, st, grenze);
+    // `rest`: so viele Rechnungen duerfen noch verbraucht werden.
+    weiter(rest = Infinity) {
+      const autos = fahreGeneration(gehirne, st, grenze, rest / rechnungen(1, form));
+      // Die angebrochene Generation ist nicht vergleichbar: Stand der letzten, Aufwand genau bis zur Grenze.
+      if (autos.abgeschnitten) return { ...(letzte || { beste: null, runden: 0, anteil: 0 }), aufwand: rest };
       const punkte = autos.map(fitness);
       let bi = 0;
       punkte.forEach((p, i) => { if (p > punkte[bi]) bi = i; });
       gehirne = naechsteGeneration(gehirne, punkte, rate, rnd);
-      return {
+      return (letzte = {
         // Rechenaufwand in Rechnungen: jedes simulierte Auto kostet, auch wenn
         // es auf dem Bildschirm „gleichzeitig" faehrt — und ein groesseres Netz
         // kostet je Auto mehr.
@@ -320,7 +328,7 @@ export function experimentLauf({ rate, anzahl, grenze, seed, strecke: st, schich
         beste: rundenSchnitt(autos[bi]),
         runden: autos[bi].runden,
         anteil: autos.filter((a) => a.runden > 0).length / autos.length,
-      };
+      });
     },
   };
 }

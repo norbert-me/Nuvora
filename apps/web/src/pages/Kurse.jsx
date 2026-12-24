@@ -10,8 +10,8 @@ import KurseZusammen from "../components/KurseZusammen.jsx";
 import KursLinks from "../components/KursLinks.jsx";
 import KursInfo from "../components/KursInfo.jsx";
 import { undoDelete } from "../core/undo.jsx";
-import { alsJson, hol, sende } from "../core/melden.js";
-import { AddButton, pageTitle, btnSecondary, btnSmall, selectStyle, chipStyle,
+import { alsJson, hol, sende, pruefeAntwort } from "../core/melden.js";
+import { AddButton, pageTitle, btnPrimary, btnSecondary, btnSmall, selectStyle, chipStyle,
   Icon, ICONS, iconBtn, linkBtn, COLORS as C, cardStyle, inputStyle, toolbarInput, sectionLabel, Toggle, Tabs, Empty, pageApp, LoadError } from "../components/Icons.jsx";
 import Werkzeugleiste from "../components/Werkzeugleiste.jsx";
 import Speicherleiste, { useEntwurf } from "../components/Speichern.jsx";
@@ -86,8 +86,12 @@ export default function Kurse() {
     // Normalfall. Übernommen werden die KINDER; Noten, Karten und Anwesenheit
     // des Vorbilds bleiben, wo sie entstanden sind.
     const rumpf = ausKurs ? { name, aus_kurs_id: Number(ausKurs) } : { name };
-    if (!(await sende(`${API}/kurse`, alsJson("POST", rumpf), t("kurse.add")))) return;
+    const antwort = await fetch(`${API}/kurse`, alsJson("POST", rumpf)).catch(() => null);
+    if (!(await pruefeAntwort(antwort, t("kurse.add")))) return;
+    const angelegt = await antwort.json().catch(() => null);
     setNeu(""); setAusKurs(""); load();
+    // Gleich aufklappen: nach dem Namen kommen die Kinder, und deren Feld lag hinter dem Stift.
+    if (angelegt?.id && !kurs.geaendert) openEdit(angelegt);
   };
   const openEdit = (k) => {
     if (editKurs === k.id) {
@@ -198,6 +202,11 @@ export default function Kurse() {
                 {k.vorgaenger_name && k.nachfolger_name && <span>·</span>}
                 {k.nachfolger_name && <span title={t("kurse.chainHint")}>{t("kurse.nextYear")}: {k.nachfolger_name} →</span>}
               </div>
+            )}
+            {editKurs !== k.id && (
+              <button onClick={() => openEdit(k)} style={{ ...(k.kinder ? btnSecondary : btnPrimary), ...btnSmall, marginBottom: 8 }}>
+                {k.kinder ? t("kurse.kinder", { n: k.kinder }) : t("kurse.kinderDazu")}
+              </button>
             )}
             {infoOffen[k.id] && <KursInfo kurs={k} />}
             <KursLinks kurs={k} />

@@ -85,6 +85,7 @@ class KursOut(VersionOut):
     karten_aktiv: bool = True
     color: str = ""
     member_count: int = 0    # einzeln hinzugefügte SuS (Kurs aus Teilen von Klassen)
+    kinder: int = 0          # alle Kinder des Kurses, egal auf welchem Weg (nur in der Liste gefuellt)
     schuljahr: str = ""
     fach: str = ""
     jahrgang: str = ""
@@ -183,6 +184,7 @@ async def list_kurse(archiviert: bool = False, user: User = Depends(get_current_
         select(KursStudent.kurs_id, func.count(KursStudent.id))
         .where(KursStudent.kurs_id.in_([k.id for k in kurse] or [-1])).group_by(KursStudent.kurs_id)
     )).all())
+    anzahl = {k.id: len(await roster_kurs(db, k.id)) for k in kurse}
     # Namen der Nachbarn in der Jahresfolge mitgeben — auch die des Vorjahres,
     # das meist im ARCHIV liegt und in dieser Liste sonst gar nicht vorkaeme.
     alle = dict((await db.execute(
@@ -193,7 +195,7 @@ async def list_kurse(archiviert: bool = False, user: User = Depends(get_current_
             Kurs.owner_id == user.id, Kurs.deleted_at.is_(None), Kurs.vorgaenger_id.is_not(None)))).all():
         nachfolger[k2[2]] = (k2[0], k2[1])
     return [KursOut(id=k.id, name=k.name, classes=by.get(k.id, []), niveau_aktiv=k.niveau_aktiv, karten_aktiv=k.karten_aktiv,
-                    color=k.color, member_count=int(mc.get(k.id, 0)),
+                    color=k.color, member_count=int(mc.get(k.id, 0)), kinder=anzahl[k.id],
                     schuljahr=k.schuljahr, fach=k.fach or "", jahrgang=k.jahrgang or "",
                     raum=k.raum or "", vorgaenger_id=k.vorgaenger_id,
                     vorgaenger_name=alle.get(k.vorgaenger_id, "") if k.vorgaenger_id else "",

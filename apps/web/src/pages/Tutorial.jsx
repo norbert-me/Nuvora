@@ -4,11 +4,12 @@
 // erklären, und lassen sich nicht nebenher lesen. Stattdessen eine eigene
 // Seite mit Links in die echten Bereiche — wer abbricht, findet den Stand
 // wieder, weil der Fortschritt im Konto-Browser gemerkt wird.
-import { useState, useEffect } from "react";
+import { useState, useEffect, Fragment } from "react";
 import { Link } from "react-router-dom";
 import { Icon, ICONS, btnPrimary, btnSecondary, cardStyle, pageTitle, COLORS as C, pageApp} from "../components/Icons.jsx";
 import { useLanguage } from "../i18n/index.jsx";
 import { useAktiv } from "../core/modules.js";
+import ErsteSchritte from "../components/ErsteSchritte.jsx";
 
 const STORAGE_KEY = "nuvora_tutorial_done";
 
@@ -49,10 +50,9 @@ const BEREICHE = [
   { key: "codedetektiv", ziel: "/code-detektiv", modul: "code-detektiv" },
   // „Wohin mit dem alten Jahr?"
   { key: "jahresende", ziel: "/kurse" },
-  { key: "loslegen", ziel: "/modules" },
 ];
 
-export default function Tutorial() {
+export default function Tutorial({ user }) {
   const { t } = useLanguage();
   const aktiv = useAktiv();
   const bereiche = BEREICHE.filter((b) => !b.modul || aktiv(b.modul));
@@ -87,13 +87,20 @@ export default function Tutorial() {
 {t("tut.intro")}
       </p>
       <button onClick={() => window.dispatchEvent(new Event("nuvora:start-tour"))}
-        style={{ ...btnPrimary, marginBottom: 22 }}>{t("tour.startGuided")}</button>
+        style={{ ...btnSecondary, marginBottom: 24 }}>{t("tour.startGuided")}</button>
+
+      <ErsteSchritte t={t} user={user} immer />
 
       {bereiche.map((b, i) => {
         const auf = offen === b.key;
         const erledigt = !!done[b.key];
+        // Zwei Gruppen: erst was jeder braucht, dann die eigenen Module.
+        const kopf = i === 0 ? "tut.gruppe.basis" : b.modul && !bereiche.slice(0, i).some((x) => x.modul) ? "tut.gruppe.module"
+          : !b.modul && bereiche[i - 1]?.modul ? "tut.gruppe.spaeter" : null;
         return (
-          <div key={b.key} style={{ ...cardStyle, padding: 0, marginBottom: 12, overflow: "hidden" }}>
+          <Fragment key={b.key}>
+          {kopf && <h2 style={{ fontSize: 16, fontWeight: 700, margin: "24px 0 12px" }}>{t(kopf)}</h2>}
+          <div style={{ ...cardStyle, padding: 0, marginBottom: 12, overflow: "hidden" }}>
             <button
               onClick={() => setOffen(auf ? null : b.key)}
               style={{
@@ -130,6 +137,7 @@ export default function Tutorial() {
               </div>
             )}
           </div>
+          </Fragment>
         );
       })}
     </div>

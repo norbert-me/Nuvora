@@ -14,20 +14,26 @@ export default function RennenErklaerung({ t, onLos }) {
   const k = SCHRITTE[i];
   const letzter = i === SCHRITTE.length - 1;
   return (
-    <div>
-      <div style={{ fontSize: 13, opacity: 0.75, marginBottom: 4 }}>{t("rennen.erk.schritt", { n: i + 1, von: SCHRITTE.length })}</div>
-      <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>{t(`rennen.erk.${k}.titel`)}</div>
+    <div style={{ position: "relative" }}>
+      {/* Oben rechts schliessen (= Erklaerung ueberspringen); Seite und Stand zeigen die Punkte unten. */}
+      <button onClick={onLos} title={t("rennen.erk.ueberspringen")} aria-label={t("rennen.erk.ueberspringen")}
+        style={{ position: "absolute", top: -6, right: -8, width: 32, height: 32, border: "none", background: "transparent", color: "#fff", fontSize: 22, lineHeight: 1, cursor: "pointer", opacity: 0.85 }}>×</button>
+      <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 8, paddingRight: 28 }}>{t(`rennen.erk.${k}.titel`)}</div>
       <div style={{ background: "rgba(255,255,255,0.06)", borderRadius: panelStyle.borderRadius, padding: 8, marginBottom: 10 }}>
         <Bild art={k} t={t} />
       </div>
       <p style={{ margin: "0 0 12px", lineHeight: 1.5 }}>{t(`rennen.erk.${k}.text`)}</p>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        {i > 0 && <button onClick={() => setI(i - 1)} style={hell}>{t("rennen.erk.zurueck")}</button>}
-        {!letzter && <button onClick={() => setI(i + 1)} style={toolbarBtnPrimary}>{t("rennen.erk.weiter")}</button>}
-        {letzter && <button onClick={onLos} style={toolbarBtnPrimary}>{t("rennen.los")}</button>}
-        {!letzter && <button onClick={onLos} style={{ ...hell, marginLeft: "auto", opacity: 0.8 }}>{t("rennen.erk.ueberspringen")}</button>}
-        <span style={{ display: "inline-flex", gap: 4, marginLeft: letzter ? "auto" : 0 }}>
+      {/* Zurueck links, Weiter rechts, die Punkte dazwischen in der Mitte. */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 8 }}>
+        <span style={{ justifySelf: "start" }}>
+          {i > 0 && <button onClick={() => setI(i - 1)} style={hell}>{t("rennen.erk.zurueck")}</button>}
+        </span>
+        <span role="img" aria-label={t("rennen.erk.schritt", { n: i + 1, von: SCHRITTE.length })} style={{ display: "inline-flex", gap: 6 }}>
           {SCHRITTE.map((_, j) => <span key={j} style={{ width: 8, height: 8, borderRadius: "50%", background: j === i ? "#fff" : "rgba(255,255,255,0.3)" }} />)}
+        </span>
+        <span style={{ justifySelf: "end" }}>
+          {letzter ? <button onClick={onLos} style={toolbarBtnPrimary}>{t("rennen.los")}</button>
+            : <button onClick={() => setI(i + 1)} style={toolbarBtnPrimary}>{t("rennen.erk.weiter")}</button>}
         </span>
       </div>
     </div>

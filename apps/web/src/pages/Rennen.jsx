@@ -20,7 +20,7 @@ import RennenErklaerung from "../components/RennenErklaerung.jsx";
 import { zeichneAuto } from "../core/rennauto.js";
 import { useLanguage } from "../i18n/index.jsx";
 import {
-  BREITE, HOEHE, PHYSIK, SPUR, STRAHLEN, STRAHL_MAX, ZEITGRENZE, STRECKEN, strecke as streckeVon, denkeInnen, versatz, fahre, fitness, gewicht,
+  BREITE, HOEHE, PHYSIK, SPUR, STRAHLEN, STRAHL_MAX, ZEITGRENZE, STRECKEN, strecke as streckeVon, denkeInnen, versatz, fahre, fahreGeneration, fitness, gewicht,
   gehirnAusJson, gehirnZuJson, netzForm,
   kiSchritt, mutiere, rundenSchnitt, naechsteGeneration, neuesAuto, sensoren, zeitText, zufallsGehirn,
   genAnzahl, rechnungen, rechnungenText,
@@ -224,7 +224,6 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
     w.gen += 1;
     w.besteKi = w.gehirne[bi];
     w.letzte = beste;
-    w.letzteBelohnung = Math.round((punkte[bi] / strecke.n) * 100);
     w.zeiten = [...w.zeiten, beste].slice(-200);
     w.geschafft = [...w.geschafft, w.autos.filter((a) => a.runden > 0).length / w.autos.length].slice(-200);
     // Was das gekostet hat: Rechnungen aller Autos zusammen (Sekunden × Netzgroesse).
@@ -241,18 +240,28 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
     w.simZeit = 0;
   };
 
+  // Welches Auto diese Generation gewinnt, steht vorher fest (die Fahrt ist berechenbar): einmal
+  // ohne Bild vorausrechnen. Netz und Stern bleiben so bei EINEM Auto, statt bei jedem
+  // Ueberholen zu springen.
+  const favorit = (w) => {
+    if (w.favFuer !== w.gehirne) {
+      const punkte = fahreGeneration(w.gehirne, strecke, grenze).map(fitness);
+      w.fav = punkte.reduce((b, p, i) => (p > punkte[b] ? i : b), 0);
+      w.favFuer = w.gehirne;
+    }
+    return w.fav;
+  };
+
   const meldeHud = (w) => {
     const m = w.mensch;
     // Das Netz der besten noch fahrenden KI, mit den Werten dieses Augenblicks.
     let netz = null;
-    let bi = -1;
-    w.autos.forEach((a, i) => { if (a.lebt && (bi < 0 || a.weg > w.autos[bi].weg)) bi = i; });
-    if (bi >= 0 && w.gehirne[bi]) {
+    const bi = modus === "ki" ? favorit(w) : -1;
+    if (bi >= 0 && w.autos[bi] && w.gehirne[bi]) {
       const a = w.autos[bi];
       netz = { g: w.gehirne[bi], werte: denkeInnen(w.gehirne[bi], [...sensoren(a, strecke), a.v / PHYSIK.max]) };
     }
     setHud({
-      belohnung: bi >= 0 ? Math.round((w.autos[bi].weg / strecke.n) * 100) : null, belohnungLetzte: w.letzteBelohnung ?? null,
       netz, aufwand: (w.aufwand || 0) + rechnungen(w.autos.reduce((x, a) => x + a.t, 0), w.form),
       gen: w.gen, lebend: w.autos.filter((a) => a.lebt).length, zeit: m ? m.t - m.rundeSeit : w.simZeit,
       runde: m ? m.runden_zeiten[m.runden_zeiten.length - 1] ?? null : null,
@@ -284,7 +293,7 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
       g.save(); g.translate(px, py); g.rotate(s.winkel); g.fillRect(0, 0, 8, 8); g.restore();
     }
     // Autos
-    const beste = w.autos.length ? w.autos.reduce((b, a) => (a.lebt && a.weg > (b?.weg ?? -1e9) ? a : b), null) : null;
+    const beste = modus === "ki" && w.autos.length ? w.autos[favorit(w)] : null;
     w.autos.forEach((a) => {
       if (nurBeste && a !== beste) return;
       auto(g, a, "#1e88e5", a === beste ? (a.lebt ? 1 : 0.3) : (a.lebt ? 0.4 : 0.15));
@@ -297,13 +306,6 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
         let d = 0; while (d < STRAHL_MAX && strecke.aufStrasse(beste.x + c * d, beste.y + sn * d)) d += 4;
         g.beginPath(); g.moveTo(beste.x, beste.y); g.lineTo(beste.x + c * d, beste.y + sn * d); g.stroke();
       });
-    }
-    // Die Belohnung am Auto: so viel Prozent einer Runde ist es gefahren — die Zahl, nach der ausgewaehlt wird.
-    if (beste && beste.lebt && modus === "ki") {
-      const txt = `★ ${Math.round((beste.weg / strecke.n) * 100)} %`;
-      g.font = "bold 15px sans-serif"; g.textAlign = "center";
-      g.lineWidth = 4; g.strokeStyle = "rgba(0,0,0,0.65)"; g.strokeText(txt, beste.x, beste.y - 18);
-      g.fillStyle = "#fff"; g.fillText(txt, beste.x, beste.y - 18);
     }
     if (w.mensch) auto(g, w.mensch, "#e53935", 1);
   };
@@ -351,104 +353,37 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
     setModus(m);
   };
 
-  return (
-    <div style={pageFull}>
-      <Werkzeugleiste style={{ marginBottom: 12 }}
-        links={(
-          // Vier Betriebsarten nebeneinander sind auf dem Handy breiter als das Fenster: dort eine Auswahl.
-          schmal ? (
-            <select value={modus} onChange={(e) => waehleModus(e.target.value)} style={{ ...selectStyle, minWidth: 0, maxWidth: "100%" }} aria-label={t("rennen.titel")}>
-              {["selbst", "ki", "gegen", "experiment"].map((m) => (
-                <option key={m} value={m}>{t(`rennen.modus.${m}`)}</option>
-              ))}
-            </select>
-          ) : (
-          <Segment>
-            {["selbst", "ki", "gegen", "experiment"].map((m) => (
-              <button key={m} onClick={() => waehleModus(m)} aria-pressed={modus === m}
-                title={m === "gegen" && !hatKi ? t("rennen.erstLernen") : undefined}
-                style={{ ...segmentBtn, fontWeight: modus === m ? 700 : 500, color: modus === m ? "var(--accent)" : "var(--text2)" }}>
-                {t(`rennen.modus.${m}`)}
-              </button>
-            ))}
-          </Segment>
-          )
-        )}>
-        {modus !== "experiment" && (<>
-          <button onClick={neuStart} style={toolbarBtn}>{t("rennen.neu")}</button>
-          <button onClick={erklaerungZeigen} style={toolbarBtn} title={t("rennen.erklaerungZeigen")} aria-label={t("rennen.erklaerungZeigen")}>?</button>
-        </>)}
-        {!frei && <RennenTeilen t={t} />}
-        {/* Strecken: als kleine Bilder der Mittellinie — man erkennt sie schneller, als man sie liest. */}
-        <Segment>
-          {Object.keys(STRECKEN).map((k) => (
-            <button key={k} onClick={() => streckeWechseln(k)} aria-pressed={streckeName === k} title={t(`rennen.strecke.${k}`)} aria-label={t(`rennen.strecke.${k}`)}
-              style={{ ...segmentBtn, padding: "0 6px", color: streckeName === k ? "var(--accent)" : "var(--text3)" }}>
-              <StreckenBild punkte={streckeVon(k).mitte} />
-            </button>
-          ))}
-        </Segment>
-      </Werkzeugleiste>
+  // Breiter Schirm (16:9): die Felder wandern links und rechts NEBEN die Strecke, statt auf ihr zu liegen.
+  // Gemessen wird die Breite der Seite, nicht des Fensters — die Seite hat Ränder und ein Menü davor.
+  const seite = useRef(null);
+  const bahn = useRef(null);
+  const [seitenBreite, setSeitenBreite] = useState(0);
+  const [fensterHoehe, setFensterHoehe] = useState(() => (typeof window !== "undefined" ? window.innerHeight : 900));
+  useEffect(() => {
+    const el = seite.current;
+    const mess = () => { setSeitenBreite(el ? el.clientWidth : 0); setFensterHoehe(window.innerHeight); };
+    mess();
+    const ro = typeof ResizeObserver !== "undefined" && el ? new ResizeObserver(mess) : null;
+    ro?.observe(el);
+    window.addEventListener("resize", mess);
+    return () => { ro?.disconnect(); window.removeEventListener("resize", mess); };
+  }, []);
+  const hoeheGrenze = Math.max(560, (fensterHoehe - 290) * (BREITE / HOEHE));
+  const kartenBreite = Math.min(hoeheGrenze, seitenBreite - 2 * (SPALTE + SPALTE_ABSTAND));
+  // Nur wenn wirklich Platz ist: die Strecke darf fuer die Spalten hoechstens ein Viertel schrumpfen,
+  // sonst bleiben die Felder auf der Karte.
+  const seitlich = modus === "ki" && kartenBreite >= Math.max(700, 0.75 * hoeheGrenze);
+  // Auf der Karte positioniert `pos`, in der Spalte laufen die Felder untereinander.
+  const pl = (pos) => (seitlich ? { position: "static", width: "auto", maxWidth: "none", background: "rgba(28,32,28,0.94)" } : pos);
 
-      {modus === "experiment" && <RennenExperiment strecke={strecke} t={t} />}
-      <div style={{ ...cardStyle, padding: 0, overflow: "hidden", position: "relative", display: modus === "experiment" ? "none" : "block",
-        // Die Strecke muss ganz ins Fenster passen: auf breiten Schirmen bestimmt die HOEHE die
-        // Breite. Nicht unter 560 px, sonst liegen die Felder auf der Karte uebereinander.
-        width: `min(100%, max(560px, calc((100dvh - 290px) * ${BREITE / HOEHE})))`, margin: "0 auto" }}>
-        <canvas ref={canvas} width={BREITE} height={HOEHE} style={{ width: "100%", height: "auto", display: "block" }} />
-
-        {/* Play/Pause mitten oben im Spielfeld — dort, wo man hinschaut. */}
-        <button onClick={() => setLaeuft((x) => !x)} title={laeuft ? t("rennen.pause") : t("rennen.los")} aria-label={laeuft ? t("rennen.pause") : t("rennen.los")}
-          style={{ ...toolbarBtnPrimary, position: "absolute", top: 10, left: "50%", transform: "translateX(-50%)", width: 44, height: 44, padding: 0, zIndex: 3, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-          <Icon d={laeuft ? ICONS.pause : ICONS.play} size={26} color="#fff" />
-        </button>
-
-        {/* Startbild mit Erklaerung — beim Oeffnen und bei jeder Pause. Es liegt UNTER
-            den Feldern auf der Karte: die Einstellungen sollen vor dem Start erreichbar sein. Wer
-            das Werkzeug zum ersten Mal sieht, soll wissen, was er tut. */}
-        {/* Nach dem ersten Start eines Modus: Pause und Kartenwechsel zeigen
-            nur noch einen kleinen Knopf — die Erklaerung holt „?" zurueck. */}
-        {!laeuft && gestartet.has(modus) && (
-          <button onClick={() => setLaeuft(true)}
-            style={{ ...toolbarBtnPrimary, position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", fontSize: 16, padding: "10px 20px", height: "auto" }}>
-            ▶ {t("rennen.weiter")}
-          </button>
-        )}
-        {!laeuft && !gestartet.has(modus) && (
-          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.35)", padding: 16 }}>
-            <div style={{ ...ueber, position: "static", maxWidth: modus === "ki" && !erklaert ? 560 : 520, maxHeight: "100%", overflowY: "auto", fontSize: 14, lineHeight: 1.5, padding: "16px 20px", background: "rgba(20,20,20,0.88)" }}>
-              {/* „KI lernt": beim ersten Mal Schritt fuer Schritt erklaert, danach
-                  nur die Kurzfassung — mit dem Weg zurueck zur Erklaerung. */}
-              {modus === "ki" && !erklaert ? (
-                <RennenErklaerung t={t} onLos={() => { merkeErklaert(); setLaeuft(true); }} />
-              ) : (<>
-                <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>{t(`rennen.modus.${modus}`)}</div>
-                <p style={{ margin: "0 0 10px" }}>{t(`rennen.erklaer.${modus}`)}</p>
-                {modus === "ki" && <p style={{ margin: "0 0 10px", opacity: 0.85 }}>{t("rennen.kiHinweis")}</p>}
-                <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-                  <button onClick={() => setLaeuft(true)} style={toolbarBtnPrimary}>{t("rennen.los")}</button>
-                  {modus === "ki" && (
-                    <button onClick={() => setErklaert(false)} style={{ ...toolbarBtn, background: "transparent", color: "#fff", borderColor: "rgba(255,255,255,0.45)" }}>
-                      {t("rennen.erk.vonVorn")}
-                    </button>
-                  )}
-                </div>
-              </>)}
-            </div>
-          </div>
-        )}
+  const linksBloecke = (<>
         {/* Oben links: Zeiten bzw. Generation */}
-        {!hilfeOffen && <div style={{ ...ueber, top: 10, left: 10 }}>
+        {!hilfeOffen && <div style={{ ...ueber, ...pl({ top: 10, left: 10 }) }}>
           {modus === "ki" ? (<>
             <div><b>{t("rennen.generation")} {hud.gen + 1}</b> · {t("rennen.lebend", { n: hud.lebend })}</div>
             <div>{t("rennen.zeitGen")} {zeitText(hud.zeit)} / {zeitText(grenze)}</div>
             <div>{t("rennen.kiBeste")} {zeitText(hud.beste)}</div>
             <div title={t("rennen.aufwandHint")}>{t("rennen.aufwand", { n: rechnungenText(hud.aufwand || 0) })}</div>
-            {/* Die Belohnung offen gelegt: was die Auswahl zaehlt, steht auf dem Bildschirm, nicht nur im Quelltext. */}
-            <div title={t("rennen.belohnungHint")} style={{ marginTop: 4 }}>
-              <b>{t("rennen.belohnung")}</b> {hud.belohnung ?? 0} % {hud.belohnungLetzte != null && <span style={{ opacity: 0.8 }}>· {t("rennen.belohnungLetzte", { n: hud.belohnungLetzte })}</span>}
-            </div>
-            <div style={{ fontSize: 11, opacity: 0.8, maxWidth: 230, lineHeight: 1.35 }}>{t("rennen.belohnungRegel")}</div>
           </>) : (<>
             <div><b>{t("rennen.runde")}</b> {zeitText(hud.zeit)}</div>
             <div>{t("rennen.letzte")} {zeitText(hud.runde)}</div>
@@ -459,16 +394,21 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
             </>}
           </>)}
         </div>}
-        {hud.unfall && !hilfeOffen && (
-          <div style={{ ...ueber, top: "45%", left: "50%", transform: "translate(-50%, -50%)", fontSize: 22, fontWeight: 800, background: "rgba(229,57,53,0.9)" }}>
-            {t("rennen.unfall")}
+        {/* Unten links: das Gehirn der besten KI, live. */}
+        {modus === "ki" && hud.netz && !hilfeOffen && (
+          <div style={{ ...ueber, ...pl({ bottom: 10, left: 10, width: 270, zIndex: 2 }), fontSize: 12 }}>
+            <div style={{ fontWeight: 700, marginBottom: 2 }} title={t("rennen.netzHinweis")}>{t("rennen.netzTitel")}</div>
+            <NetzBild netz={hud.netz} t={t} />
+            <NetzLegende t={t} />
           </div>
         )}
 
+  </>);
+  const rechtsBloecke = (<>
         {/* Oben rechts: Einstellungen der KI — auf der Karte, damit Karte und
             Regler zusammen auf den Beamer passen. */}
         {modus === "ki" && !hilfeOffen && (
-          <div style={{ ...ueber, top: 10, right: 10, width: 270, fontSize: 13 }}>
+          <div style={{ ...ueber, ...pl({ top: 10, right: 10, width: 270 }), fontSize: 13 }}>
             {/* Einklappbar: zugeklappt bleibt eine Zeile mit den Werten, die Karte ist frei. */}
             <button onClick={() => setEinstOffen((x) => !x)} aria-expanded={einstOffen}
               style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", fontWeight: 700 }}>
@@ -520,18 +460,9 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
           </div>
         )}
 
-        {/* Unten links: das Gehirn der besten KI, live. */}
-        {modus === "ki" && hud.netz && !hilfeOffen && (
-          <div style={{ ...ueber, bottom: 10, left: 10, width: 270, fontSize: 12, zIndex: 2 }}>
-            <div style={{ fontWeight: 700, marginBottom: 2 }} title={t("rennen.netzHinweis")}>{t("rennen.netzTitel")}</div>
-            <NetzBild netz={hud.netz} t={t} />
-            <NetzLegende t={t} />
-          </div>
-        )}
-
         {/* Unten rechts: wie die KI lernt — Rundenzeit je Generation. */}
         {modus === "ki" && !hilfeOffen && (
-          <div style={{ ...ueber, bottom: 10, right: 10, width: 260, fontSize: 12 }}>
+          <div style={{ ...ueber, ...pl({ bottom: 10, right: 10, width: 260 }), fontSize: 12 }}>
             <div style={{ fontWeight: 700, marginBottom: 4 }} title={t("rennen.zeitVerlauf")}>{t("rennen.zeitVerlaufKurz")}</div>
             {zda.length === 0 ? <div style={{ opacity: 0.8 }}>{t("rennen.nochKeineRunde")}</div> : (
               <svg viewBox="0 0 280 72" style={{ width: "100%", height: 70, display: "block" }}>
@@ -548,11 +479,104 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
             )}
           </div>
         )}
+  </>);
+
+  return (
+    <div ref={seite} style={pageFull}>
+      <Werkzeugleiste style={{ marginBottom: 12 }}
+        links={(
+          // Vier Betriebsarten nebeneinander sind auf dem Handy breiter als das Fenster: dort eine Auswahl.
+          schmal ? (
+            <select value={modus} onChange={(e) => waehleModus(e.target.value)} style={{ ...selectStyle, minWidth: 0, maxWidth: "100%" }} aria-label={t("rennen.titel")}>
+              {["selbst", "ki", "gegen", "experiment"].map((m) => (
+                <option key={m} value={m}>{t(`rennen.modus.${m}`)}</option>
+              ))}
+            </select>
+          ) : (
+          <Segment>
+            {["selbst", "ki", "gegen", "experiment"].map((m) => (
+              <button key={m} onClick={() => waehleModus(m)} aria-pressed={modus === m}
+                title={m === "gegen" && !hatKi ? t("rennen.erstLernen") : undefined}
+                style={{ ...segmentBtn, fontWeight: modus === m ? 700 : 500, color: modus === m ? "var(--accent)" : "var(--text2)" }}>
+                {t(`rennen.modus.${m}`)}
+              </button>
+            ))}
+          </Segment>
+          )
+        )}>
+        {modus !== "experiment" && (<>
+          {/* In „KI lernt“ gibt es „Gelernte KI vergessen“ in den Einstellungen — zwei Knöpfe fuer dasselbe waeren einer zu viel. */}
+          {modus !== "ki" && <button onClick={neuStart} style={toolbarBtn}>{t("rennen.neu")}</button>}
+          <button onClick={erklaerungZeigen} style={toolbarBtn} title={t("rennen.erklaerungZeigen")} aria-label={t("rennen.erklaerungZeigen")}>?</button>
+        </>)}
+        {!frei && <RennenTeilen t={t} />}
+        {/* Strecken: als kleine Bilder der Mittellinie — man erkennt sie schneller, als man sie liest. */}
+        <Segment>
+          {Object.keys(STRECKEN).map((k) => (
+            <button key={k} onClick={() => streckeWechseln(k)} aria-pressed={streckeName === k} title={t(`rennen.strecke.${k}`)} aria-label={t(`rennen.strecke.${k}`)}
+              style={{ ...segmentBtn, padding: "0 6px", color: streckeName === k ? "var(--accent)" : "var(--text3)" }}>
+              <StreckenBild punkte={streckeVon(k).mitte} />
+            </button>
+          ))}
+        </Segment>
+      </Werkzeugleiste>
+
+      {modus === "experiment" && <RennenExperiment strecke={strecke} t={t} />}
+      <div ref={bahn} style={{ display: modus === "experiment" ? "none" : "flex", justifyContent: "center", alignItems: "flex-start", gap: SPALTE_ABSTAND }}>
+      {seitlich && <div style={{ width: SPALTE, flex: "none", display: "grid", gap: 10, minWidth: 0 }}>{linksBloecke}</div>}
+      <div style={{ ...cardStyle, padding: 0, overflow: "hidden", position: "relative", flex: "none",
+        // Die Strecke muss ganz ins Fenster passen: auf breiten Schirmen bestimmt die HOEHE die
+        // Breite. Nicht unter 560 px, sonst liegen die Felder auf der Karte uebereinander.
+        width: seitlich ? kartenBreite : `min(100%, max(560px, calc((100dvh - 290px) * ${BREITE / HOEHE})))`, margin: seitlich ? 0 : "0 auto" }}>
+        <canvas ref={canvas} width={BREITE} height={HOEHE} style={{ width: "100%", height: "auto", display: "block" }} />
+
+        {/* Play/Pause mitten oben im Spielfeld — dort, wo man hinschaut. */}
+        <button onClick={() => setLaeuft((x) => !x)} title={laeuft ? t("rennen.pause") : t("rennen.los")} aria-label={laeuft ? t("rennen.pause") : t("rennen.los")}
+          style={{ ...toolbarBtnPrimary, position: "absolute", top: 10, left: "50%", transform: "translateX(-50%)", width: 44, height: 44, padding: 0, zIndex: 3, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+          <Icon d={laeuft ? ICONS.pause : ICONS.play} size={26} color="#fff" />
+        </button>
+
+        {/* Startbild mit Erklaerung — beim Oeffnen und bei jeder Pause. Es liegt UNTER
+            den Feldern auf der Karte: die Einstellungen sollen vor dem Start erreichbar sein. Wer
+            das Werkzeug zum ersten Mal sieht, soll wissen, was er tut. */}
+        {/* Nach dem ersten Start eines Modus bleibt bei Pause nur der Knopf oben — die Erklaerung holt „?“ zurueck. */}
+        {!laeuft && !gestartet.has(modus) && (
+          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.35)", padding: 16 }}>
+            <div style={{ ...ueber, position: "static", maxWidth: modus === "ki" && !erklaert ? 560 : 520, maxHeight: "100%", overflowY: "auto", fontSize: 14, lineHeight: 1.5, padding: "16px 20px", background: "rgba(20,20,20,0.88)" }}>
+              {/* „KI lernt": beim ersten Mal Schritt fuer Schritt erklaert, danach
+                  nur die Kurzfassung — mit dem Weg zurueck zur Erklaerung. */}
+              {modus === "ki" && !erklaert ? (
+                <RennenErklaerung t={t} onLos={() => { merkeErklaert(); setLaeuft(true); }} />
+              ) : (<>
+                <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>{t(`rennen.modus.${modus}`)}</div>
+                <p style={{ margin: "0 0 10px" }}>{t(`rennen.erklaer.${modus}`)}</p>
+                {modus === "ki" && <p style={{ margin: "0 0 10px", opacity: 0.85 }}>{t("rennen.kiHinweis")}</p>}
+                <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+                  <button onClick={() => setLaeuft(true)} style={toolbarBtnPrimary}>{t("rennen.los")}</button>
+                  {modus === "ki" && (
+                    <button onClick={() => setErklaert(false)} style={{ ...toolbarBtn, background: "transparent", color: "#fff", borderColor: "rgba(255,255,255,0.45)" }}>
+                      {t("rennen.erk.vonVorn")}
+                    </button>
+                  )}
+                </div>
+              </>)}
+            </div>
+          </div>
+        )}
+        {hud.unfall && !hilfeOffen && (
+          <div style={{ ...ueber, top: "45%", left: "50%", transform: "translate(-50%, -50%)", fontSize: 22, fontWeight: 800, background: "rgba(229,57,53,0.9)" }}>
+            {t("rennen.unfall")}
+          </div>
+        )}
+        {!seitlich && <>{linksBloecke}{rechtsBloecke}</>}
+      </div>
+      {seitlich && <div style={{ width: SPALTE, flex: "none", display: "grid", gap: 10, minWidth: 0 }}>{rechtsBloecke}</div>}
       </div>
     </div>
   );
 }
 
+const SPALTE = 290, SPALTE_ABSTAND = 12;
 const ueber = { position: "absolute", background: "rgba(0,0,0,0.62)", color: "#fff", borderRadius: CONTROL_R, padding: "8px 12px",
   fontSize: 14, fontVariantNumeric: "tabular-nums", lineHeight: 1.5 };
 const kleinSelect = { background: "rgba(255,255,255,0.12)", color: "#fff", border: "1px solid rgba(255,255,255,0.5)", borderRadius: CONTROL_R, padding: "2px 4px", fontSize: 12 };

@@ -32,6 +32,7 @@ export default function RennenExperiment({ strecke, t }) {
   const [budgetErg, setBudgetErg] = useState(25);
   const [laeuft, setLaeuft] = useState(false);
   const [fort, setFort] = useState(0);
+  const [zeiger, setZeiger] = useState(null);   // x-Wert unter dem Zeiger bzw. Finger
   const abbruch = useRef(false);
 
   // Eine andere Strecke macht die alten Kurven ungueltig.
@@ -58,7 +59,7 @@ export default function RennenExperiment({ strecke, t }) {
       let offen = laeufe.filter((l) => !fertig(l));
       while (performance.now() - t0 < 40 && offen.length) {
         const l = offen[k % offen.length]; k += 1;
-        const g = l.lauf.weiter();
+        const g = l.lauf.weiter(nach === "gen" ? Infinity : budget * 1e6 - (l.cum || 0));
         l.cum = (l.cum || 0) + g.aufwand;
         reihen[l.ei][l.w].push({ ...g, cum: l.cum });
         offen = laeufe.filter((x) => !fertig(x));
@@ -88,6 +89,18 @@ export default function RennenExperiment({ strecke, t }) {
     reihe.forEach((g, i) => { if (g.beste == null) { if (akt.length) teile.push(akt); akt = []; } else akt.push(`${px(Math.min(xMax, xVon(g, i)))},${py(g.beste)}`); });
     if (akt.length) teile.push(akt);
     return teile;
+  };
+
+  // Werte an der Zeigerstelle: je Einstellung und Wiederholung der letzte Punkt bis dorthin.
+  const zeige = (ev) => {
+    const r = ev.currentTarget.getBoundingClientRect();
+    const x = ((ev.clientX - r.left) / r.width) * W;
+    setZeiger(Math.max(0, Math.min(xMax, ((x - R) / (W - R - 10)) * xMax)));
+  };
+  const bisZeiger = (reihe) => {
+    let fund = null;
+    reihe.forEach((g, i) => { if (xVon(g, i) <= (nachErg === "gen" ? Math.round(zeiger) : zeiger)) fund = g; });
+    return fund;
   };
 
   return (
@@ -174,7 +187,9 @@ export default function RennenExperiment({ strecke, t }) {
         <div style={{ ...cardStyle, padding: 12 }}>
           <div style={{ fontWeight: 700, marginBottom: 6 }}>{t("rennen.zeitVerlauf")}</div>
           {!alle.length ? <div style={{ fontSize: 13, color: "var(--text3)" }}>{t("rennen.nochKeineRunde")}</div> : (
-            <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", display: "block", background: "var(--bg3)", borderRadius: CONTROL_R }}>
+            <div style={{ position: "relative" }}>
+            <svg viewBox={`0 0 ${W} ${H}`} onPointerMove={zeige} onPointerDown={zeige} onPointerLeave={(ev) => { if (ev.pointerType === "mouse") setZeiger(null); }}
+              style={{ width: "100%", display: "block", background: "var(--bg3)", borderRadius: CONTROL_R, touchAction: "pan-y" }}>
               <text x={4} y={16} fontSize={11} fill="var(--text3)">{zeitText(zmax)}</text>
               <text x={4} y={H - 26} fontSize={11} fill="var(--text3)">{zeitText(zmin)}</text>
               <text x={px(0)} y={H - 6} fontSize={11} textAnchor="start" fill="var(--text3)">{nachErg === "gen" ? t("rennen.exp.gen", { n: 1 }) : "0"}</text>
@@ -185,14 +200,23 @@ export default function RennenExperiment({ strecke, t }) {
                 <polyline key={`${ei}-${w}-${k}`} points={pkt.join(" ")} fill="none" stroke={FARBEN[ei]}
                   strokeWidth={w === 0 ? 2.4 : 1.4} strokeOpacity={w === 0 ? 1 : 0.55} strokeDasharray={w === 0 ? undefined : "5 4"} />
               ))))}
+              {zeiger != null && <line x1={px(zeiger)} y1={6} x2={px(zeiger)} y2={H - 20} stroke="var(--text3)" strokeDasharray="3 3" />}
             </svg>
+            {zeiger != null && (
+              <div style={{ position: "absolute", top: 8, ...(zeiger > xMax / 2 ? { left: "8%" } : { right: 8 }), background: "var(--card)", border: "1px solid var(--border2)", borderRadius: CONTROL_R, padding: "4px 8px", fontSize: 12, pointerEvents: "none", fontVariantNumeric: "tabular-nums" }}>
+                <div style={{ fontWeight: 700 }}>{nachErg === "gen" ? t("rennen.exp.gen", { n: Math.round(zeiger) + 1 }) : rechnungenText(zeiger)}</div>
+                {ergebnis.map((laeufe, ei) => (
+                  <div key={ei} style={{ color: FARBEN[ei], fontWeight: 700 }}>{laeufe.map((rh) => zeitText(bisZeiger(rh)?.beste ?? null)).join(" / ")}</div>
+                ))}
+              </div>
+            )}
+            </div>
           )}
           {/* Die Zahlen dazu — fuer den Vergleich an der Tafel. */}
           <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13, marginTop: 10 }}>
             <thead>
               <tr>
                 <th style={th} />
-                <th style={th}>{t("rennen.exp.ersteRunde")}</th>
                 <th style={th}>{t("rennen.exp.bestzeit")}</th>
                 <th style={th}>{t("rennen.exp.anteilEnde")}</th>
                 <th style={th}>{t("rennen.exp.aufwandSpalte")}</th>
@@ -201,13 +225,11 @@ export default function RennenExperiment({ strecke, t }) {
             <tbody>
               {ergebnis.map((laeufe, ei) => {
                 const b = laeufe.map(laufBilanz);
-                const ersteListe = b.map((x) => (x.ersteRunde == null ? "–" : x.ersteRunde)).join(" / ");
                 const zeitListe = b.map((x) => zeitText(x.bestzeit)).join(" / ");
                 const anteil = b.map((x) => `${Math.round(x.anteilEnde * 100)} %`).join(" / ");
                 return (
                   <tr key={ei}>
                     <td style={td}><span style={{ display: "inline-block", width: 14, height: 14, borderRadius: CONTROL_R, background: FARBEN[ei] }} /></td>
-                    <td style={td}>{ersteListe}</td>
                     <td style={td}>{zeitListe}</td>
                     <td style={td}>{anteil}</td>
                     <td style={td}>{laeufe.map((rh) => rechnungenText(rh.length ? rh[rh.length - 1].cum : 0)).join(" / ")}</td>

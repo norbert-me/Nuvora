@@ -636,11 +636,9 @@ const getModuleNavItems = (t, location, user) => {
     { to: "/topics", label: t("nav.topics") },
     { to: "/modules", label: t("nav.modules") },
     // Der Papierkorb ist gemeinsam (Kern) — kein Modul hat einen eigenen.
-    { to: "/papierkorb", label: t("nav.trash") },
     // Sicherungen enthalten die Daten ALLER Konten (inkl. DSGVO Art. 9) —
     // nur die Administration sieht den Punkt ueberhaupt. Die Schranke sitzt
     // trotzdem im Server (_require_admin), nicht hier.
-    ...(istBetreiber(user) ? [{ to: "/backup", label: t("nav.backup") }] : []),
   ];
 };
 
@@ -1073,6 +1071,10 @@ function Nav({ user, onLogout }) {
         {/* Kein Suchknopf in der Leiste: sie soll den aktuellen Bereich zeigen,
             nicht mit Werkzeugen zustellen. Die Suche liegt auf der Startseite
             und ueberall auf ⌘K / Strg+K. */}
+        {showNav && (
+          <NavLink to="/tutorial" data-tour="help" title={t("nav.tutorial")} aria-label={t("nav.tutorial")} className="icon-btn"
+            style={{ ...iconBtn, flexShrink: 0, minWidth: 32, minHeight: 32, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none", color: "var(--text2)", fontSize: 16, fontWeight: 700 }}>?</NavLink>
+        )}
         <DarkModeToggle />
         <NavLink to={user ? "/profile" : "/login"} data-tour="profile" onClick={() => { setMenuOpen(false); if (!user) window.dispatchEvent(new Event("cardvote:reset-login-mode")); }} style={{
           padding: 6,
@@ -1154,59 +1156,12 @@ function ContentWrapper({ children }) {
   if (p.startsWith(CD)) return children;
   // Tabellen (Notenbuch, Klassenarbeit) nehmen am PC die ganze Breite: zwanzig Spalten in 1080 px heisst
   // waagerecht scrollen, waehrend links und rechts die Haelfte des Bildschirms leer steht.
-  const breit = p.startsWith(AUSW);
+  const breit = p.startsWith(AUSW) || p.startsWith(RENNEN);
   return (
     <>
       <style>{`@media (max-width: 640px) { .content-wrap { padding: 16px 12px 64px !important; } }`}</style>
       <div className="content-wrap" style={{ padding: "32px 32px 64px", maxWidth: breit ? "none" : 1080, margin: "0 auto", width: "100%", flex: "1 0 auto", boxSizing: "border-box" }}>{children}</div>
     </>
-  );
-}
-
-// Einmaliges Willkommen nach dem allerersten Login. Merkt sich pro Konto im
-// Browser, dass es gezeigt wurde — danach nie wieder.
-function FirstRun({ user }) {
-  const { t } = useLanguage();
-  const navigate = useNavigate();
-  const key = `nuvora_onboarded_${user?.id ?? "x"}`;
-  const [show, setShow] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!user) return;
-    // Gesehen steht am KONTO (tours_done), nicht nur im Browser: sonst kam das
-    // Willkommen in jedem weiteren Browser und nach jedem geleerten Speicher wieder.
-    if ((user.tours_done || []).includes("willkommen")) return;
-    try { if (!localStorage.getItem(key)) setShow(true); } catch { setShow(true); }
-  }, [user, key]);
-
-  const done = (go) => {
-    try { localStorage.setItem(key, "1"); } catch { /* egal */ }
-    fetch("/api/auth/tour-done", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tour: "willkommen" }),
-    }).catch(() => { /* offline: der localStorage-Eintrag reicht bis zum naechsten Mal */ });
-    setShow(false);
-    if (go) navigate(go);
-  };
-  if (!show) return null;
-
-  // „Tour" startet die geführte Kern-Tour direkt hier (Spotlight über die Navbar),
-  // statt auf die Tutorial-Seite zu springen.
-  const startGuided = () => { done(); setTimeout(() => window.dispatchEvent(new Event("nuvora:start-tour")), 60); };
-
-  return (
-    // Der allererste Dialog einer neuen Lehrkraft — deshalb ueber dieselbe
-    // Modal-Komponente wie alle anderen: Fokus faengt darin, Escape schliesst,
-    // der Hintergrund scrollt nicht.
-    <Modal onClose={() => done()} width={440} title={t("onboard.title")} titleStyle={{ fontSize: 22, marginBottom: 8 }}
-      style={{ padding: 24 }} overlayStyle={{ zIndex: 300 }}>
-      <p style={{ fontSize: 14, color: "var(--text2)", lineHeight: 1.6, marginBottom: 20 }}>{t("onboard.text")}</p>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button onClick={startGuided} style={btnPrimary}>{t("onboard.tour")}</button>
-        <button onClick={() => done("/help")} style={btnSecondary}>{t("onboard.help")}</button>
-        <button onClick={() => done()} style={{ ...btnSecondary, marginLeft: "auto" }}>{t("onboard.later")}</button>
-      </div>
-      <p style={{ fontSize: 12, color: "var(--text3)", marginTop: 14 }}>{t("onboard.note")}</p>
-    </Modal>
   );
 }
 
@@ -1226,7 +1181,6 @@ function AppRoutes({ user, setUser, logout }) {
       {/* Nur in einer App-Huelle sichtbar, und nur bis jemand sie wegklickt —
           je Fassung (components/AppUpdate.jsx). */}
       <AppUpdate />
-      {user && <FirstRun user={user} />}
       <ContentWrapper>
         <LadeFehler pfad={location.pathname}>
         <React.Suspense fallback={<PageFallback />}>
@@ -1295,7 +1249,7 @@ function AppRoutes({ user, setUser, logout }) {
           <Route path={`${CV}/class-evaluation/:id`} element={user ? <ModuleGate moduleKey="cardvote"><ClassEvaluation /></ModuleGate> : <Landing />} />
           <Route path={`${CV}/student-evaluation/:classId/:cardId`} element={user ? <ModuleGate moduleKey="cardvote"><StudentEvaluation /></ModuleGate> : <Landing />} />
           <Route path={`${CV}/scan`} element={user ? <ModuleGate moduleKey="cardvote"><Scanner /></ModuleGate> : <Landing />} />
-          <Route path="/tutorial" element={user ? <Tutorial /> : <Landing />} />
+          <Route path="/tutorial" element={user ? <Tutorial user={user} /> : <Landing />} />
           <Route path={`${CV}/cards`} element={user ? <ModuleGate moduleKey="cardvote"><Cards /></ModuleGate> : <Landing />} />
           <Route path={`${CV}/marketplace`} element={user ? <ModuleGate moduleKey="cardvote"><Marketplace fixedKind="cardvote_questionset" /></ModuleGate> : <Landing />} />
           {/* Marktplatz teilt Quizze, Karten und Einstiege — modulübergreifend, nur Login nötig. */}

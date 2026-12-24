@@ -15,6 +15,7 @@ import { ZIELE } from "../core/ziele.js";
 import { hmToMin, ymd } from "../core/datum.js";
 import { stundenZeit, slotGiltAm, stundenRang, stundeKurz, tagesStand, eintragFenster } from "../core/stunden";
 import { kursLabel } from "../core/kurslabel.js";
+import ErsteSchritte from "../components/ErsteSchritte.jsx";
 
 // Modul-Kachel: dieselbe Karte wie überall, nur als Link (kein eigener Kasten).
 // Die frühere Eigenbau-Fassung stand auf `var(--surface)` — die Variable gibt es
@@ -530,26 +531,9 @@ export default function NuvoraHome({ user }) {
       </div>
 
 
-      {active.length === 0 ? (
-        <div style={{ ...card, textAlign: "center", padding: 24 }}>
-          <p style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>
-            {t("home.noModuleTitle")}
-          </p>
-          <p style={{ color: "var(--text2)", marginBottom: 16 }}>
-            {t("home.noModuleText")}
-          </p>
-          <Link
-            to="/modules"
-            style={{
-              display: "inline-block", padding: "10px 18px", borderRadius: CONTROL_R,
-              background: "var(--accent)", color: C.aufAkzent, textDecoration: "none",
-              fontWeight: 600, fontSize: 14,
-            }}
-          >
-            {t("home.chooseModules")}
-          </Link>
-        </div>
-      ) : (
+      <ErsteSchritte t={t} user={user} />
+
+      {active.length > 0 && (
         <>
           {/* Widgets in der Reihenfolge des Registers — ein Widget zeigt, eine
               Kachel verlinkt. Beides je Modul frei waehlbar; genau deshalb gibt
@@ -607,7 +591,7 @@ export default function NuvoraHome({ user }) {
                   {edit && <span style={{ color: "var(--text3)", display: "inline-flex" }}><Icon d={ICONS.grip} size={16} /></span>}
                   {MODULE_ICONS[m.key] && (
                     <span style={{ flexShrink: 0, width: 52, height: 52, borderRadius: CONTROL_R, display: "inline-flex", alignItems: "center", justifyContent: "center",
-                      background: "var(--bg2, var(--bg))", color: "var(--text)" }}>
+                      background: "var(--accent-bg)", color: "var(--accent)" }}>
                       <Icon d={MODULE_ICONS[m.key]} size={32} color="currentColor" />
                     </span>
                   )}
@@ -678,7 +662,7 @@ export default function NuvoraHome({ user }) {
               // Externe Module leben ausserhalb der React-App — echter Seitenwechsel.
               return m.external
                 ? <a key={m.key} href={m.path} style={tileStyle}>{inner}</a>
-                : <Link key={m.key} to={m.path} style={tileStyle}>{inner}</Link>;
+                : <Link key={m.key} to={m.path} className="kachel" style={tileStyle}>{inner}</Link>;
             })}
           </div>
         </>

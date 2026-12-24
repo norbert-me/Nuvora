@@ -130,3 +130,13 @@ describe("Rechenaufwand in Rechnungen", () => {
     expect(rechnungenText(26_640_000)).toBe("26,6 Mio.");
   });
 });
+
+describe("Experiment mit Aufwandsgrenze", () => {
+  it("endet genau an der Grenze, auch mitten in einer Generation", () => {
+    const lauf = experimentLauf({ rate: 0.1, anzahl: 10, grenze: 5, seed: 1, strecke });
+    const budget = 50000;
+    let verbraucht = 0;
+    for (let i = 0; i < 1000 && verbraucht < budget; i++) verbraucht += lauf.weiter(budget - verbraucht).aufwand;
+    expect(verbraucht).toBeCloseTo(budget, 6);
+  });
+});
