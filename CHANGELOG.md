@@ -14,6 +14,20 @@ dünner ausfällt als die der Zwischenschritte. Das war falsch: „Neu in 4.3.0"
 muss aufzählen, was in 4.3.0 neu ist. Wer 4.1.x übersprungen hat, findet die
 Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweimal.
 
+## 4.10.0 — 25.12.2026
+
+- **Einstellungen:** Profil neu gegliedert — Bereiche links, Zeilen mit Beschriftung und Wert, Papierkorb, Sicherung, Export und Abmelden unter „Daten und Konto“.
+- **Widgets:** neu „Meine Kurse“, „Nächste 7 Tage“, „Freie Tage“, „Tafeln“, „Kartenstapel“, „Läuft gerade“; sie stehen nebeneinander.
+- **Startseite:** neben der Seitenleiste keine Modul-Kacheln mehr, nur Suche und Widgets.
+- **Stille-Safari:** jedes Tier streift und flieht in seinem eigenen Tempo; kein ständiges Auf und Ab mehr.
+- **KI-Rennen:** beim Neuron steht statt „tanh“ nun „immer zwischen −1 und 1“.
+- **Navigation:** feste Seitenleiste mit allen Bereichen und aktiven Modulen, per Pfeil auf Symbole einklappbar; oben nur noch die Reiter. Am Handy dieselbe Liste im Menü.
+- **Design:** getönter Seitengrund, weiße Karten mit Schatten, ein Akzentblau für Knöpfe und Auswahl.
+- **Kurse:** wieder wie vorher — kein automatisches Aufklappen, kein Knopf auf der Karte.
+- **Leere Seiten** (Themen, Karteikarten, Notenbuch) haben einen beschrifteten Knopf für den ersten Schritt.
+- **Module:** aktive Module haben ein farbiges Symbol.
+- **Rundgänge** starten nicht mehr über einem offenen Fenster.
+
 ## 4.9.0 — 24.12.2026
 
 - **Erste Schritte:** neue Konten sehen auf der Startseite und im Tutorial, was als Nächstes dran ist — Kurs anlegen, Kinder eintragen, Module einschalten. Der Willkommens-Dialog entfällt.
