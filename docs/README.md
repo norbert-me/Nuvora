@@ -10,6 +10,7 @@ startet und betreibt. Hier liegt, was dort zu lang würde.
 | [Selbsttest](selbsttest.md) | Wer betreibt und wissen will, was „grün" bedeutet |
 | [Datenschutz](datenschutz.md) | Wer prüft, ob er dieser Software Schülerdaten anvertraut |
 | [Entwicklung](entwicklung.md) | Wer lokal am Code arbeitet |
+| [claude/](claude/) | Ausgelagerte Teile der KI-Arbeitsanweisung (CLAUDE.md): Regeln je Bereich, Module, Selbsttest |
 
 Nicht hier, sondern im Wurzelverzeichnis:
 
