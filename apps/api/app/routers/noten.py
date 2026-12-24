@@ -813,6 +813,8 @@ class StudentSummary(BaseModel):
     unweighted_fallback: bool
     # Foerderschwerpunkt Lernen („LE"): keine Gesamtnote, zaehlt nicht in Klassenwerten.
     le: bool = False
+    # "E" | "G" | "F" | "" — steht an der Person, die Zeile ist nur der Rueckfall.
+    niveau: str = ""
     observations: int
     # Klasse des Kindes (in gemischten Kursen sitzen mehrere Klassen in einer Tabelle).
     klasse: str = ""
@@ -903,6 +905,10 @@ async def _summarize(db, user, class_id, term, agg="mean", kurs_id=None, bis=Non
         # an der Zeile nicht verdecken — das Kind bekam dann trotzdem eine Note angezeigt.
         return "Lernen" in set((p.foerder or []) if p else []) | set(x.foerder or [])
 
+    def _niveau(x):
+        p = personen.get(getattr(x, "person_id", None))
+        return (p.niveau if p else "") or x.niveau or ""
+
     out = []
     for st in students:
         eigene = [e for e in entries if e.student_id == st.id]
@@ -951,7 +957,7 @@ async def _summarize(db, user, class_id, term, agg="mean", kurs_id=None, bis=Non
             section_overrides=sec_ovr, section_effective=sec_eff,
             weighted=None if _ist_le(st) else weighted,
             total_override=None if _ist_le(st) else total_over.get(st.id),
-            unweighted_fallback=fallback, le=_ist_le(st),
+            unweighted_fallback=fallback, le=_ist_le(st), niveau=_niveau(st),
             observations=(len([e for e in eigene if e.kind == "observation" and e.category_id in cat_ids])
                           + len([e for e in obs_frei if e.student_id == st.id])),
         ))

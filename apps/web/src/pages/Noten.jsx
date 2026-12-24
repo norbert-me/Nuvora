@@ -1087,7 +1087,7 @@ export default function Noten() {
                           „10. Jamiro" weiter rechts an als „7. Selina" und die
                           Namensspalte franst aus. */}
                       <span style={{ display: "inline-block", width: 26, textAlign: "right", color: "var(--text3)", fontWeight: 400, marginRight: 8, fontVariantNumeric: "tabular-nums" }}>{si + 1}.</span><span title={!susModus && notenFehlen(s.student_id) ? t("noten.notenFehlen") : undefined}
-                        style={!susModus && notenFehlen(s.student_id) ? { background: `${C.warning}33`, borderRadius: 6, padding: "1px 6px", margin: "0 -6px" } : undefined}>{kurz.name(s.name)}</span>{s.le && !susModus && <span title={t("kurse.leHint")} style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: C.warning }}>LE</span>}
+                        style={!susModus && notenFehlen(s.student_id) ? { background: `${C.warning}33`, borderRadius: 6, padding: "1px 6px", margin: "0 -6px" } : undefined}>{kurz.name(s.name)}</span>{s.niveau && !susModus && <span title={`${t("kurse.editLevels")}: ${s.niveau}`} style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: "var(--accent)" }}>{s.niveau}</span>}{s.le && !susModus && <span title={t("kurse.leHint")} style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: C.warning }}>LE</span>}
                     </button>
                   </td>
                   {qTag && (
@@ -1322,11 +1322,15 @@ function platzDarunter(feld) {
     // ebenfalls — die sichtbare Unterkante ist also offsetTop + height.
     const unten = vv ? vv.offsetTop + vv.height : window.innerHeight;
     const soll = r.bottom + FREIE_ZEILEN * r.height + LEISTE_PX;
-    const fehlt = soll - unten;
-    if (fehlt <= 1) return;
     const box = scrollBehaelter(zeile);
-    if (box) box.scrollBy({ top: fehlt, behavior: "smooth" });
-    else window.scrollBy({ top: fehlt, behavior: "smooth" });
+    // Nie weiter schieben, als die Zeile oben Platz hat: unter Navigation bzw. stehendem
+    // Tabellenkopf. Sonst verschwand mit offener Tastatur genau die Zeile, in der man tippt.
+    const kopf = zeile.closest("table")?.tHead?.getBoundingClientRect().height || 0;
+    const oben = Math.max((vv ? vv.offsetTop : 0) + 52, box ? box.getBoundingClientRect().top : 0) + kopf;
+    const fehlt = Math.min(soll - unten, r.top - oben);
+    if (fehlt <= 1) return;
+    if (box) box.scrollBy({ top: fehlt });
+    else window.scrollBy({ top: fehlt });
   };
   const t1 = setTimeout(pruefen, 50);
   const t2 = setTimeout(pruefen, 400);   // Tastatur ist dann meist ganz oben
