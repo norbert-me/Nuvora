@@ -269,7 +269,7 @@ export function DownloadLink({ children, style, ...props }) {
 // Passwort) die waagerechte Bildlaufleiste auf dem Handy.
 export const btnPrimary = {
   padding: "9px 18px", cursor: "pointer", fontSize: 14, border: "none",
-  borderRadius: CONTROL_R, background: "var(--text)", color: "var(--bg)",
+  borderRadius: CONTROL_R, background: "var(--knopf)", color: "#fff",
   fontWeight: 600, letterSpacing: "-0.1px", boxSizing: "border-box",
 };
 
@@ -366,7 +366,7 @@ export const selectStyle = {
   minWidth: 0, maxWidth: "100%",
 };
 
-export const pageTitle = { fontSize: 22, fontWeight: 700, color: "var(--text)", marginBottom: 8 };
+export const pageTitle = { fontSize: 22, fontWeight: 800, letterSpacing: "-0.4px", color: "var(--text)", marginBottom: 8 };
 export const pageIntro = { color: "var(--text2)", fontSize: 14, marginBottom: 22, lineHeight: 1.6 };
 // Kleine Abschnitts-Überschrift in Versalien (z.B. „Ganztägig", „Zusatz").
 // Einheitlich aus dem Kern statt je Seite neu inlinen.
@@ -578,7 +578,7 @@ export function DatumNavigator({ onZurueck, onVor, onHeute, labelZurueck, labelV
 
 // Container-Karte (Listeneintrag, Modulblock).
 export const cardStyle = {
-  border: "1px solid var(--border)", borderRadius: 14, background: "var(--card)", padding: 16,
+  border: "1px solid var(--border)", borderRadius: 14, background: "var(--card)", padding: 16, boxShadow: "var(--schatten)",
 };
 
 // Zurückhaltendes Panel (Papierkorb, Hinweisblock).
@@ -1126,7 +1126,7 @@ export function NiveauToggle({ wert, onChange, mitLeer = true, mitFoerder = fals
 // Knopf. Macht Listen selbsterklaerend.
 export function Empty({ title, hint, action, onAction, actionTour }) {
   return (
-    <div style={{ textAlign: "center", padding: "36px 20px", border: "1px dashed var(--border2)", borderRadius: 14, background: "var(--bg2)" }}>
+    <div style={{ textAlign: "center", padding: "36px 20px", border: "1px solid var(--border)", borderRadius: 14, background: "var(--card)", boxShadow: "var(--schatten)" }}>
       <div style={{ fontSize: 15, fontWeight: 600, color: "var(--text)", marginBottom: hint ? 6 : 0 }}>{title}</div>
       {hint && <div style={{ fontSize: 13, color: "var(--text2)", marginBottom: action ? 16 : 0, maxWidth: 420, marginLeft: "auto", marginRight: "auto", lineHeight: 1.5 }}>{hint}</div>}
       {action && onAction && <button data-tour={actionTour} onClick={onAction} style={btnPrimary}>{action}</button>}

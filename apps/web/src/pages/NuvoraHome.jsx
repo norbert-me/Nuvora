@@ -330,6 +330,9 @@ function HeutePanel({ t }) {
   );
 }
 
+// Die Widgets, die es gab, bevor die Auswahl `bekannt` mitspeicherte.
+const ERSTE_WIDGETS = ["heute", "schwach", "arbeit", "todo", "notiz", "ausleihe", "foerderFaellig", "ntaFaellig", "schwacheSus"];
+
 export default function NuvoraHome({ user }) {
   const { t } = useLanguage();
   const { active, loading } = useModules();
@@ -358,7 +361,7 @@ export default function NuvoraHome({ user }) {
     // geht — geschrieben wird nur noch ans Konto.
     const vomKonto = lokal("dash");
     if (vomKonto && Array.isArray(vomKonto.order))
-      return { order: vomKonto.order, hidden: vomKonto.hidden || [], widgets: vomKonto.widgets ?? null };
+      return { order: vomKonto.order, hidden: vomKonto.hidden || [], widgets: vomKonto.widgets ?? null, bekannt: vomKonto.bekannt };
     try {
       const roh = JSON.parse(localStorage.getItem(dashKey));
       if (roh && Array.isArray(roh.order)) return { order: roh.order, hidden: roh.hidden || [], widgets: roh.widgets || null };
@@ -374,12 +377,16 @@ export default function NuvoraHome({ user }) {
   useEffect(() => {
     const vomKonto = user?.ansichten?.dash;
     if (vomKonto && Array.isArray(vomKonto.order))
-      setDash({ order: vomKonto.order, hidden: vomKonto.hidden || [], widgets: vomKonto.widgets ?? null });
+      setDash({ order: vomKonto.order, hidden: vomKonto.hidden || [], widgets: vomKonto.widgets ?? null, bekannt: vomKonto.bekannt });
   }, [user?.ansichten]); // eslint-disable-line
   // widgets === null heisst „nie etwas eingestellt": dann gelten die
   // Voreinstellungen aus dem Register, damit sich fuer niemanden ueber Nacht
   // die Startseite leert.
-  const widgetKeys = dash.widgets ?? WIDGETS.filter((w) => w.an).map((w) => w.key);
+  // Eine gespeicherte Auswahl kennt spaeter hinzugekommene Widgets nicht: die kommen nach ihrer
+  // Voreinstellung dazu. Abgewaehlt bleibt, was zur Zeit des Speicherns bekannt war (`bekannt`).
+  const voreingestellt = WIDGETS.filter((w) => w.an).map((w) => w.key);
+  const widgetKeys = dash.widgets == null ? voreingestellt
+    : [...dash.widgets, ...voreingestellt.filter((k) => !(dash.bekannt || ERSTE_WIDGETS).includes(k) && !dash.widgets.includes(k))];
   const order = dash.order;
   const versteckt = new Set(dash.hidden || []);
   const [edit, setEdit] = useState(false);
@@ -435,7 +442,7 @@ export default function NuvoraHome({ user }) {
     widgets: basisWidgets ? basisWidgets.split(",") : [],
   }), [basisSchluessel, basisVersteckt, basisWidgets]);
   const kacheln = useEntwurf(basisOrdnung, (w) => {
-    persist({ order: w.keys, hidden: w.hidden, widgets: w.widgets });
+    persist({ order: w.keys, hidden: w.hidden, widgets: w.widgets, bekannt: WIDGETS.map((x) => x.key) });
   });
 
   if (loading) return null;
@@ -541,14 +548,25 @@ export default function NuvoraHome({ user }) {
           {/* Nicht nur „laeuft das Modul?", sondern auch „ist dieser TEIL an?"
               — dieselbe Frage wie in Navigation, Suche und Modul-Kachel, und
               deshalb dieselbe Funktion (useZielFilter). */}
-          {!edit && WIDGETS.filter((w) => kacheln.wert.widgets.includes(w.key) && zielDa({ modul: w.modul, option: w.option }) && !(beamer.aktiv && (BEAMER_MODULE.includes(w.modul) || w.sensibel))).map((w) => {
-            if (w.key === "heute") return <WidgetPlatz key={w.key} id={w.key} abstand={24}><HeutePanel t={t} /></WidgetPlatz>;
-            if (w.key === "schwach") {
-              return <WidgetPlatz key={w.key} id={w.key} abstand={24}><SchwacheWoche t={t} kartenAktiv={isOn("karten")} lernpfadAktiv={isOn("lernpfad")} methodenAktiv={isOn("unterrichtsplanung")} /></WidgetPlatz>;
-            }
-            const K = w.komponente;
-            return <WidgetPlatz key={w.key} id={w.key}><div style={{ marginBottom: 16 }}><K /></div></WidgetPlatz>;
-          })}
+          {!edit && (() => {
+            const an = WIDGETS.filter((w) => kacheln.wert.widgets.includes(w.key) && zielDa({ modul: w.modul, option: w.option }) && !(beamer.aktiv && (BEAMER_MODULE.includes(w.modul) || w.sensibel)));
+            const breit = (w) => w.key === "heute" || w.key === "schwach";
+            return (<>
+              {an.filter(breit).map((w) => (
+                <WidgetPlatz key={w.key} id={w.key} abstand={24}>
+                  {w.key === "heute" ? <HeutePanel t={t} />
+                    : <SchwacheWoche t={t} kartenAktiv={isOn("karten")} lernpfadAktiv={isOn("lernpfad")} methodenAktiv={isOn("unterrichtsplanung")} />}
+                </WidgetPlatz>
+              ))}
+              {/* Spalten statt Raster: ein Raster richtet Zeilen aus, neben einer langen Liste blieben Loecher. */}
+              <div style={{ columnWidth: 300, columnGap: 16 }}>
+                {an.filter((w) => !breit(w)).map((w) => {
+                  const K = w.komponente;
+                  return <div key={w.key} style={{ breakInside: "avoid" }}><WidgetPlatz id={w.key}><div style={{ paddingBottom: 16 }}><K /></div></WidgetPlatz></div>;
+                })}
+              </div>
+            </>);
+          })()}
 
           {/* Bearbeiten: was soll die Startseite zeigen? Widgets zum An- und
               Abschalten, Kacheln zum Ausblenden — beides an derselben Stelle,
@@ -576,12 +594,13 @@ export default function NuvoraHome({ user }) {
                   );
                 })}
               </div>
-              {WIDGETS.every((w) => !isOn(w.modul)) && (
+              {WIDGETS.every((w) => w.modul && !isOn(w.modul)) && (
                 <p style={{ fontSize: 13, color: "var(--text3)", margin: 0 }}>{t("home.widgetsKeine")}</p>
               )}
             </div>
           )}
-          <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
+          {/* Kacheln nur ohne Seitenleiste (Handy, schmales Tablet): daneben waeren sie dieselbe Liste zweimal. */}
+          <div className="nur-ohne-leiste" style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
             {(edit ? displayList : shown).map((m) => {
               // Dashboard braucht keine Erklärung (die steht unter „Module") —
               // nur großes Icon + Name. Höhe bleibt wie zuvor (tileStyle).

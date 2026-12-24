@@ -1,6 +1,6 @@
 import { dateiname } from "../core/dateiname.js";
 import { LetzteAenderungen } from "../components/WasIstNeu.jsx";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, createContext, useContext } from "react";
 import { Link } from "react-router-dom";
 import { askConfirm, askPrompt, showAlert } from "../core/dialog.jsx";
 import { istAdmin, istBetreiber } from "../core/admin.js";
@@ -10,8 +10,8 @@ import { beamerWahl, setzeBeamerWahl } from "../core/beamer.js";
 import BonusRegel, { profilBonus } from "../components/BonusRegel.jsx";
 import { sichern as ansichtSichern } from "../core/ansichten.js";
 import { beobachteMelderKnopf, melderKnopfAus, setzeMelderKnopf } from "../core/melderKnopf.js";
-import { btnPrimary, btnSecondary, selectStyle, COLORS as C, pageForm, pageTitle, panelStyle, Toggle, InfoDot, linkBtn,
-  sectionLabel, Tabs, th as thBasis, td as tdBasis, iconBtn, inputStyle as inputBasis, Icon, ICONS, CONTROL_R, chipStyle } from "../components/Icons.jsx";
+import { btnPrimary, btnSecondary, selectStyle, COLORS as C, pageApp, pageTitle, cardStyle, CONTROL_H, Toggle, InfoDot,
+  Tabs, th as thBasis, td as tdBasis, iconBtn, inputStyle as inputBasis, Icon, ICONS, CONTROL_R, MODULE_ICONS } from "../components/Icons.jsx";
 import Speicherleiste, { useEntwurf } from "../components/Speichern.jsx";
 import { alsJson } from "../core/melden.js";
 import { raeumeBrowser } from "../core/abmelden.js";
@@ -22,7 +22,7 @@ const API = "/api";
 
 // Abschnittskarte des Profils. Abgeleitet statt siebenmal von Hand gebaut: das
 // Profil war die einzige Seite mit Radius 16 an einem Panel.
-const abschnitt = { ...panelStyle, padding: 24, marginBottom: 24 };
+const abschnitt = { ...cardStyle, padding: "8px 24px", marginBottom: 24 };
 
 const Spinner = ({ size = 14 }) => (
   <>
@@ -40,66 +40,25 @@ const Spinner = ({ size = 14 }) => (
 // nachsehen wollte, musste es erst aufklappen. `block` stellt den Wert unter
 // die Beschriftung; das brauchen die beiden breiten Zeilen (Notenschluessel,
 // Schuljahr), die sonst die Karte sprengen.
-const Zeile = ({ label, hint, block = false, erste = false, children }) => (
-  <div style={{
-    display: "flex", gap: 12, flexWrap: "wrap",
-    flexDirection: block ? "column" : "row",
-    alignItems: block ? "stretch" : "center",
-    padding: erste ? "0 0 12px" : "12px 0",
-    borderTop: erste ? "none" : "1px solid var(--border)",
-  }}>
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14,
-      fontWeight: 600, color: "var(--text)", flex: block ? "none" : 1, minWidth: 120 }}>
+const Zeile = ({ label, hint, erste = false, children }) => (
+  <div className="einst-zeile" style={{ borderTop: erste ? "none" : "1px solid var(--border)" }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 600, color: "var(--text)", minHeight: CONTROL_H }}>
       {label}{hint && <InfoDot text={hint} />}
     </span>
-    {children}
+    <div style={{ minWidth: 0 }}>{children}</div>
   </div>
 );
 
-// Ein Abschnitt der Profilseite: Überschrift zum Aufklappen, Inhalt darunter.
-// Aufklappbar sind die ABSCHNITTE, nicht die einzelnen Felder — vorher war
-// jede Einstellung ein eigener Aufklapper, vier Überschriften mit Pfeil und
-// Info-Punkt untereinander, hinter jeder ein kleines Feld. Der Zustand liegt im
-// localStorage: wer sein Schuljahr jede Woche anfasst, findet es offen vor.
-const Abschnitt = ({ id, titel, zu = true, kopf = null, children }) => {
-  const [offen, setOffen] = useState(() => {
-    try {
-      const v = localStorage.getItem(`nuvora_profil_${id}`);
-      return v === null ? !zu : v === "1";
-    } catch { return !zu; }
-  });
-  // Die Sprungleiste oben klappt den Abschnitt auf und scrollt hin.
-  useEffect(() => {
-    const h = (e) => {
-      if (e.detail !== id) return;
-      setOffen(true);
-      try { localStorage.setItem(`nuvora_profil_${id}`, "1"); } catch { /* egal */ }
-      setTimeout(() => document.getElementById(`profil-${id}`)?.scrollIntoView({ block: "start", behavior: "smooth" }), 30);
-    };
-    window.addEventListener("nuvora:profil-oeffne", h);
-    return () => window.removeEventListener("nuvora:profil-oeffne", h);
-  }, [id]);
-  const um = () => setOffen((v) => {
-    try { localStorage.setItem(`nuvora_profil_${id}`, v ? "0" : "1"); } catch { /* egal */ }
-    return !v;
-  });
-  return (
-    <div id={`profil-${id}`} style={{ ...abschnitt, scrollMarginTop: 72 }}>
-      <button type="button" onClick={um}
-        // Polster statt `padding: 0`: der Kopf war 20 px hoch und damit ein
-        // Tippziel unter der Fingerbreite, obwohl die ganze Karte darunter
-        // klickbar aussieht. Der negative Rand haelt die Optik, wie sie war.
-        style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", background: "none",
-          border: "none", cursor: "pointer", padding: "6px 0", margin: "-6px 0", textAlign: "left" }}>
-        <Icon d={offen ? ICONS.chevronUp : ICONS.chevronDown} size={15} />
-        <span style={{ fontSize: 16, fontWeight: 600, color: "var(--text)", flex: 1 }}>{titel}</span>
-        {/* Was auch zugeklappt sichtbar bleiben muss (die eigene Adresse). */}
-        {!offen && kopf}
-      </button>
-      {offen && <div style={{ marginTop: 16 }}>{children}</div>}
-    </div>
-  );
-};
+// Ein Bereich der Einstellungen: immer nur der gewaehlte ist zu sehen (Liste links, schmal oben).
+// Die anderen bleiben eingehaengt, nur verborgen — sonst ginge eine begonnene Eingabe beim Wechsel verloren.
+const Bereich = createContext("konto");
+const Abschnitt = ({ id, titel, children }) => (
+  <section id={`profil-${id}`} hidden={useContext(Bereich) !== id}>
+    <h2 style={bereichTitel}>{titel}</h2>
+    <div style={abschnitt}>{children}</div>
+  </section>
+);
+const bereichTitel = { fontSize: 16, fontWeight: 700, color: "var(--text)", margin: "0 0 12px" };
 
 // Papierkorb aus der einen Icon-Quelle statt als eigenes SVG.
 const TrashIcon = ({ size = 16 }) => <Icon d={ICONS.trash} size={size} color={C.danger} />;
@@ -327,26 +286,41 @@ export default function Profile({ user, onLogout, onUserUpdate }) {
     }
   };
 
+  // Welcher Bereich offen ist, merkt sich dieses Geraet.
+  const [bereich, setBereich] = useState(() => {
+    try { return localStorage.getItem("nuvora_profil_bereich") || "konto"; } catch { return "konto"; }
+  });
+  const setzeBereich = (id) => {
+    setBereich(id);
+    try { localStorage.setItem("nuvora_profil_bereich", id); } catch { /* nur Ansicht */ }
+  };
+  // [Schluessel, Name, Symbol, ungespeichert?]
+  const bereiche = [
+    ["konto", t("profile.account"), ["M10 4a3 3 0 100 6 3 3 0 000-6z", "M4 17c0-3.3 2.7-5 6-5s6 1.7 6 5"], markt.geaendert],
+    ["unterricht", t("profile.settings"), MODULE_ICONS.kalender, profil.geaendert],
+    ...(modulTeile.length ? [["modulteile", t("profile.modulTeile"), ["M3 3h6v6H3z", "M11 3h6v6h-6z", "M3 11h6v6H3z", "M11 11h6v6h-6z"], teile.geaendert]] : []),
+    ["sofort", t("profile.sofort"), ["M4 4h12v9H4z", "M7 16h6"]],
+    ["apps", t("profile.apps"), ["M10 3v10", "M6 9l4 4 4-4", "M4 17h12"]],
+    ["daten", t("profile.daten"), ["M4 5c0-3 12-3 12 0s-12 3-12 0z", "M4 5v10c0 3 12 3 12 0V5", "M4 10c0 3 12 3 12 0"]],
+    ...(isAdmin ? [["verwaltung", t("profile.admin"), ["M10 3l6 2v5c0 4-3 6-6 7-3-1-6-3-6-7V5z"]]] : []),
+  ];
+
   return (
-    <div style={{ ...pageForm }}>
+    <div style={{ ...pageApp }}>
       <h1 style={pageTitle}>{t("nav.profile")}</h1>
       {neuOffen && <LetzteAenderungen onClose={() => setNeuOffen(false)} />}
-
-      {/* Sprungleiste: die Abschnitte sind zugeklappt, und wer etwas sucht, soll
-          nicht vier Pfeile durchprobieren. */}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-        {[["konto", t("profile.account")], ["unterricht", t("profile.settings")], ...(modulTeile.length ? [["modulteile", t("profile.modulTeile")]] : []),
-          ["sofort", t("profile.sofort")], ["apps", t("profile.apps")]].map(([id, l]) => (
-          <button key={id} type="button" onClick={() => window.dispatchEvent(new CustomEvent("nuvora:profil-oeffne", { detail: id }))}
-            style={{ ...chipStyle, cursor: "pointer", border: "1px solid var(--border2)", background: "var(--card)", fontSize: 13 }}>{l}</button>
-        ))}
-      </div>
-
-      {/* Selten gebraucht — stand frueher in der Hauptnavigation neben Kurse und Themen. */}
-      <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 16, fontSize: 14 }}>
-        <Link to="/papierkorb" style={{ color: "var(--accent)" }}>{t("nav.trash")}</Link>
-        {istBetreiber(user) && <Link to="/backup" style={{ color: "var(--accent)" }}>{t("nav.backup")}</Link>}
-      </div>
+      <div className="einst">
+        <nav className="einst-liste" aria-label={t("nav.profile")}>
+          {bereiche.map(([id, l, d, offen]) => (
+            <button key={id} type="button" data-bereich={id} aria-current={bereich === id ? "page" : undefined}
+              className={`leiste-zeile${bereich === id ? " aktiv" : ""}`} style={{ borderRadius: CONTROL_R }}
+              onClick={() => setzeBereich(id)}>
+              <Icon d={d} size={18} color="currentColor" /><span>{l}{offen ? " •" : ""}</span>
+            </button>
+          ))}
+        </nav>
+        <div style={{ minWidth: 0 }}>
+      <Bereich.Provider value={bereich}>
 
       {/* Drei Karten, und jede hat GENAU EINE Art zu speichern: das Konto
           (jede Aenderung ihr eigenes Formular mit eigenem Knopf), der
@@ -354,19 +328,18 @@ export default function Profile({ user, onLogout, onUserUpdate }) {
           Umschalter, die sofort wirken. Vorher lagen Sofort-Umschalter und
           Entwurfsfelder in derselben Karte — man sah einer Zeile nicht an, ob
           sie schon gespeichert war. */}
-      <Abschnitt id="konto" titel={t("profile.account")} zu={false}
-        kopf={<span style={{ fontSize: 13, color: "var(--text3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user.email}</span>}>
-        <div style={{ fontSize: 13, color: "var(--text3)" }}>{t("profile.email")}</div>
-        <div style={{ fontSize: 16, fontWeight: 600, color: "var(--text)", marginBottom: 4 }}>{user.email}</div>
+      <Abschnitt id="konto" titel={t("profile.account")}>
+        <Zeile label={t("profile.email")} erste>
+          <div style={{ fontSize: 14, color: "var(--text)", minHeight: CONTROL_H, display: "flex", alignItems: "center", overflowWrap: "anywhere" }}>{user.email}</div>
         {pendingEmail && (
           <div style={{ fontSize: 12, color: C.warning, marginBottom: 8 }}>
             {t("profile.pending", { email: pendingEmail })}
           </div>
         )}
         {!showEmailForm ? (
-          <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-            <button type="button" onClick={() => { setShowEmailForm(true); setEmailMsg(""); }} style={linkBtnKlein}>{t("profile.changeEmail")}</button>
-            <button type="button" onClick={() => setShowPw((o) => !o)} style={linkBtnKlein}>{t("profile.changePw")}</button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" onClick={() => { setShowEmailForm(true); setEmailMsg(""); }} style={btnSecondary}>{t("profile.changeEmail")}</button>
+            <button type="button" onClick={() => setShowPw((o) => !o)} style={btnSecondary}>{t("profile.changePw")}</button>
           </div>
         ) : (
           <form onSubmit={changeEmail}>
@@ -398,6 +371,8 @@ export default function Profile({ user, onLogout, onUserUpdate }) {
           </form>
         )}
 
+        </Zeile>
+
         <Zeile label={t("profile.username")} hint={t("profile.usernameHint")}>
           <input placeholder={t("profile.usernamePlaceholder")} value={markt.wert.name}
             aria-label={t("profile.username")}
@@ -411,7 +386,7 @@ export default function Profile({ user, onLogout, onUserUpdate }) {
 
       {/* Bewusst kein <form>: die Knöpfe der Speicherleiste wären darin
           Submit-Knöpfe, und „Abbrechen" schickte das Formular ab. */}
-      <Abschnitt id="unterricht" titel={t("profile.settings")} zu={false}>
+      <Abschnitt id="unterricht" titel={t("profile.settings")}>
 
         {/* Schuljahr zuerst: die Achse, auf der jede Planung liegt. */}
         <Zeile label={t("profile.schuljahr")} hint={t("profile.schuljahrHint")} block erste>
@@ -500,7 +475,7 @@ export default function Profile({ user, onLogout, onUserUpdate }) {
           Beides sind die begruendeten Ausnahmen von „ohne Speichern-Knopf geht
           nichts" (siehe CLAUDE.md) — in einer eigenen Karte sieht man, dass
           hier eine andere Regel gilt als eine Karte weiter oben. */}
-      <Abschnitt id="sofort" titel={t("profile.sofort")} zu={false}>
+      <Abschnitt id="sofort" titel={t("profile.sofort")}>
         {/* Datensparen wirkt sofort und hat keinen zweiten Wert daneben — wie
             Sprache und Update-Kanal eine der begründeten Ausnahmen von der
             Speichern-Regel. Der Hinweis bleibt stehen: dass danach offline
@@ -578,13 +553,8 @@ export default function Profile({ user, onLogout, onUserUpdate }) {
       </Abschnitt>
 
       {isAdmin && (
-        <div style={{ marginTop: 24, marginBottom: 24 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
-            <span style={sectionLabel}>
-              {t("profile.admin")}
-            </span>
-            <div style={{ height: 1, flex: 1, background: "var(--border2)" }} />
-          </div>
+        <section hidden={bereich !== "verwaltung"}>
+          <h2 style={bereichTitel}>{t("profile.admin")}</h2>
 
           {/* Fehlermeldungen: an/aus und alle ansehen. Sie liegen in der
               Datenbank, nicht im Postfach — deshalb gehoert die Verwaltung
@@ -755,9 +725,14 @@ export default function Profile({ user, onLogout, onUserUpdate }) {
               </>
             )}
           </div>
-        </div>
+        </section>
       )}
 
+      {/* Alles, was die eigenen Daten betrifft — samt dem, was man nicht aus Versehen tun will. */}
+      <Abschnitt id="daten" titel={t("profile.daten")}>
+        <Zeile label={t("nav.trash")} erste><Link to="/papierkorb" style={knopfLink}>{t("profile.oeffnen")}</Link></Zeile>
+        {istBetreiber(user) && <Zeile label={t("nav.backup")}><Link to="/backup" style={knopfLink}>{t("profile.oeffnen")}</Link></Zeile>}
+        <Zeile label={t("profile.konto")}>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <button onClick={async () => {
           const res = await fetch(`${API}/me/export`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
@@ -769,7 +744,7 @@ export default function Profile({ user, onLogout, onUserUpdate }) {
           a.click();
           URL.revokeObjectURL(a.href);
         }} style={btnSecondary}>{t("profile.exportData")}</button>
-        <button onClick={onLogout} style={{ ...btnPrimary, background: C.danger }}>{t("profile.logout")}</button>
+        <button onClick={onLogout} style={btnSecondary}>{t("profile.logout")}</button>
         <button onClick={async () => {
           const pw = await askPrompt(t("profile.deletePwPrompt"), { typ: "password" });
           if (!pw) return;
@@ -794,9 +769,16 @@ export default function Profile({ user, onLogout, onUserUpdate }) {
           <TrashIcon size={14} /> {t("profile.deleteUser")}
         </button>
       </div>
+        </Zeile>
+      </Abschnitt>
+      </Bereich.Provider>
+        </div>
+      </div>
     </div>
   );
 }
+
+const knopfLink = { ...btnSecondary, display: "inline-block", textDecoration: "none" };
 
 // Abgeleitet, nicht neu gebaut: hiess frueher `inputStyle` und ueberschattete
 // damit den gleichnamigen Stil aus Icons.jsx — beim Lesen war nicht zu sehen,
@@ -808,11 +790,6 @@ const feldStyle = {
 };
 
 
-
-// `linkBtn` aus Icons.jsx, eine Stufe kleiner (13 statt 14). Abgeleitet und
-// anders benannt: die lokale Fassung hiess frueher genauso und ueberschattete
-// den Baustein.
-const linkBtnKlein = { ...linkBtn, fontSize: 13, fontWeight: 500 };
 
 // Kopf und Zelle müssen dieselbe Ausrichtung haben: `th`/`td` aus Icons.jsx
 // stehen beide auf "center", der Kopf hier auf "left" — dadurch sah die

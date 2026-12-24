@@ -190,10 +190,10 @@ eine Zeile ins Verzeichnis — nie mehr als Absatz in diese Datei. CLAUDE.md mus
 - Mehrere Knöpfe, ein Gedanke: `Segment`.
 - In einer Werkzeugleiste trägt ein Knopf sein Symbol, nicht seinen Namen.
 - Startseite: ein Widget zeigt, eine Kachel verlinkt — beides frei wählbar.
-- Es gibt keinen Modulwechsler in der Navigation.
+- Die Seitenleiste ist der Weg zwischen den Bereichen; kein Wechsler in der oberen Leiste.
 - Leisten-Bausteine heißen `toolbarBtn`/`toolbarBtnPrimary`/`toolbarInput`
 - Werkzeugleisten haben eine Bauform
-- Der Weg in ein anderes Modul geht über das Logo und über die Suche
+- Der Weg in ein anderes Modul geht über die Seitenleiste und über die Suche
 - Was aus einem Datumsfeld kommt, wird geprüft: `parseYmd` (core/datum.js).
 - Wer eine `KursKlasseSelect` einbaut, gibt `kursValue` mit.
 

@@ -331,14 +331,84 @@ function SchwacheSuS() {
   );
 }
 
+// ── Einfache Listen-Widgets: holen, bis zu fuenf Zeilen, jede ein Weg ins Ziel. ──
+function ListenWidget({ url, titel, zu, leer, zeilen, ohneLeer }) {
+  const { t } = useLanguage();
+  const [rows, setRows] = useState(null);
+  useEffect(() => { hol(url, []).then((d) => setRows(Array.isArray(d) ? d : [])); }, [url]);
+  if (rows === null) return null;
+  const liste = zeilen(rows, t).slice(0, 5);
+  if (ohneLeer && liste.length === 0) return null;
+  return (
+    <WidgetKarte titel={t(titel)} zu={zu} zuLabel={t("widget.alle")} leer={t(leer)}>
+      {liste.length > 0 && (
+        <div>
+          {liste.map((z) => (
+            <Link key={z.key} to={z.to} style={zeile}>
+              <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{z.text}</span>
+              {z.rechts && <span style={{ fontSize: 12, color: "var(--text3)", whiteSpace: "nowrap" }}>{z.rechts}</span>}
+            </Link>
+          ))}
+        </div>
+      )}
+    </WidgetKarte>
+  );
+}
+const tag = (s) => new Date(`${String(s).slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "2-digit", month: "2-digit" });
+
+const MeineKurse = () => (
+  <ListenWidget url="/api/kurse" titel="widget.kurse" zu="/kurse" leer="widget.kurseLeer"
+    zeilen={(rows, t) => rows.map((k) => ({ key: k.id, to: "/kurse", text: k.name, rechts: t("widget.kinder", { n: k.kinder || 0 }) }))} />
+);
+function Termine() {
+  // Die Adresse einmal je Aufbau bilden: sie ist der Ausloeser zum Laden.
+  const [url] = useState(() => `/api/kalender/entries?frm=${ymd(new Date())}T00:00:00&to=${ymd(new Date(Date.now() + 7 * 864e5))}T23:59:59`);
+  return (
+    <ListenWidget url={url} titel="widget.termine" zu="/kalender" leer="widget.termineLeer"
+      // Serien tragen das Datum ihres ERSTEN Termins — hier nur, was mit eigenem Datum im Fenster liegt.
+      zeilen={(rows) => rows.filter((e) => !e.rrule && String(e.date).slice(0, 10) >= ymd(new Date()))
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+        .map((e) => ({ key: e.id, to: `/kalender?date=${String(e.date).slice(0, 10)}`, text: e.title || "—", rechts: tag(e.date) }))} />
+  );
+}
+const Ferien = () => (
+  <ListenWidget url="/api/kalender/breaks" titel="widget.ferien" zu="/kalender?view=breaks" leer="widget.ferienLeer"
+    zeilen={(rows, t) => rows.filter((b) => String(b.end_date).slice(0, 10) >= ymd(new Date())).map((b) => {
+      const tage = Math.ceil((new Date(`${String(b.start_date).slice(0, 10)}T00:00:00`) - Date.now()) / 864e5);
+      return { key: b.id, to: "/kalender?view=breaks", text: b.label || tag(b.start_date), rechts: tage > 0 ? t("widget.inTagen", { n: tage }) : t("widget.laeuft") };
+    })} />
+);
+const Tafeln = () => (
+  <ListenWidget url="/api/tafel" titel="widget.tafeln" zu="/tafel" leer="widget.tafelnLeer"
+    zeilen={(rows, t) => [...rows].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))
+      .map((b) => ({ key: b.id, to: "/tafel", text: b.name || t("widget.ohneName"), rechts: b.updated_at ? tag(b.updated_at) : "" }))} />
+);
+const Stapel = () => (
+  <ListenWidget url="/api/karten/decks" titel="widget.stapel" zu="/karten" leer="widget.stapelLeer"
+    zeilen={(rows, t) => [...rows].sort((a, b) => b.id - a.id)
+      .map((d) => ({ key: d.id, to: `/karten?deck=${d.id}`, text: d.name, rechts: t("widget.kartenZahl", { n: (d.cards || []).length }) }))} />
+);
+// Nur wenn gerade eine Abstimmung laeuft — sonst waere es eine Kachel „nichts".
+const LaufendeQuiz = () => (
+  <ListenWidget url="/api/sessions/active" titel="widget.laufend" zu="/cardvote/session" leer="widget.laufend" ohneLeer
+    zeilen={(rows) => rows.map((s) => ({ key: s.id, to: "/cardvote/session", text: s.name || s.code, rechts: s.class_name || "" }))} />
+);
+
 export const WIDGETS = [
   { key: "heute", modul: "kalender", labelKey: "widget.heute", an: true },
   { key: "schwach", modul: "cardvote", labelKey: "widget.schwach", an: true },
-  { key: "arbeit", modul: "kalender", labelKey: "widget.arbeit", an: false, komponente: NaechsteArbeit },
-  { key: "todo", modul: "notizbrett", option: "aufgaben", labelKey: "widget.todo", an: false, komponente: OffeneTodos },
-  { key: "notiz", modul: "notizbrett", option: "notizen", labelKey: "widget.notiz", an: false, komponente: Notizen },
-  { key: "ausleihe", modul: "orga", option: "ausleihe", labelKey: "widget.ausleihe", an: false, komponente: Ausleihe },
+  { key: "arbeit", modul: "kalender", labelKey: "widget.arbeit", an: true, komponente: NaechsteArbeit },
+  { key: "todo", modul: "notizbrett", option: "aufgaben", labelKey: "widget.todo", an: true, komponente: OffeneTodos },
+  { key: "notiz", modul: "notizbrett", option: "notizen", labelKey: "widget.notiz", an: true, komponente: Notizen },
+  { key: "ausleihe", modul: "orga", option: "ausleihe", labelKey: "widget.ausleihe", an: true, komponente: Ausleihe },
   { key: "foerderFaellig", modul: "foerderplan", labelKey: "widget.foerder", an: true, sensibel: true, komponente: FoerderFaellig },
   { key: "ntaFaellig", modul: "nta", labelKey: "widget.nta", an: true, sensibel: true, komponente: NtaFaellig },
   { key: "schwacheSus", modul: "cardvote", labelKey: "widget.schwacheSus", an: false, sensibel: true, komponente: SchwacheSuS },
+  // `modul: null` = gehoert zum Kern.
+  { key: "kurse", modul: null, labelKey: "widget.kurse", an: true, komponente: MeineKurse },
+  { key: "termine", modul: "kalender", labelKey: "widget.termine", an: true, komponente: Termine },
+  { key: "ferien", modul: "kalender", option: "freieTage", labelKey: "widget.ferien", an: true, komponente: Ferien },
+  { key: "tafeln", modul: "tafel", labelKey: "widget.tafeln", an: true, komponente: Tafeln },
+  { key: "stapel", modul: "karten", labelKey: "widget.stapel", an: true, komponente: Stapel },
+  { key: "laufend", modul: "cardvote", labelKey: "widget.laufend", an: true, komponente: LaufendeQuiz },
 ];

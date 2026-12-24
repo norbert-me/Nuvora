@@ -265,7 +265,7 @@ export default function Topics() {
       <AddButton onClick={() => setNeu({ parent_id: null })} title={t("topics.addTopic")} style={{ marginBottom: 24 }} />
 
       {!loaded && <Skeleton rows={5} />}
-      {loaded && roots.length === 0 && <Empty title={t("topics.empty")} hint={t("topics.emptyHint")} />}
+      {loaded && roots.length === 0 && <Empty title={t("topics.empty")} hint={t("topics.emptyHint")} action={t("topics.addTopic")} onAction={() => setNeu({ parent_id: null })} />}
 
       {/* Erscheint erst, wenn wirklich etwas umsortiert wurde. */}
       <Speicherleiste entwurf={ordnung} style={{ marginBottom: 12 }} />

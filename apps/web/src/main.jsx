@@ -300,6 +300,7 @@ import InstallHinweis from "./components/InstallHinweis.jsx";
 import { sparsamAn, setzeSparsam } from "./core/sparsam.js";
 import { BEAMER_MODULE, beamerFreigeben, useBeamer } from "./core/beamer.js";
 import AppUpdate from "./components/AppUpdate.jsx";
+import Seitenleiste, { Bereiche } from "./components/Seitenleiste.jsx";
 import WasIstNeu from "./components/WasIstNeu.jsx";
 import { notiereAufruf, notiereSeite, protokollStarten } from "./core/protokoll.js";
 import { debugEinrichten } from "./core/debug.js";
@@ -897,11 +898,18 @@ function Nav({ user, onLogout }) {
     const id = tourFuerOrt(location.pathname, location.search);
     if (!id) return;
     if (tourGesehen(id)) return;
-    const timer = setTimeout(() => setTourId((cur) => {
-      if (cur) return cur;
-      merkeGesehen(id);
-      return id;
-    }), 900);
+    // Nie ueber einen offenen Dialog („Was ist neu", ein Formular): zwei Fenster uebereinander
+    // versteht niemand. Dann warten, bis er zu ist.
+    let timer;
+    const starten = () => {
+      if (document.querySelector('[role="dialog"]')) { timer = setTimeout(starten, 900); return; }
+      setTourId((cur) => {
+        if (cur) return cur;
+        merkeGesehen(id);
+        return id;
+      });
+    };
+    timer = setTimeout(starten, 900);
     return () => clearTimeout(timer);
   }, [location.pathname, location.search, user]);
   // Gesehen heisst: sie ist gelaufen — nicht „sie wurde bis zum letzten Schritt
@@ -940,6 +948,14 @@ function Nav({ user, onLogout }) {
   const pageTitle = allPages.find((item) => location.pathname.startsWith(item.to))?.label || "";
 
   const showNav = !!user;
+  // Seitenleiste nicht, wo die Seite dem Beamer bzw. dem Spiel gehoert.
+  const mitLeiste = !!user && !location.pathname.startsWith(CD) && !location.pathname.startsWith("/session") && !location.pathname.startsWith(`${CV}/session`);
+  useEffect(() => {
+    document.documentElement.classList.toggle("mit-leiste", mitLeiste);
+    return () => document.documentElement.classList.remove("mit-leiste");
+  }, [mitLeiste]);
+  // Die Kern-Liste (Kurse, Personen …) steht in der Seitenleiste; oben bleiben dort nur Modul-Reiter.
+  const kernListe = navItems.some((i) => i.to === "/kurse");
 
   return (
     <>
@@ -953,10 +969,12 @@ function Nav({ user, onLogout }) {
         }
         @media (min-width: 641px) {
           .nav-links-desktop { display: flex !important; }
-          .nav-burger { display: none !important; }
           .nav-profile-name { display: inline !important; }
           .nav-page-title { display: none !important; }
-          .nav-mobile-menu { display: none !important; }
+        }
+        @media (min-width: 641px) and (max-width: 1023px) { .nav-burger { display: flex !important; } }
+        @media (min-width: 1024px) {
+          .nav-burger, .nav-mobile-menu { display: none !important; }
         }
       `}</style>
       <nav data-tour="nav" style={{
@@ -992,7 +1010,7 @@ function Nav({ user, onLogout }) {
             <Icon d={ICONS.chevronLeft} size={20} color="currentColor" />
           </button>
         )}
-        <NavLink to="/" data-tour="home" onClick={() => setMenuOpen(false)} style={{ textDecoration: "none", flexShrink: 0 }}>
+        <NavLink to="/" data-tour="home" className="nur-ohne-leiste" onClick={() => setMenuOpen(false)} style={{ textDecoration: "none", flexShrink: 0 }}>
           <div style={{
             fontWeight: 700,
             fontSize: 22,
@@ -1039,7 +1057,7 @@ function Nav({ user, onLogout }) {
           </span>
         )}
 
-        <div data-tour="modules" className={showNav ? "nav-links-desktop" : ""} style={{ display: showNav ? "flex" : "block", gap: 4, overflow: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", msOverflowStyle: "none", flex: 1, minWidth: 0, marginLeft: 8 }}>
+        <div data-tour="modules" className={showNav ? `nav-links-desktop${kernListe ? " nur-ohne-leiste" : ""}` : ""} style={{ display: showNav ? "flex" : "block", gap: 4, overflow: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", msOverflowStyle: "none", flex: 1, minWidth: 0, marginLeft: 8 }}>
           {showNav && navItems.map((item) => {
             const isActive = item.active !== undefined ? item.active : location.pathname.startsWith(item.to.split("?")[0]) && !item.to.includes("?");
             return (
@@ -1071,6 +1089,7 @@ function Nav({ user, onLogout }) {
         {/* Kein Suchknopf in der Leiste: sie soll den aktuellen Bereich zeigen,
             nicht mit Werkzeugen zustellen. Die Suche liegt auf der Startseite
             und ueberall auf ⌘K / Strg+K. */}
+        <span style={{ marginLeft: "auto" }} />
         {showNav && (
           <NavLink to="/tutorial" data-tour="help" title={t("nav.tutorial")} aria-label={t("nav.tutorial")} className="icon-btn"
             style={{ ...iconBtn, flexShrink: 0, minWidth: 32, minHeight: 32, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none", color: "var(--text2)", fontSize: 16, fontWeight: 700 }}>?</NavLink>
@@ -1102,13 +1121,14 @@ function Nav({ user, onLogout }) {
           // Kein Radius-Token, sondern gar keine Ecken: das Panel geht von Rand
           // zu Rand, gerundete Ecken haetten dort nichts, woran sie sitzen.
           borderRadius: "unset", border: "none", borderTop: "1px solid var(--border)",
-          background: "var(--nav-bg)", backdropFilter: "saturate(180%) blur(20px)",
-          WebkitBackdropFilter: "saturate(180%) blur(20px)",
+          background: "var(--card)",   // deckend: durchscheinend lag die Seite blass hinter der Liste
           // Viele Module = laengere Liste als der Bildschirm; unten bleibt der
           // Wischstrich des iPhones frei.
           overflowY: "auto", WebkitOverflowScrolling: "touch",
           padding: 8, paddingBottom: "max(16px, env(safe-area-inset-bottom))",
         }}>
+          {/* Schmal: erst die Reiter des Bereichs, dann alle Bereiche — dieselbe Liste wie die Seitenleiste. */}
+          {!kernListe && (<>
           {navItems.map((item) => {
             const isActive = item.active !== undefined ? item.active : location.pathname.startsWith(item.to.split("?")[0]) && !item.to.includes("?");
             return (
@@ -1128,8 +1148,12 @@ function Nav({ user, onLogout }) {
               </NavLink>
             );
           })}
+            <div className="leiste-kopf">Nuvora</div>
+          </>)}
+          <Bereiche t={t} onClick={() => setMenuOpen(false)} />
         </div>
       )}
+      {mitLeiste && <Seitenleiste t={t} />}
       {tourId && user && tourFor(tourId) && <GuidedTour steps={tourFor(tourId)} t={t} onDone={endTour} />}
       <Suche offen={sucheOffen} onClose={() => setSucheOffen(false)} />
     </>

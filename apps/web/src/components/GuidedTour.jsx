@@ -17,6 +17,7 @@ export default function GuidedTour({ steps, onDone, t }) {
     if (!el) { setRect(null); return; }
     el.scrollIntoView({ block: "nearest", inline: "nearest" });
     const r = el.getBoundingClientRect();
+    if (!r.width) { setRect(null); return; }   // ausgeblendet (schmaler Schirm): mittig erklaeren
     setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
   }, [step]);
 
@@ -89,8 +90,7 @@ export default function GuidedTour({ steps, onDone, t }) {
 // Schritte der Kern-Tour (Navbar erklären).
 export const KERN_TOUR = [
   { target: null, titleKey: "tour.k.welcome.t", textKey: "tour.k.welcome.x" },
-  { target: "nav", titleKey: "tour.k.nav.t", textKey: "tour.k.nav.x" },
-  { target: "home", titleKey: "tour.k.home.t", textKey: "tour.k.home.x" },
+  { target: "seite", titleKey: "tour.k.nav.t", textKey: "tour.k.nav.x" },
   { target: "modules", titleKey: "tour.k.modules.t", textKey: "tour.k.modules.x" },
   { target: "profile", titleKey: "tour.k.profile.t", textKey: "tour.k.profile.x" },
   { target: null, titleKey: "tour.k.done.t", textKey: "tour.k.done.x" },

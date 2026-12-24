@@ -880,7 +880,7 @@ export default function Noten() {
         // ersten Schultag anfaellt, lange vor der ersten Note. Eine Spalte
         // braucht eine Beobachtung nicht (category_id bleibt NULL).
         <>
-          <div style={{ marginBottom: 16 }}><Empty title={t("noten.noSections")} hint={t("noten.noSectionsHint")} /></div>
+          <div style={{ marginBottom: 16 }}><Empty title={t("noten.noSections")} hint={t("noten.noSectionsHint")} action={t("noten.addSection")} onAction={() => setNeuAbschnitt(true)} /></div>
           {(summary || []).length > 0 && (
             <div style={{ ...panelStyle, overflow: "hidden" }}>
               {summary.filter(suchTreffer).map((s, i) => (

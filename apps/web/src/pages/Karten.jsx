@@ -422,7 +422,7 @@ export default function Karten() {
           })}
 
           {loadingDecks && !decksLoadedOnce.current ? <Skeleton rows={3} height={60} />
-            : (sichtbareDecks.length === 0 && cardFolders.filter((f) => (f.parent_id ?? null) === currentCardFolder).length === 0) ? <Empty title={t("karten.noDecks")} hint={t("karten.noDecksHint")} /> : null}
+            : (sichtbareDecks.length === 0 && cardFolders.filter((f) => (f.parent_id ?? null) === currentCardFolder).length === 0) ? <Empty title={t("karten.noDecks")} hint={t("karten.noDecksHint")} action={t("karten.neuerStapel")} onAction={() => setAddMode("deck")} /> : null}
           {/* Eigene Zeile, keine Werkzeugleiste: die Leiste oben hat ihre feste
               Hoehe, und ein Speichern-Knopf gehoert dorthin, wo die Aenderung
               passiert ist — ueber die Liste, die gerade umsortiert wurde. */}

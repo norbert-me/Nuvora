@@ -629,7 +629,7 @@ function NetzBild({ netz, t }) {
             {info.e.zeilen.map((z, k) => <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 6 }}><span style={{ opacity: 0.8 }}>{z.name}</span><span>{z.x.toFixed(2)} × {f2(z.f)}</span></div>)}
             <div style={{ opacity: 0.8 }}>{t("rennen.neuron.schwelle")} {f2(info.e.schwelle)}</div>
             <div>{t("rennen.neuron.eingang")}: {f2(info.e.summe)}</div>
-            <div><b>{t("rennen.neuron.endwert")}: {info.wert.toFixed(2)}</b> <span style={{ opacity: 0.7 }}>(tanh)</span></div>
+            <div><b>{t("rennen.neuron.endwert")}: {info.wert.toFixed(2)}</b> <span style={{ opacity: 0.7 }}>({t("rennen.neuron.bereich")})</span></div>
           </>)}
         </div>
       )}
