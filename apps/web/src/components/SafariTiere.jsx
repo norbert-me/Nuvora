@@ -189,6 +189,23 @@ export const SAFARI_TIERE = {
 
 export const SAFARI_ARTEN = Object.keys(SAFARI_TIERE);
 
+// Jedes Tier bewegt sich auf seine Art: `weit`/`dauer` sind Faktoren auf Strecke und Zeit beim
+// Umherstreifen, `flucht` die Sekunden beim Weglaufen. KEIN dauerndes Wippen (Wunsch des Nutzers,
+// 25.12.2026) — nur `geste` gelegentlich: Flamingo pickt, Erdmaennchen schaut sich um.
+export const SAFARI_GANG = {
+  giraffe: { weit: 1.2, dauer: 1.4, flucht: 1.4 },
+  elefant: { weit: 0.8, dauer: 1.6, flucht: 2 },
+  zebra: { weit: 1.3, dauer: 0.8, flucht: 0.9 },
+  loewe: { weit: 1, dauer: 1.1, flucht: 0.9 },
+  nashorn: { weit: 0.7, dauer: 1.4, flucht: 1.4 },
+  nilpferd: { weit: 0.35, dauer: 1.8, flucht: 2 },
+  flamingo: { weit: 0.25, dauer: 1.5, flucht: 1.3, geste: "Picken", takt: 6 },
+  warzenschwein: { weit: 1.1, dauer: 0.7, flucht: 0.8 },
+  erdmaennchen: { weit: 0.3, dauer: 0.9, flucht: 0.5, geste: "Umschauen", takt: 5 },
+  krokodil: { weit: 0.5, dauer: 2.2, flucht: 2.2 },
+  antilope: { weit: 1.6, dauer: 0.6, flucht: 0.7 },
+};
+
 export function SafariTier({ art }) {
   const t = SAFARI_TIERE[art] || SAFARI_TIERE.zebra;
   const [, , w, h] = t.vb.split(" ").map(Number);
