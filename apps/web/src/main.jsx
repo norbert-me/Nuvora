@@ -303,7 +303,7 @@ import AppUpdate from "./components/AppUpdate.jsx";
 import WasIstNeu from "./components/WasIstNeu.jsx";
 import { notiereAufruf, notiereSeite, protokollStarten } from "./core/protokoll.js";
 import { debugEinrichten } from "./core/debug.js";
-import { btnPrimary, btnSecondary, btnSmall, Skeleton, Modal, pageForm, pageTitle, pageIntro,
+import { btnPrimary, btnSecondary, btnSmall, Skeleton, pageForm, pageTitle, pageIntro,
   COLORS as C, Icon, ICONS, iconBtn, cardStyle, chipStyle, menuRow, popoverPanel, SHADOW, CONTROL_R } from "./components/Icons.jsx";
 
 // Den Datensparen-Schalter beim Start in den Worker-Cache schreiben: der
@@ -859,7 +859,7 @@ function Nav({ user, onLogout }) {
   }, []);
 
   // Geführte Touren: Kern-Tour (Navbar) und je-Modul-Touren. Über ein Event
-  // startbar (detail.tour), das Onboarding-Modal/Tutorial dispatchen "kern".
+  // startbar (detail.tour), das Tutorial dispatcht "kern".
   // Modul-Touren starten zusätzlich einmalig beim ersten Besuch der Modulseite.
   // Globale Suche: ⌘K / Strg+K von ueberall, und ein Event, damit die
   // Startseite ihr Suchfeld darauf zeigen lassen kann.
