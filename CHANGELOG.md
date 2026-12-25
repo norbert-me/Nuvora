@@ -14,6 +14,25 @@ dünner ausfällt als die der Zwischenschritte. Das war falsch: „Neu in 4.3.0"
 muss aufzählen, was in 4.3.0 neu ist. Wer 4.1.x übersprungen hat, findet die
 Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweimal.
 
+## 5.0.0 — 25.12.2026
+
+- **KI-Rennen:** Felder stehen neben oder unter der Strecke statt darauf; der Start-Knopf verschwindet während der Erklärung.
+- **ABB:** Seminar, Kernseminar- und Fachleitungen, wichtige Termine (UPP, Abgaben); die Abgabe-Spalten heißen „Gutachten digital / auf Papier“.
+- **Jede Modulseite** beginnt mit derselben Überschrift; ein einzelner Reiter oben entfällt.
+- **Neues Modul Gutachten:** Gutachten über Lehrkräfte in Ausbildung schreiben und drucken.
+- **Neues Modul Ausbildungsbeauftragte:** Gutachten je Lehramtsanwärter:in und Mentor:in, mit Lückenprüfung.
+- **E/G** lässt sich wieder direkt in der Kinderliste des Kurses umstellen.
+- **Zurück** aus einem Kind führt in den geöffneten Kurs.
+- **Klassenarbeitstermin** wird in einem Fenster hinter dem Plus angelegt.
+- **CardVote:** Das Plus für Ordner und Sets steht über der Liste.
+- **Notenbuch:** Unter dem Tabellenkopf scheint nichts mehr durch.
+- **Widgets frei anordnen:** Stift auf der Startseite, dann ziehen oder mit den Pfeilen in eine von drei Spalten setzen.
+- **Profil:** Reiter oben statt eines zweiten Seitenmenüs.
+- **Design:** auch die übrigen Kästen und Tabellen sind weiße Karten.
+- **Stille-Safari:** kein Tier läuft mehr rückwärts; das Gewicht sieht man am Tempo.
+- **Hinzufügen steht oben:** Quizfragen, Aufgaben einer Klassenarbeit, Karteikarten, Stunden einer Reihe und Zeilen einer Klasse — ohne ans Ende zu scrollen.
+- **Widgets:** neu „Schuljahr“, „Neue Aufgabe“, „Zufallskind“ und „Wecker“; die freien Tage zählen bis zum nächsten herunter. Keine Lücken mehr zwischen den Karten.
+
 ## 4.10.0 — 25.12.2026
 
 - **Einstellungen:** Profil neu gegliedert — Bereiche links, Zeilen mit Beschriftung und Wert, Papierkorb, Sicherung, Export und Abmelden unter „Daten und Konto“.
