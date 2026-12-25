@@ -9,7 +9,8 @@ import { lokal, sichern } from "../core/ansichten.js";
 import { StageBadge, Icon, ICONS, MODULE_ICONS, btnSecondary, selectStyle, COLORS as C, pageApp, cardStyle, chipStyle, badge, btnSmall, CONTROL_H, CONTROL_R, toolbarIconBtn } from "../components/Icons.jsx";
 import { useEntwurf } from "../components/Speichern.jsx";
 import { alsJson, hol } from "../core/melden.js";
-import { WIDGETS, WidgetPlatz } from "../components/Widgets.jsx";
+import { WIDGETS } from "../components/Widgets.jsx";
+import WidgetBrett from "../components/WidgetBrett.jsx";
 import { BEAMER_MODULE, useBeamer } from "../core/beamer.js";
 import { ZIELE } from "../core/ziele.js";
 import { hmToMin, ymd } from "../core/datum.js";
@@ -361,7 +362,7 @@ export default function NuvoraHome({ user }) {
     // geht — geschrieben wird nur noch ans Konto.
     const vomKonto = lokal("dash");
     if (vomKonto && Array.isArray(vomKonto.order))
-      return { order: vomKonto.order, hidden: vomKonto.hidden || [], widgets: vomKonto.widgets ?? null, bekannt: vomKonto.bekannt };
+      return { order: vomKonto.order, hidden: vomKonto.hidden || [], widgets: vomKonto.widgets ?? null, bekannt: vomKonto.bekannt, spalten: vomKonto.spalten };
     try {
       const roh = JSON.parse(localStorage.getItem(dashKey));
       if (roh && Array.isArray(roh.order)) return { order: roh.order, hidden: roh.hidden || [], widgets: roh.widgets || null };
@@ -377,7 +378,7 @@ export default function NuvoraHome({ user }) {
   useEffect(() => {
     const vomKonto = user?.ansichten?.dash;
     if (vomKonto && Array.isArray(vomKonto.order))
-      setDash({ order: vomKonto.order, hidden: vomKonto.hidden || [], widgets: vomKonto.widgets ?? null, bekannt: vomKonto.bekannt });
+      setDash({ order: vomKonto.order, hidden: vomKonto.hidden || [], widgets: vomKonto.widgets ?? null, bekannt: vomKonto.bekannt, spalten: vomKonto.spalten });
   }, [user?.ansichten]); // eslint-disable-line
   // widgets === null heisst „nie etwas eingestellt": dann gelten die
   // Voreinstellungen aus dem Register, damit sich fuer niemanden ueber Nacht
@@ -436,13 +437,15 @@ export default function NuvoraHome({ user }) {
   const basisSchluessel = sortiert.map((m) => m.key).join(",");
   const basisVersteckt = (dash.hidden || []).join(",");
   const basisWidgets = widgetKeys.join(",");
+  const basisSpalten = JSON.stringify(dash.spalten || []);
   const basisOrdnung = useMemo(() => ({
     keys: basisSchluessel ? basisSchluessel.split(",") : [],
     hidden: basisVersteckt ? basisVersteckt.split(",") : [],
     widgets: basisWidgets ? basisWidgets.split(",") : [],
-  }), [basisSchluessel, basisVersteckt, basisWidgets]);
+    spalten: JSON.parse(basisSpalten),
+  }), [basisSchluessel, basisVersteckt, basisWidgets, basisSpalten]);
   const kacheln = useEntwurf(basisOrdnung, (w) => {
-    persist({ order: w.keys, hidden: w.hidden, widgets: w.widgets, bekannt: WIDGETS.map((x) => x.key) });
+    persist({ order: w.keys, hidden: w.hidden, widgets: w.widgets, spalten: w.spalten, bekannt: WIDGETS.map((x) => x.key) });
   });
 
   if (loading) return null;
@@ -548,25 +551,6 @@ export default function NuvoraHome({ user }) {
           {/* Nicht nur „laeuft das Modul?", sondern auch „ist dieser TEIL an?"
               — dieselbe Frage wie in Navigation, Suche und Modul-Kachel, und
               deshalb dieselbe Funktion (useZielFilter). */}
-          {!edit && (() => {
-            const an = WIDGETS.filter((w) => kacheln.wert.widgets.includes(w.key) && zielDa({ modul: w.modul, option: w.option }) && !(beamer.aktiv && (BEAMER_MODULE.includes(w.modul) || w.sensibel)));
-            const breit = (w) => w.key === "heute" || w.key === "schwach";
-            return (<>
-              {an.filter(breit).map((w) => (
-                <WidgetPlatz key={w.key} id={w.key} abstand={24}>
-                  {w.key === "heute" ? <HeutePanel t={t} />
-                    : <SchwacheWoche t={t} kartenAktiv={isOn("karten")} lernpfadAktiv={isOn("lernpfad")} methodenAktiv={isOn("unterrichtsplanung")} />}
-                </WidgetPlatz>
-              ))}
-              {/* Spalten statt Raster: ein Raster richtet Zeilen aus, neben einer langen Liste blieben Loecher. */}
-              <div style={{ columnWidth: 300, columnGap: 16 }}>
-                {an.filter((w) => !breit(w)).map((w) => {
-                  const K = w.komponente;
-                  return <div key={w.key} style={{ breakInside: "avoid" }}><WidgetPlatz id={w.key}><div style={{ paddingBottom: 16 }}><K /></div></WidgetPlatz></div>;
-                })}
-              </div>
-            </>);
-          })()}
 
           {/* Bearbeiten: was soll die Startseite zeigen? Widgets zum An- und
               Abschalten, Kacheln zum Ausblenden — beides an derselben Stelle,
@@ -599,6 +583,19 @@ export default function NuvoraHome({ user }) {
               )}
             </div>
           )}
+          <WidgetBrett t={t} edit={edit} spalten={kacheln.wert.spalten} gewaehlt={kacheln.wert.widgets}
+            onChange={(spalten) => kacheln.setz({ spalten })}
+            name={(k) => t(WIDGETS.find((w) => w.key === k)?.labelKey || k)}
+            sichtbar={(k) => {
+              const w = WIDGETS.find((x) => x.key === k);
+              return !!w && zielDa({ modul: w.modul, option: w.option }) && !(beamer.aktiv && (BEAMER_MODULE.includes(w.modul) || w.sensibel));
+            }}
+            zeichne={(k) => {
+              if (k === "heute") return <HeutePanel t={t} />;
+              if (k === "schwach") return <SchwacheWoche t={t} kartenAktiv={isOn("karten")} lernpfadAktiv={isOn("lernpfad")} methodenAktiv={isOn("unterrichtsplanung")} />;
+              const K = WIDGETS.find((w) => w.key === k).komponente;
+              return <K />;
+            }} />
           {/* Kacheln nur ohne Seitenleiste (Handy, schmales Tablet): daneben waeren sie dieselbe Liste zweimal. */}
           <div className="nur-ohne-leiste" style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
             {(edit ? displayList : shown).map((m) => {

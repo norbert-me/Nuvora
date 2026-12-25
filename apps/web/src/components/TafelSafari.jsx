@@ -153,7 +153,6 @@ export default function TafelSafari({ item, t, onPatch }) {
           100% { transform: translateX(0) scaleX(var(--hin)); }
         }
         @keyframes safariPicken { 0%, 55%, 85%, 100% { transform: rotate(0); } 65%, 75% { transform: rotate(-22deg); } }
-        @keyframes safariUmschauen { 0%, 45%, 80%, 100% { transform: scaleX(1); } 50%, 75% { transform: scaleX(-1); } }
         @media (prefers-reduced-motion: reduce) { .saf-streifen, .saf-geste { animation: none !important; } }
       `}</style>
       {/* Landschaft: Himmel, Sonne, Berg, Huegel, Boden, Wasserloch, Baeume —
@@ -209,7 +208,7 @@ export default function TafelSafari({ item, t, onPatch }) {
             {/* spiegeln: läuft zuerst nach links statt nach rechts (Strecke umgedreht). */}
             <span className="saf-streifen" style={{ display: "inline-block",
               "--weit": `${x.spiegeln ? -weit : weit}px`, "--hin": x.spiegeln ? 1 : -1, "--zur": x.spiegeln ? -1 : 1,
-              transform: `scaleX(${x.spiegeln ? 1 : -1})`,
+              transform: `scaleX(${x.weg || !x.spiegeln ? -1 : 1})`,
               animation: x.weg ? "none" : `safariStreifen ${(x.dauer || 20) * gang.dauer}s ease-in-out ${x.versatz || 0}s infinite` }}>
               <span className="saf-geste" style={{ display: "inline-block", transformOrigin: "50% 100%", animation: x.weg || !gang.geste ? "none" : `safari${gang.geste} ${gang.takt}s ease-in-out ${x.versatz || 0}s infinite` }}><SafariTier art={x.e} /></span>
             </span>

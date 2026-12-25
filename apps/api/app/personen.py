@@ -161,3 +161,14 @@ async def person_von_zeile(db: AsyncSession, student_id: int):
     if not z or not z.person_id:
         return None
     return await db.get(Person, z.person_id)
+
+
+async def angaben_an_person(db: AsyncSession, zeilen, werte: dict) -> None:
+    """Angaben, die an Listenzeilen geschrieben werden, gehoeren auch an die Person — Kursliste und
+    Personenseite lesen DORT; ohne das sah eine gerade gesetzte E/G-Einstufung aus wie nie gesetzt."""
+    ids = {z.person_id for z in zeilen if z.person_id}
+    if not ids or not werte:
+        return
+    for p in (await db.execute(select(Person).where(Person.id.in_(ids)))).scalars().all():
+        for feld, wert in werte.items():
+            setattr(p, feld, list(wert) if isinstance(wert, list) else wert)

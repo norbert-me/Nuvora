@@ -51,6 +51,10 @@ export const MODULE_ICONS = {
   // Foerderplan: Klemmbrett mit einer ansteigenden Linie — der Weg nach oben.
   foerderplan: ["M5 4.5h10a1 1 0 011 1V16a1 1 0 01-1 1H5a1 1 0 01-1-1V5.5a1 1 0 011-1z", "M8 3h4v3H8z", "M6.8 14l2.4-2.8 2 1.6 2.6-3.6", "M12.4 9.2h1.6v1.6"],
   // NTA: Schild mit Haken — ein gewaehrter Ausgleich.
+  // Gutachten: Blatt mit Stift.
+  gutachten: ["M5 3h8a1 1 0 011 1v3", "M14 16a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1", "M15.5 8.5l1.8 1.8-5 5H10.500v-1.800z", "M7 7h5M7 10h3"],
+  // ABB: Blatt mit Haken.
+  abb: ["M6 3h6l3 3v11H6a1 1 0 01-1-1V4a1 1 0 011-1z", "M12 3v3h3", "M7.5 12l1.8 1.8 3.4-3.6"],
   nta: ["M10 3l6 2v5c0 3.5-2.4 5.8-6 7-3.6-1.2-6-3.5-6-7V5z", "M7.3 10l2 2 3.4-3.8"],
   waage: ["M10 3v13", "M6 17h8", "M3 6h14", "M5 6l-2.5 5h5z", "M15 6l-2.5 5h5z"],
   rennen: ["M3 13l1.5-4.5A2 2 0 016.4 7h7.2a2 2 0 011.9 1.5L17 13", "M2.5 13h15v3h-15z", "M5.5 16v1.5M14.5 16v1.5", "M6 13.2h.01M14 13.2h.01"],
@@ -583,7 +587,7 @@ export const cardStyle = {
 
 // Zurückhaltendes Panel (Papierkorb, Hinweisblock).
 export const panelStyle = {
-  border: "1px solid var(--border)", borderRadius: 12, background: "var(--bg3)", padding: 14,
+  border: "1px solid var(--border)", borderRadius: 14, background: "var(--card)", padding: 16, boxShadow: "var(--schatten)",
 };
 
 // Tabellenkopf / -zelle (Noten, Orga …).

@@ -1738,6 +1738,31 @@ class NtaVerfahren(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
+class Gutachten(Base):
+    """Modul Gutachten: ein Gutachten ueber eine Lehrkraft in Ausbildung. Beurteilung Dritter:
+    alles verschluesselt in EINEM Feld.
+    """
+    __tablename__ = "gutachten"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    daten: Mapped[Optional[dict]] = mapped_column(EncJSON("gutachten.daten"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AbbLaa(Base):
+    """Modul Ausbildungsbeauftragte: eine Lehramtsanwaerterin oder ein -anwaerter mit den
+    Gutachten-Zeitraeumen. LAA sind keine Personen des Kerns (die sind Schueler). Namen Dritter:
+    alles verschluesselt in EINEM Feld.
+    """
+    __tablename__ = "abb_laa"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    daten: Mapped[Optional[dict]] = mapped_column(EncJSON("abb_laa.daten"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Reihe(Base):
     """Modul Reihen: eine Unterrichtsreihe als Vorlage — Folge von Stunden mit
     Thema, Ablauf, Material und Notizen fuers naechste Mal. Gehoert der Lehrkraft,

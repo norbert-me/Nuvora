@@ -155,18 +155,21 @@
         html.mit-leiste .nur-ohne-leiste { display: none !important; }
       }
       @media print { .seitenleiste { display: none !important; } #root { padding-left: 0 !important; } }
-      /* Einstellungen (pages/Profile.jsx): Bereiche links, schmal als Streifen oben. */
-      .einst { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 16px; }
-      .einst-liste { display: flex; flex-direction: column; position: sticky; top: 68px; }
-      .einst-liste .leiste-zeile { border: none; background: transparent; cursor: pointer; font-family: inherit; text-align: left; }
-      .einst-liste .leiste-zeile.aktiv { background: var(--accent-bg); }
+      /* Einstellungen (pages/Profile.jsx): Reiter oben — ein zweites Seitenmenue neben der Seitenleiste
+         war ein Menue im Menue. */
+      .einst { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+      nav.einst-liste { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px !important; padding: 0 !important;
+        border-bottom: 1px solid var(--border2); }
+      .einst-liste button { border: none; border-bottom: 2px solid transparent; background: none; padding: 8px 12px; margin-bottom: -1px;
+        cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 500; color: var(--text2); white-space: nowrap; }
+      .einst-liste button.aktiv { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
       .einst-zeile { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 4px 16px; align-items: start; padding: 16px 0; }
       @media (max-width: 760px) {
-        .einst, .einst-zeile { grid-template-columns: minmax(0, 1fr); }
-        .einst { gap: 12px; }
-        /* die obere Leiste hat eigene nav-Regeln — hier ist es eine Zeile zum Wischen */
-        nav.einst-liste { flex-direction: row; overflow-x: auto; position: static; padding: 0 !important; gap: 4px !important; }
+        .einst-zeile { grid-template-columns: minmax(0, 1fr); }
+        nav.einst-liste { flex-wrap: nowrap; overflow-x: auto; }
       }
+      /* Abstand nur unter einem Widget, das etwas zeigt — ein leeres liesse sonst eine Luecke. */
+      .widget-abstand:not(:empty) { padding-bottom: 16px; }
       .kachel { transition: transform 0.15s ease, border-color 0.15s ease; }
       .kachel:hover, .kachel:focus-visible { transform: translateY(-2px); border-color: var(--accent) !important; }
       /* Windows zeichnet die Aufklappliste eines select selbst und erbt dabei die Schriftfarbe des

@@ -7,7 +7,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from ..personen import sichere_personen
+from ..personen import angaben_an_person, sichere_personen
 from ..schueler import sortiert, zeilen_der_person
 # `eigenes` ersetzt hier den Dreizeiler „holen, owner_id vergleichen, sonst 404",
 # der in jedem Router noch einmal stand — die Regel steht jetzt in app/besitz.py.
@@ -700,6 +700,8 @@ async def update_student(student_id: int, body: PersonIn,
             s.notizen = body.notizen
         if body.klassenlehrer is not None:
             s.klassenlehrer = body.klassenlehrer.strip()[:120]
+    werte = {k: getattr(ziele[0], k) for k in ("niveau", "foerder", "notizen", "klassenlehrer") if getattr(body, k) is not None}
+    await angaben_an_person(db, ziele, werte)
     await db.commit()
     await db.refresh(st)
     return st

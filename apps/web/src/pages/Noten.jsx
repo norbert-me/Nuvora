@@ -905,7 +905,7 @@ export default function Noten() {
         // --tabellenkopf-top: 0 heisst „kleb am Rahmen, nicht unter der Navbar";
         // --kopf2 ist die gemessene Hoehe der ersten Kopfzeile, damit die zweite
         // darunter einrastet statt darauf.
-        <div ref={rahmenRef} className="schiene-sichtbar" style={{ overflow: "auto", maxHeight: "calc(100vh - 210px)", minHeight: 0, border: "1px solid var(--border)", borderRadius: panelStyle.borderRadius, WebkitOverflowScrolling: "touch",
+        <div ref={rahmenRef} className="schiene-sichtbar" style={{ overflow: "auto", maxHeight: "calc(100vh - 260px)", minHeight: 0, border: "1px solid var(--border)", borderRadius: panelStyle.borderRadius, WebkitOverflowScrolling: "touch",
           "--tabellenkopf-top": "0px" }}>
           {/* borderCollapse: separate — mit „collapse" gehoeren die Rahmen der
               Tabelle, nicht den Zellen, und ein `position: sticky` an einer
@@ -1784,15 +1784,21 @@ function useKlebenderKopf(abhaengig) {
   useLayoutEffect(() => {
     const zeile = kopf1Ref.current, rahmen = rahmenRef.current;
     if (!zeile || !rahmen) return undefined;
+    // offsetHeight, nicht getBoundingClientRect: die Tabelle kann gezoomt sein, und `top` wird mitgezoomt —
+    // aus gezoomten Pixeln wurde so ein Spalt. Gemessen wird eine ZELLE, nicht die Zeile: ein ResizeObserver meldet Tabellenzeilen nicht in jedem
+    // Browser, der Versatz blieb alt und zwischen den Kopfzeilen schien der Inhalt durch. Abgerundet minus
+    // eins: lieber ein Pixel Ueberlappung als ein Spalt.
+    const zelle = zeile.querySelector("th:not([rowspan])") || zeile;
     const mess = () => {
-      rahmen.style.setProperty("--kopf2", `${Math.round(zeile.getBoundingClientRect().height)}px`);
+      rahmen.style.setProperty("--kopf2", `${zelle.offsetHeight - 1}px`);
       // Breite der klebenden Namensspalte — siehe StickyMitte.
       const erste = zeile.querySelector("th");
-      if (erste) rahmen.style.setProperty("--spalte1", `${Math.round(erste.getBoundingClientRect().width)}px`);
+      if (erste) rahmen.style.setProperty("--spalte1", `${erste.offsetWidth}px`);
     };
     mess();
     const beob = new ResizeObserver(mess);
-    beob.observe(zeile);
+    beob.observe(zelle);
+    beob.observe(zeile.closest("table") || zeile);
     return () => beob.disconnect();
   }, abhaengig === undefined ? undefined : [abhaengig]);
   useFensterHoehe(rahmenRef);

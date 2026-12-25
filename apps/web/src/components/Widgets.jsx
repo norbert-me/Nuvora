@@ -15,8 +15,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { COLORS as C, cardStyle, chipStyle, Icon, ICONS, linkBtn, Skeleton } from "./Icons.jsx";
-import { hol } from "../core/melden.js";
+import { COLORS as C, CONTROL_R, btnSmall, btnSecondary, cardStyle, chipStyle, Icon, ICONS, inputStyle, linkBtn, selectStyle, Skeleton } from "./Icons.jsx";
+import { alsJson, hol } from "../core/melden.js";
 import { foerderTermine } from "../core/faellig.js";
 import { ymd } from "../core/datum.js";
 import { useLanguage } from "../i18n/index.jsx";
@@ -371,13 +371,37 @@ function Termine() {
         .map((e) => ({ key: e.id, to: `/kalender?date=${String(e.date).slice(0, 10)}`, text: e.title || "—", rechts: tag(e.date) }))} />
   );
 }
-const Ferien = () => (
-  <ListenWidget url="/api/kalender/breaks" titel="widget.ferien" zu="/kalender?view=breaks" leer="widget.ferienLeer"
-    zeilen={(rows, t) => rows.filter((b) => String(b.end_date).slice(0, 10) >= ymd(new Date())).map((b) => {
-      const tage = Math.ceil((new Date(`${String(b.start_date).slice(0, 10)}T00:00:00`) - Date.now()) / 864e5);
-      return { key: b.id, to: "/kalender?view=breaks", text: b.label || tag(b.start_date), rechts: tage > 0 ? t("widget.inTagen", { n: tage }) : t("widget.laeuft") };
-    })} />
-);
+// Die naechsten freien Tage: der erste gross (darauf wartet man), die folgenden darunter.
+function Ferien() {
+  const { t } = useLanguage();
+  const [rows, setRows] = useState(null);
+  useEffect(() => { hol("/api/kalender/breaks", []).then((d) => setRows(Array.isArray(d) ? d : [])); }, []);
+  if (rows === null) return null;
+  const tage = (b) => Math.ceil((new Date(`${String(b.start_date).slice(0, 10)}T00:00:00`) - Date.now()) / 864e5);
+  const kommende = rows.filter((b) => String(b.end_date).slice(0, 10) >= ymd(new Date()));
+  // Gross: der naechste, der noch NICHT laeuft.
+  const naechster = kommende.find((b) => tage(b) > 0);
+  return (
+    <WidgetKarte titel={t("widget.ferien")} zu="/kalender?view=breaks" zuLabel={t("widget.alle")} leer={t("widget.ferienLeer")}>
+      {kommende.length > 0 && (
+        <div>
+          {naechster && (
+            <div style={{ display: "flex", alignItems: "baseline", gap: 8, paddingBottom: 8 }}>
+              <span style={{ fontSize: 22, fontWeight: 800, color: "var(--accent)" }}>{t("widget.inTagen", { n: tage(naechster) })}</span>
+              <span style={{ fontSize: 14, color: "var(--text2)" }}>{naechster.label}</span>
+            </div>
+          )}
+          {kommende.filter((b) => b !== naechster).slice(0, 3).map((b) => (
+            <Link key={b.id} to="/kalender?view=breaks" style={zeile}>
+              <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.label || tag(b.start_date)}</span>
+              <span style={{ fontSize: 12, color: "var(--text3)", whiteSpace: "nowrap" }}>{tage(b) > 0 ? tag(b.start_date) : t("widget.laeuft")}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </WidgetKarte>
+  );
+}
 const Tafeln = () => (
   <ListenWidget url="/api/tafel" titel="widget.tafeln" zu="/tafel" leer="widget.tafelnLeer"
     zeilen={(rows, t) => [...rows].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))
@@ -393,6 +417,116 @@ const LaufendeQuiz = () => (
   <ListenWidget url="/api/sessions/active" titel="widget.laufend" zu="/cardvote/session" leer="widget.laufend" ohneLeer
     zeilen={(rows) => rows.map((s) => ({ key: s.id, to: "/cardvote/session", text: s.name || s.code, rechts: s.class_name || "" }))} />
 );
+
+// ── Schuljahr: wie weit sind wir? (Daten aus Profil → Unterricht) ──
+function Schuljahr() {
+  const { t } = useLanguage();
+  const [me, setMe] = useState(null);
+  useEffect(() => { hol("/api/auth/me", null).then((d) => setMe(d || {})); }, []);
+  if (me === null) return null;
+  const d = (s) => new Date(`${s}T12:00:00`).getTime();
+  const von = me.hj1_start ? d(me.hj1_start) : 0, bis = me.jahr_ende ? d(me.jahr_ende) : 0;
+  const da = von && bis && bis > von;
+  const anteil = da ? Math.min(100, Math.max(0, Math.round(((Date.now() - von) / (bis - von)) * 100))) : 0;
+  const wochen = da ? Math.max(0, Math.ceil((bis - Date.now()) / (7 * 864e5))) : 0;
+  return (
+    <WidgetKarte titel={t("widget.schuljahr")} zu="/profile" zuLabel={t("widget.einstellen")} leer={t("widget.schuljahrLeer")}>
+      {da && (
+        <div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 8 }}>
+            <span style={{ fontSize: 22, fontWeight: 800, color: "var(--accent)" }}>{anteil} %</span>
+            <span style={{ fontSize: 13, color: "var(--text2)" }}>{t("widget.wochenNoch", { n: wochen })}</span>
+          </div>
+          <div role="progressbar" aria-valuenow={anteil} aria-valuemin={0} aria-valuemax={100} style={{ height: 8, background: "var(--accent-bg)", borderRadius: CONTROL_R, overflow: "hidden" }}>
+            <div style={{ width: `${anteil}%`, height: "100%", background: "var(--accent)" }} />
+          </div>
+        </div>
+      )}
+    </WidgetKarte>
+  );
+}
+
+// ── Aufgabe notieren, ohne die Seite zu wechseln ──
+function SchnellAufgabe() {
+  const { t } = useLanguage();
+  const [text, setText] = useState("");
+  const [stand, setStand] = useState("");
+  const anlegen = async (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    const r = await fetch("/api/todo", alsJson("POST", { text: text.trim() })).catch(() => null);
+    if (r && r.ok) { setText(""); setStand(t("widget.notiert")); } else setStand(t("common.error"));
+  };
+  return (
+    <WidgetKarte titel={t("widget.schnell")} zu="/notizbrett?tab=aufgaben" zuLabel={t("widget.alle")}>
+      <form onSubmit={anlegen} style={{ display: "flex", gap: 8 }}>
+        <input value={text} onChange={(e) => { setText(e.target.value); setStand(""); }} maxLength={500}
+          aria-label={t("widget.schnell")} placeholder={t("widget.schnellHint")} style={{ ...inputStyle, flex: 1, minWidth: 0 }} />
+        <button type="submit" disabled={!text.trim()} style={{ ...btnSecondary, opacity: text.trim() ? 1 : 0.5 }}>{t("common.add")}</button>
+      </form>
+      {stand && <div role="status" style={{ fontSize: 13, color: "var(--text2)", marginTop: 8 }}>{stand}</div>}
+    </WidgetKarte>
+  );
+}
+
+// ── Zufallskind: eines aus dem Kurs, ohne Umweg. Nichts wird gemerkt. ──
+function Zufallskind() {
+  const { t } = useLanguage();
+  const [kurse, setKurse] = useState(null);
+  const [kurs, setKurs] = useState("");
+  const [name, setName] = useState("");
+  useEffect(() => { hol("/api/kurse", []).then((d) => setKurse((Array.isArray(d) ? d : []).filter((k) => k.kinder > 0))); }, []);
+  if (kurse === null) return null;
+  const gewaehlt = kurs || String(kurse[0]?.id || "");
+  const ziehen = async () => {
+    const d = await hol(`/api/kurse/${gewaehlt}/kinder`, []);
+    const andere = (Array.isArray(d) ? d : []).map((k) => k.name).filter((n) => n !== name);
+    if (andere.length) setName(andere[Math.floor(Math.random() * andere.length)]);
+  };
+  return (
+    <WidgetKarte titel={t("widget.zufall")} zu="/zufall" zuLabel={t("widget.mehr")} leer={t("widget.kurseLeer")}>
+      {kurse.length > 0 && (
+        <div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <select value={gewaehlt} onChange={(e) => { setKurs(e.target.value); setName(""); }} aria-label={t("widget.kurse")} style={{ ...selectStyle, flex: 1, minWidth: 0 }}>
+              {kurse.map((k) => <option key={k.id} value={String(k.id)}>{k.name}</option>)}
+            </select>
+            <button type="button" onClick={ziehen} style={btnSecondary}>{t("widget.ziehen")}</button>
+          </div>
+          {name && <div role="status" style={{ fontSize: 22, fontWeight: 800, color: "var(--accent)", marginTop: 12, textAlign: "center" }}>{name}</div>}
+        </div>
+      )}
+    </WidgetKarte>
+  );
+}
+
+// ── Kurzzeit-Wecker ──
+function Wecker() {
+  const { t } = useLanguage();
+  const [ende, setEnde] = useState(0);
+  const [rest, setRest] = useState(0);
+  useEffect(() => {
+    if (!ende) return undefined;
+    const takt = setInterval(() => {
+      const r = Math.max(0, Math.ceil((ende - Date.now()) / 1000));
+      setRest(r);
+      if (r === 0) setEnde(0);
+    }, 250);
+    return () => clearInterval(takt);
+  }, [ende]);
+  const start = (min) => { setRest(min * 60); setEnde(Date.now() + min * 60000); };
+  return (
+    <WidgetKarte titel={t("widget.wecker")}>
+      <div style={{ fontSize: 22, fontWeight: 800, textAlign: "center", fontVariantNumeric: "tabular-nums", color: rest === 0 ? "var(--text3)" : "var(--accent)" }}>
+        {Math.floor(rest / 60)}:{String(rest % 60).padStart(2, "0")}
+      </div>
+      <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 8, flexWrap: "wrap" }}>
+        {[1, 3, 5, 10].map((m) => <button key={m} type="button" onClick={() => start(m)} style={{ ...btnSecondary, ...btnSmall }}>{m} min</button>)}
+        <button type="button" onClick={() => { setEnde(0); setRest(0); }} disabled={!rest} style={{ ...btnSecondary, ...btnSmall, opacity: rest ? 1 : 0.5 }}>{t("widget.stopp")}</button>
+      </div>
+    </WidgetKarte>
+  );
+}
 
 export const WIDGETS = [
   { key: "heute", modul: "kalender", labelKey: "widget.heute", an: true },
@@ -411,4 +545,8 @@ export const WIDGETS = [
   { key: "tafeln", modul: "tafel", labelKey: "widget.tafeln", an: true, komponente: Tafeln },
   { key: "stapel", modul: "karten", labelKey: "widget.stapel", an: true, komponente: Stapel },
   { key: "laufend", modul: "cardvote", labelKey: "widget.laufend", an: true, komponente: LaufendeQuiz },
+  { key: "schnell", modul: "notizbrett", option: "aufgaben", labelKey: "widget.schnell", an: true, komponente: SchnellAufgabe },
+  { key: "schuljahr", modul: null, labelKey: "widget.schuljahr", an: true, komponente: Schuljahr },
+  { key: "zufall", modul: "zufall", labelKey: "widget.zufall", an: true, komponente: Zufallskind },
+  { key: "wecker", modul: null, labelKey: "widget.wecker", an: true, komponente: Wecker },
 ];

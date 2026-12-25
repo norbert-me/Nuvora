@@ -714,8 +714,9 @@ const bedienung = (td) => [
     beweis: "KI gestartet, Generation 2 läuft",
     async eigen(seite) {
       await seite.getByRole("button", { name: "KI lernt", exact: true }).first().click({ timeout: 8000 });
-      // Erst „Los": vorher steht das Startbild des Modus, und die Regler (auch das Tempo) sind ausgeblendet.
-      await seite.getByRole("button", { name: "Los", exact: true }).first().click({ timeout: 8000 });
+      // Erst starten: vorher steht das Startbild, und die Regler (auch das Tempo) sind ausgeblendet. Beim
+      // ersten Mal ist das die Schritt-fuer-Schritt-Erklaerung (× ueberspringt und startet), sonst „Los".
+      await seite.getByRole("button", { name: "Überspringen", exact: true }).or(seite.getByRole("button", { name: "Los", exact: true })).first().click({ timeout: 8000 });
       await seite.getByRole("button", { name: "10×", exact: true }).first().click({ timeout: 8000 });
       try {
         await seite.getByText(/Generation ([2-9]|\d\d)/).first().waitFor({ timeout: 30000 });

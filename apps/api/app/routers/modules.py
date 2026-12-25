@@ -460,6 +460,29 @@ REGISTRY: List[ModuleDef] = [
         stage="beta",
     ),
     ModuleDef(
+        key="gutachten",
+        group="organisation",
+        name="Gutachten",
+        description=(
+            "Gutachten über Lehrkräfte in Ausbildung (LiA) schreiben und drucken: "
+            "Fach, Schule, Zeitraum und frei benennbare Abschnitte, vorbelegt mit den "
+            "Kompetenzbereichen Unterrichten, Erziehen, Beurteilen und Innovieren."
+        ),
+        path="/gutachten",
+    ),
+    ModuleDef(
+        key="abb",
+        group="organisation",
+        name="Ausbildungsbeauftragte",
+        description=(
+            "Gutachten über Lehramtsanwärter:innen im Blick: je LAA zwei "
+            "Ausbildungsfächer, je Mentorin oder Mentor ein Zeitraum und ob das "
+            "Gutachten digital und auf Papier abgegeben ist. Die Lückenprüfung "
+            "zeigt Tage ohne Gutachten."
+        ),
+        path="/abb",
+    ),
+    ModuleDef(
         key="nta",
         group="organisation",
         name="Nachteilsausgleich",

@@ -692,6 +692,46 @@ export default function Dashboard() {
         ))}
       </div>
 
+      {/* Eine Leiste, eine Hoehe: Feld, OK, Abbrechen und der Import standen
+          vorher in drei verschiedenen Groessen nebeneinander. */}
+      <Werkzeugleiste style={{ marginBottom: 16 }}>
+        {addMode ? (
+          <>
+            <input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder={addMode === "folder" ? t("dash.folderName") : t("dash.setName")} style={{ ...toolbarInput, minWidth: 200 }} autoFocus
+              onKeyDown={(e) => { if (e.key === "Enter" && addName.trim()) { (addMode === "folder" ? createFolder(addName.trim()) : createSet(addName.trim())); setAddName(""); setAddMode(null); } if (e.key === "Escape") { setAddName(""); setAddMode(null); } }} />
+            <button onClick={() => { if (addName.trim()) { (addMode === "folder" ? createFolder(addName.trim()) : createSet(addName.trim())); setAddName(""); setAddMode(null); } }} style={toolbarBtnPrimary}>OK</button>
+            <button onClick={() => { setAddName(""); setAddMode(null); }} style={toolbarBtn} title={t("common.cancel")} aria-label={t("common.cancel")}>
+              <Icon d={ICONS.close} size={15} />
+            </button>
+          </>
+        ) : (
+          <span data-tour="cv-neu" style={{ position: "relative", display: "inline-flex" }}>
+            <AddButton onClick={() => setAddMenuOpen((v) => !v)} title={t("common.add")} />
+            {addMenuOpen && (<>
+              <div onClick={() => setAddMenuOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
+              <Popover style={{ minWidth: 180, padding: 4 }}>
+                <button onClick={() => { setAddMenuOpen(false); setAddMode("folder"); }} style={menuRow}><Icon d={ICONS.plus} size={15} /> {t("dash.newFolder")}</button>
+                <button onClick={() => { setAddMenuOpen(false); setAddMode("set"); }} style={menuRow}><Icon d={ICONS.plus} size={15} /> {t("dash.newSet")}</button>
+              </Popover>
+            </>)}
+          </span>
+        )}
+        <DateiMenu
+          label={t("importMenu.label")}
+          gruppen={[
+            [
+              { label: t("dash.importJsonItem"), onClick: importFolder },
+              ...(currentFolder ? [{ label: t("classes.importExcel"), onClick: importXlsx }] : []),
+            ],
+            [
+              { label: t("classes.templateExcel"), href: `${API}/import/questions-template.xlsx` },
+              { label: t("dash.jsonExample"), href: "/beispiel-frageset.json" },
+              { label: t("dash.jsonFolderExample"), href: "/beispiel-ordner.json" },
+            ],
+          ]}
+        />
+      </Werkzeugleiste>
+
       {/* Fragen ohne Quiz — nur wenn es welche gibt. Ein Hinweis, der immer da
           steht, wird nach zwei Tagen nicht mehr gelesen. */}
       {verwaist?.anzahl > 0 && (
@@ -929,45 +969,6 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Eine Leiste, eine Hoehe: Feld, OK, Abbrechen und der Import standen
-          vorher in drei verschiedenen Groessen nebeneinander. */}
-      <Werkzeugleiste style={{ marginBottom: 0 }}>
-        {addMode ? (
-          <>
-            <input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder={addMode === "folder" ? t("dash.folderName") : t("dash.setName")} style={{ ...toolbarInput, minWidth: 200 }} autoFocus
-              onKeyDown={(e) => { if (e.key === "Enter" && addName.trim()) { (addMode === "folder" ? createFolder(addName.trim()) : createSet(addName.trim())); setAddName(""); setAddMode(null); } if (e.key === "Escape") { setAddName(""); setAddMode(null); } }} />
-            <button onClick={() => { if (addName.trim()) { (addMode === "folder" ? createFolder(addName.trim()) : createSet(addName.trim())); setAddName(""); setAddMode(null); } }} style={toolbarBtnPrimary}>OK</button>
-            <button onClick={() => { setAddName(""); setAddMode(null); }} style={toolbarBtn} title={t("common.cancel")} aria-label={t("common.cancel")}>
-              <Icon d={ICONS.close} size={15} />
-            </button>
-          </>
-        ) : (
-          <span data-tour="cv-neu" style={{ position: "relative", display: "inline-flex" }}>
-            <AddButton onClick={() => setAddMenuOpen((v) => !v)} title={t("common.add")} />
-            {addMenuOpen && (<>
-              <div onClick={() => setAddMenuOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
-              <Popover style={{ minWidth: 180, padding: 4 }}>
-                <button onClick={() => { setAddMenuOpen(false); setAddMode("folder"); }} style={menuRow}><Icon d={ICONS.plus} size={15} /> {t("dash.newFolder")}</button>
-                <button onClick={() => { setAddMenuOpen(false); setAddMode("set"); }} style={menuRow}><Icon d={ICONS.plus} size={15} /> {t("dash.newSet")}</button>
-              </Popover>
-            </>)}
-          </span>
-        )}
-        <DateiMenu
-          label={t("importMenu.label")}
-          gruppen={[
-            [
-              { label: t("dash.importJsonItem"), onClick: importFolder },
-              ...(currentFolder ? [{ label: t("classes.importExcel"), onClick: importXlsx }] : []),
-            ],
-            [
-              { label: t("classes.templateExcel"), href: `${API}/import/questions-template.xlsx` },
-              { label: t("dash.jsonExample"), href: "/beispiel-frageset.json" },
-              { label: t("dash.jsonFolderExample"), href: "/beispiel-ordner.json" },
-            ],
-          ]}
-        />
-      </Werkzeugleiste>
 
       {publishingSet && <PublishModal name={publishingSet.name} onClose={() => setPublishingSet(null)}
         onPublish={(description) => fetch(`${API}/marketplace/publish`, alsJson("POST", { set_id: publishingSet.id, description })).catch(() => null)} />}
@@ -1207,6 +1208,10 @@ function QuestionSetEditor({ questionSet, allQuestions, onBack, onDelete, onQues
         )}
       </div>
 
+      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <AddButton onClick={() => setShowAdd(true)} title={t("dash.newQ")} />
+      </div>
+
       {(() => {
         const base = previewQuestions || questions;
         const term = qSearch.trim().toLowerCase();
@@ -1274,10 +1279,6 @@ function QuestionSetEditor({ questionSet, allQuestions, onBack, onDelete, onQues
           );
         });
       })()}
-
-      <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-        <AddButton onClick={() => setShowAdd(true)} title={t("dash.newQ")} />
-      </div>
 
       {/* Frage bearbeiten — als zentriertes Popup, damit kein Scrollen nötig ist */}
       {editingQ && (

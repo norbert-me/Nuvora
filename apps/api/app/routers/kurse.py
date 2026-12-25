@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime, timezone
 
 from ..besitz import eigenes
+from ..personen import angaben_an_person
 from ..kursmitglieder import (
     class_kurs_ids,
     eigener_kurs as _owned_kurs,
@@ -647,8 +648,10 @@ async def set_niveau(kurs_id: int, body: NiveauIn, user: User = Depends(get_curr
         return
     # Auf alle Fach-Klassen-Zeilen der Person schreiben (gleicher Name) — E/G
     # ist eine Eigenschaft der Person, nicht der einzelnen Fach-Klasse.
-    for s in await _rows_of_person(db, studs, name):
+    zeilen = await _rows_of_person(db, studs, name)
+    for s in zeilen:
         s.niveau = niveau
+    await angaben_an_person(db, zeilen, {"niveau": niveau})
     await db.commit()
 
 

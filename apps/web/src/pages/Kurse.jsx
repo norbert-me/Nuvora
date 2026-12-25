@@ -3,6 +3,7 @@
 // Kursen sein.
 import { useState, useEffect, useRef } from "react";
 import { liegtDavor, nachJahrAbsteigend } from "../core/schuljahr.js";
+import { useSearchParams } from "react-router-dom";
 import KursKinder from "../components/KursKinder.jsx";
 import { useLanguage } from "../i18n/index.jsx";
 import { useAktiv } from "../core/modules.js";
@@ -45,6 +46,8 @@ export default function Kurse() {
   // Vorbild fuer einen neuen Kurs (leer = leerer Kurs).
   const [ausKurs, setAusKurs] = useState("");
   const [editKurs, setEditKurs] = useState(null); // aufgeklappter Bearbeiten-Bereich (Name, E/G)
+  // Der offene Kurs steht in der Adresse (?kurs=): „Zurück" aus einem Kind landet wieder hier.
+  const [params, setParams] = useSearchParams();
   // Name, Schuljahr, Vorjahr, E/G, Klassen und Archiv sind EIN Entwurf mit
   // EINER Speicherleiste. Vorher ging jeder Handgriff für sich zum Server: der
   // Schalter beim Umlegen, die Klasse beim Auswählen im Feld daneben.
@@ -90,6 +93,7 @@ export default function Kurse() {
     setNeu(""); setAusKurs(""); load();
   };
   const openEdit = (k) => {
+    setParams(editKurs === k.id ? {} : { kurs: String(k.id) }, { replace: true });
     if (editKurs === k.id) {
       if (kurs.geaendert && !window.confirm(t("speichern.verlassen"))) return;
       kursUebernehmen(LEER); setEditKurs(null); return;
@@ -109,6 +113,12 @@ export default function Kurse() {
       fetch(`${API}/kurse?archiviert=true`).then((r) => (r.ok ? r.json() : [])),
     ]).then(([a, b]) => setAlleKurse([...(a || []), ...(b || [])])).catch(() => {});
   };
+  useEffect(() => {
+    const k = editKurs == null && kurse.find((x) => x.id === Number(params.get("kurs")));
+    if (!k) return;
+    openEdit(k);
+    setTimeout(() => document.getElementById(`kurs-${k.id}`)?.scrollIntoView({ block: "start" }), 50);
+  }, [kurse]);
   // Ein Speichern für den ganzen Bearbeiten-Bereich: erst der Kurs selbst, dann
   // die Klassen, die dazugekommen oder weggefallen sind, zuletzt das Archiv.
   // Bricht ein Schritt ab, bleibt der Entwurf offen (Rückgabe false).
@@ -172,7 +182,7 @@ export default function Kurse() {
         : kurse.length === 0 && <Empty title={t("kurse.emptyTitle")} hint={t("kurse.emptyHint")} />}
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {kurse.map((k) => (
-          <div key={k.id} style={cardStyle}>
+          <div key={k.id} id={`kurs-${k.id}`} style={cardStyle}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
               {/* Klick auf den Namen klappt die Kurs-Info auf (Kinder, nächste Arbeit, Schnitt, Wiederholungsbedarf). */}
               <button onClick={() => setInfoOffen((o) => ({ ...o, [k.id]: !o[k.id] }))} aria-expanded={!!infoOffen[k.id]} title={t("kurse.info.titel")}
@@ -234,7 +244,7 @@ export default function Kurse() {
                     wird. Die Klassenmaske daneben war eine zweite Liste
                     derselben Personen (Umbau vom 06.09.2026). */}
                 <div>
-                  <KursKinder kursId={k.id} t={t} />
+                  <KursKinder kursId={k.id} niveauAktiv={!!k.niveau_aktiv} t={t} />
                 </div>
 
                 <div>

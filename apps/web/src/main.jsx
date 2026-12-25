@@ -304,7 +304,7 @@ import Seitenleiste, { Bereiche } from "./components/Seitenleiste.jsx";
 import WasIstNeu from "./components/WasIstNeu.jsx";
 import { notiereAufruf, notiereSeite, protokollStarten } from "./core/protokoll.js";
 import { debugEinrichten } from "./core/debug.js";
-import { btnPrimary, btnSecondary, btnSmall, Skeleton, pageForm, pageTitle, pageIntro,
+import { btnPrimary, btnSecondary, btnSmall, Skeleton, pageApp, pageForm, pageTitle, pageIntro,
   COLORS as C, Icon, ICONS, iconBtn, cardStyle, chipStyle, menuRow, popoverPanel, SHADOW, CONTROL_R } from "./components/Icons.jsx";
 
 // Den Datensparen-Schalter beim Start in den Worker-Cache schreiben: der
@@ -369,6 +369,8 @@ const Waage = React.lazy(() => import("./pages/Waage.jsx"));
 const Reihen = React.lazy(() => import("./pages/Reihen.jsx"));
 const Foerderplan = React.lazy(() => import("./pages/Foerderplan.jsx"));
 const Nta = React.lazy(() => import("./pages/Nta.jsx"));
+const Abb = React.lazy(() => import("./pages/Abb.jsx"));
+const GutachtenSeite = React.lazy(() => import("./pages/Gutachten.jsx"));
 const WaageFrei = React.lazy(() => import("./pages/WaageFrei.jsx"));
 const RennenFrei = React.lazy(() => import("./pages/RennenFrei.jsx"));
 const Rennen = React.lazy(() => import("./pages/Rennen.jsx"));
@@ -444,6 +446,8 @@ function helpArea(pathname) {
   if (pathname.startsWith("/reihen")) return "reihen";
   if (pathname.startsWith("/foerderplan")) return "foerderplan";
   if (pathname === "/nta" || pathname.startsWith("/nta/")) return "nta";
+  if (pathname === "/abb" || pathname.startsWith("/abb/")) return "abb";
+  if (pathname === "/gutachten" || pathname.startsWith("/gutachten/")) return "gutachten";
   return "core";
 }
 const LP = "/lernpfad";
@@ -463,12 +467,32 @@ const WAAGE = "/waage";
 const REIHEN = "/reihen";
 const FOERDERPLAN = "/foerderplan";
 const NTA = "/nta";
+const ABB = "/abb";
+const GUTACHTEN = "/gutachten";
 const RENNEN = "/rennen";
 const TAFEL = "/tafel";
 
 // Menue passend zum Bereich. Man soll im Modul-Menue bleiben, auch auf
 // modulneutralen Seiten (Hilfe, Impressum), solange man aus einem Modul kam —
 // dafuer traegt der Hilfe-Link ?area, sonst greift der Pfad.
+// Module, deren Seite keine eigene Ueberschrift hat, bekommen sie hier — EINE Stelle, damit jede Seite
+// gleich beginnt (wie Kurse und Profil). Tafel fehlt: sie braucht die volle Hoehe. Schluessel = erster Pfadteil.
+const TITEL_PFADE = {
+  auswertung: "auswertung", karten: "karten", kalender: "kalender", zufall: "zufall", orga: "orga",
+  lernpfad: "lernpfad", pap: "pap", koerper: "koerper", zahlenstrahl: "zahlenstrahl", waage: "waage",
+  reihen: "reihen", foerderplan: "foerderplan", nta: "nta", rennen: "rennen", mathespiele: "mathespiele",
+};
+function SeitenTitel() {
+  const { t } = useLanguage();
+  const { pathname } = useLocation();
+  const { modules } = useModules();
+  const key = TITEL_PFADE[pathname.split("/")[1]];
+  const modul = key && modules.find((m) => m.key === key);
+  if (!modul) return null;
+  const name = t(`mod.${key}.name`);
+  return <div style={pageApp}><h1 style={{ ...pageTitle, marginBottom: 16 }}>{name === `mod.${key}.name` ? modul.name : name}</h1></div>;
+}
+
 const getModuleNavItems = (t, location, user) => {
   const { pathname, search } = location;
   const params = new URLSearchParams(search);
@@ -489,6 +513,8 @@ const getModuleNavItems = (t, location, user) => {
     : pathname.startsWith(REIHEN) ? "reihen"
     : pathname.startsWith(FOERDERPLAN) ? "foerderplan"
     : (pathname === NTA || pathname.startsWith(`${NTA}/`)) ? "nta"
+    : (pathname === ABB || pathname.startsWith(`${ABB}/`)) ? "abb"
+    : (pathname === GUTACHTEN || pathname.startsWith(`${GUTACHTEN}/`)) ? "gutachten"
     : pathname.startsWith(TAFEL) ? "tafel"
     // Nicht startsWith("/pap") — das faengt auch /papierkorb (Kern).
     : (pathname === PAP || pathname.startsWith(`${PAP}?`) || pathname.startsWith(`${PAP}/`)) ? "pap"
@@ -580,6 +606,8 @@ const getModuleNavItems = (t, location, user) => {
     ];
   }
   if (area === "nta") return [{ to: NTA, label: t("nta.title") }];
+  if (area === "abb") return [{ to: ABB, label: t("abb.title") }];
+  if (area === "gutachten") return [{ to: GUTACHTEN, label: t("gutachten.title") }];
   if (area === "tafel") return [{ to: TAFEL, label: t("tafel.title") }];
   if (area === "pap") {
     const cur = params.get("tab");
@@ -1057,7 +1085,7 @@ function Nav({ user, onLogout }) {
           </span>
         )}
 
-        <div data-tour="modules" className={showNav ? `nav-links-desktop${kernListe ? " nur-ohne-leiste" : ""}` : ""} style={{ display: showNav ? "flex" : "block", gap: 4, overflow: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", msOverflowStyle: "none", flex: 1, minWidth: 0, marginLeft: 8 }}>
+        <div data-tour="modules" className={showNav ? `nav-links-desktop${kernListe || navItems.length === 1 ? " nur-ohne-leiste" : ""}` : ""} style={{ display: showNav ? "flex" : "block", gap: 4, overflow: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", msOverflowStyle: "none", flex: 1, minWidth: 0, marginLeft: 8 }}>
           {showNav && navItems.map((item) => {
             const isActive = item.active !== undefined ? item.active : location.pathname.startsWith(item.to.split("?")[0]) && !item.to.includes("?");
             return (
@@ -1207,6 +1235,7 @@ function AppRoutes({ user, setUser, logout }) {
       <AppUpdate />
       <ContentWrapper>
         <LadeFehler pfad={location.pathname}>
+        {user && <SeitenTitel />}
         <React.Suspense fallback={<PageFallback />}>
         <Routes>
           {/* ─── Nuvora-Rahmen ─── */}
@@ -1248,6 +1277,8 @@ function AppRoutes({ user, setUser, logout }) {
           <Route path={WAAGE} element={user ? <ModuleGate moduleKey="waage"><Waage /></ModuleGate> : <Landing />} />
           <Route path={REIHEN} element={user ? <ModuleGate moduleKey="reihen"><Reihen /></ModuleGate> : <Landing />} />
           <Route path={FOERDERPLAN} element={user ? <ModuleGate moduleKey="foerderplan"><Foerderplan /></ModuleGate> : <Landing />} />
+          <Route path={GUTACHTEN} element={user ? <ModuleGate moduleKey="gutachten"><GutachtenSeite /></ModuleGate> : <Landing />} />
+          <Route path={ABB} element={user ? <ModuleGate moduleKey="abb"><Abb /></ModuleGate> : <Landing />} />
           <Route path={NTA} element={user ? <ModuleGate moduleKey="nta"><Nta /></ModuleGate> : <Landing />} />
           <Route path={RENNEN} element={user ? <ModuleGate moduleKey="rennen"><Rennen /></ModuleGate> : <Landing />} />
           <Route path={TAFEL} element={user ? <ModuleGate moduleKey="tafel"><Tafel /></ModuleGate> : <Landing />} />

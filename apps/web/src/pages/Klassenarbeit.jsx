@@ -1620,6 +1620,12 @@ export default function Klassenarbeit() {
             )}
           </button>
           {aufgabenAuf && (<>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+            <button onClick={addTask} style={btnSecondary}>+ {t("klassenarbeit.addTask")}</button>
+            {!(work.tasks || []).some((x) => x.form) && (
+              <button onClick={addForm} style={btnSecondary} title={t("klassenarbeit.formHint")}>+ {t("klassenarbeit.form")}</button>
+            )}
+          </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>
             {(work.tasks || []).map((task, i) => {
               const hasParts = !!(task.parts && task.parts.length);
@@ -1685,12 +1691,6 @@ export default function Klassenarbeit() {
           {/* Darstellungsleistung: zaehlt zur Note, aber nicht zur inhaltlichen
               Auswertung — sie misst keine Kompetenz in einem Thema. Es gibt sie
               einmal je Arbeit, deshalb verschwindet der Knopf, sobald sie da ist. */}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-            <button onClick={addTask} style={btnSecondary}>+ {t("klassenarbeit.addTask")}</button>
-            {!(work.tasks || []).some((x) => x.form) && (
-              <button onClick={addForm} style={btnSecondary} title={t("klassenarbeit.formHint")}>+ {t("klassenarbeit.form")}</button>
-            )}
-          </div>
           {/* Gewichtung der Themen: wie viele Punkte entfallen auf jedes Thema?
               Beim Erstellen der Arbeit die Frage, ob ein Unterthema mit zwei
               Punkten ueberhaupt etwas aussagen kann. */}

@@ -926,6 +926,9 @@ function Deck({ kurse = [], deck, kursId = null, t, call, topics = [], showTopic
         onPublish={(description) => fetch(`/api/marketplace/publish/deck`, alsJson("POST", { deck_id: deck.id, description })).catch(() => null)} />}
 
       {!collapsed && (<>
+      <div style={{ marginBottom: 8, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <button onClick={() => setNewOpen(true)} style={{ ...btnPrimary, padding: "8px 16px", display: "inline-flex", alignItems: "center", gap: 4 }}><Icon d={ICONS.plus} size={15} color="var(--bg)" /> {t("karten.newCard")}</button>
+      </div>
       {cards.map((c) => {
         const kartenSeite = ziehKarte.seite(c.id);
         return (
@@ -980,9 +983,6 @@ function Deck({ kurse = [], deck, kursId = null, t, call, topics = [], showTopic
           }}
           onSave={saveEditCard} onClose={() => setEditCard(null)} t={t} />
       )}
-      <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <button onClick={() => setNewOpen(true)} style={{ ...btnPrimary, padding: "8px 16px", display: "inline-flex", alignItems: "center", gap: 4 }}><Icon d={ICONS.plus} size={15} color="var(--bg)" /> {t("karten.newCard")}</button>
-      </div>
       </>)}
       {newOpen && (
         // Karteikarten sind G, solange nicht anders gesagt — aber nur, wo der

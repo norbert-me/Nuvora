@@ -212,6 +212,7 @@ function Editor({ id }) {
   const [anhaengen, setAnhaengen] = useState(false);
   const topics = useThemen();
   const themen = useMemo(() => themenIndex(topics), [topics]);
+  const ende = useRef(null);
   const neueId = useRef(-1);
 
   const laden = () => hol(`${API}/${id}`, null).then((d) => { if (d) setDetail(d); else setFehler(t("reihen.nichtDa")); });
@@ -253,7 +254,11 @@ function Editor({ id }) {
   });
   const w = e.wert;
   const setStunde = (sid, teil) => e.setz({ stunden: w.stunden.map((s) => (s.id === sid ? { ...s, ...teil } : s)) });
-  const neueStunde = () => e.setz({ stunden: [...w.stunden, leereStunde(neueId.current--)] });
+  const neueStunde = () => {
+    e.setz({ stunden: [...w.stunden, leereStunde(neueId.current--)] });
+    // Der Knopf steht oben, die neue Stunde haengt hinten: hinscrollen.
+    setTimeout(() => ende.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+  };
   const weg = (sid) => e.setz({ stunden: w.stunden.filter((s) => s.id !== sid) });
   const schieben = (sid, d) => {
     const i = w.stunden.findIndex((s) => s.id === sid);
@@ -315,12 +320,14 @@ function Editor({ id }) {
           placeholder={t("reihen.naechstesMalHint")} style={{ ...feld, borderColor: w.naechstes_mal ? C.warning : undefined }} />
       </div>
 
+      <button onClick={neueStunde} style={{ ...btnSecondary, marginBottom: 16 }}>+ {t("reihen.stundeNeu")}</button>
       {w.stunden.map((s, i) => (
         <StundeKarte key={s.id} s={s} i={i} n={w.stunden.length} t={t}
           set={(teil) => setStunde(s.id, teil)} weg={() => weg(s.id)} schieben={(d) => schieben(s.id, d)}
           themen={themen} topics={topics} quizze={quizze} decks={decks} ladders={ladders} methoden={methoden} />
       ))}
-      <button onClick={neueStunde} style={{ ...btnSecondary, width: "100%", marginBottom: 80 }}>+ {t("reihen.stundeNeu")}</button>
+
+      <div ref={ende} style={{ height: 80 }} />
 
       <SpeicherBalken entwurf={e} />
       {spielen && <InKurs reihe={detail} onClose={() => setSpielen(false)} />}

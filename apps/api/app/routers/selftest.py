@@ -92,6 +92,8 @@ MODUL_PREFIX = {
     "reihen": "/api/reihen",
     "foerderplan": "/api/foerderplan",
     "nta": "/api/nta",
+    "abb": "/api/abb",
+    "gutachten": "/api/gutachten",
     "rennen": None,
     "tafel": "/api/tafel",
     "mathespiele": None,

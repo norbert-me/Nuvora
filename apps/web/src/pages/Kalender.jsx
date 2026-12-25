@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, Fragment } from "react";
 import { askChoice, askConfirm, showAlert } from "../core/dialog.jsx";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { AddButton, Icon, ICONS, iconBtn, btnPrimary, btnSecondary, btnSmall, cardStyle, chipStyle, panelStyle, sectionLabel, COLORS as C, selectStyle, SHADOW, Tabs, td as tdCell, th, inputStyle, menuRow, toolbarInput, toolbarBtn, toolbarBtnPrimary, DatumNavigator, Segment, segmentBtn, toolbarIconBtn, CONTROL_H, CONTROL_R, Modal, pageApp, Popover } from "../components/Icons.jsx";
+import { DialogKopf, AddButton, Icon, ICONS, iconBtn, btnPrimary, btnSecondary, btnSmall, cardStyle, chipStyle, panelStyle, sectionLabel, COLORS as C, selectStyle, SHADOW, Tabs, td as tdCell, th, inputStyle, menuRow, toolbarInput, toolbarBtn, toolbarBtnPrimary, DatumNavigator, Segment, segmentBtn, toolbarIconBtn, CONTROL_H, CONTROL_R, Modal, pageApp, Popover } from "../components/Icons.jsx";
 import { themenFuerKurs, themenIndex } from "../core/topics.js";
 import ThemenWahl from "../components/ThemenWahl.jsx";
 import QrKnopf from "../components/QrKnopf.jsx";
@@ -2100,6 +2100,7 @@ function ExamPanel({ overview, periods = 6, hatNull = false, aktiv = {}, topics 
     const eigene = stundenAm(eDate, eKursId, eClassId === "" ? null : Number(eClassId));
     if (eigene.length === 1) setEPeriod(String(eigene[0]));
   }, [eDate, eKursId, eClassId]);
+  const [anlegen, setAnlegen] = useState(false);
   // Suche und Kurs-Filter. Die Liste waechst mit jedem Halbjahr, und die Frage
   // ist fast immer „was steht in DIESEM Kurs an?" oder „wo war noch mal die
   // Arbeit ueber Dreiecke?". Gesucht wird in Titel, Kurs/Klasse und den Themen
@@ -2147,34 +2148,40 @@ function ExamPanel({ overview, periods = 6, hatNull = false, aktiv = {}, topics 
   };
   return (
     <div>
-      {/* Anlegen in der gemeinsamen Bauform (components/Werkzeugleiste.jsx):
-          links WAS (Kurs/Klasse), daneben die Felder des Alltags. */}
-      <Werkzeugleiste
-        links={(
-          <KursKlasseSelect value={classId === "" ? "" : Number(classId)} kursValue={kursId}
-            onChange={(id, kid) => { setClassId(id === "" ? "" : String(id)); setKursId(id === "" ? null : (kid ?? null)); }} onKurs={setKursId} />
-        )}
-        style={{ marginBottom: 16 }}
-      >
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={toolbarInput} />
-        <select value={period} onChange={(e) => setPeriod(e.target.value)} title={t("kalender.examPeriodHint")} style={pSel}>
-          <option value="">{t("kalender.examAllDay")}</option>
-          {stundenFuer(date, kursId, classId === "" ? null : Number(classId)).map((p) => <option key={p} value={p}>{stundeLabel(p, t)}</option>)}
-        </select>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("kalender.examTitle")} style={{ ...toolbarInput, flex: 1, minWidth: 140 }} />
-        {/* Worüber wird geschrieben? Die Themen kommen aus dem Kern (Regel 3:
-            der Kalender zeigt auf sie, besitzt sie nicht). Freiwillig — ein
-            Termin ohne Themen ist ein vollständiger Termin. */}
-        <ThemenWahl topics={topics} value={themen} onChange={setThemen} kurs={kursVon(kursId)} />
-        {period && (
-          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text2)" }}
-            title={t("kalender.examErsetztHint")}>
-            <input type="checkbox" checked={ersetzen} onChange={(e) => setErsetzen(e.target.checked)} />
-            {t("kalender.examErsetzt")}
-          </label>
-        )}
-        <button onClick={save} disabled={!classId || !date} style={{ ...toolbarBtnPrimary, opacity: (classId && date) ? 1 : 0.5 }}>{t("common.add")}</button>
-      </Werkzeugleiste>
+      {/* Anlegen in einem Fenster hinter dem Plus (Wunsch des Nutzers, 25.12.2026). */}
+      <div style={{ marginBottom: 16 }}>
+        <AddButton onClick={() => setAnlegen(true)} title={t("kalender.examNeu")} />
+      </div>
+      {anlegen && (
+        <Modal onClose={() => setAnlegen(false)} width={520} label={t("kalender.examNeu")}>
+          <DialogKopf titel={t("kalender.examNeu")} onClose={() => setAnlegen(false)} schliessenLabel={t("common.close")} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "stretch" }}>
+            <KursKlasseSelect value={classId === "" ? "" : Number(classId)} kursValue={kursId}
+              onChange={(id, kid) => { setClassId(id === "" ? "" : String(id)); setKursId(id === "" ? null : (kid ?? null)); }} onKurs={setKursId} />
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={toolbarInput} />
+            <select value={period} onChange={(e) => setPeriod(e.target.value)} title={t("kalender.examPeriodHint")} style={pSel}>
+              <option value="">{t("kalender.examAllDay")}</option>
+              {stundenFuer(date, kursId, classId === "" ? null : Number(classId)).map((p) => <option key={p} value={p}>{stundeLabel(p, t)}</option>)}
+            </select>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("kalender.examTitle")} style={toolbarInput} />
+            {/* Worüber wird geschrieben? Die Themen kommen aus dem Kern (Regel 3:
+                der Kalender zeigt auf sie, besitzt sie nicht). Freiwillig — ein
+                Termin ohne Themen ist ein vollständiger Termin. */}
+            <ThemenWahl topics={topics} value={themen} onChange={setThemen} kurs={kursVon(kursId)} />
+            {period && (
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text2)" }}
+                title={t("kalender.examErsetztHint")}>
+                <input type="checkbox" checked={ersetzen} onChange={(e) => setErsetzen(e.target.checked)} />
+                {t("kalender.examErsetzt")}
+              </label>
+            )}
+          </div>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+            <button onClick={() => setAnlegen(false)} style={toolbarBtn}>{t("common.cancel")}</button>
+            <button onClick={() => { save(); setAnlegen(false); }} disabled={!classId || !date} style={{ ...toolbarBtnPrimary, opacity: (classId && date) ? 1 : 0.5 }}>{t("common.add")}</button>
+          </div>
+        </Modal>
+      )}
 
       {overview.length > 1 && (
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>

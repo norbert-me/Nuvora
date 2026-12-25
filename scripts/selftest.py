@@ -1401,6 +1401,24 @@ def probe_foerderplan(api, u):
     return "Plan anlegen, Ziel gelesen, fortschreiben, loeschen"
 
 
+def probe_gutachten(api, u):
+    g = api.call("POST", "/api/gutachten", {"name": f"{PRAEFIX} LiA"}, erwartet=(201,))
+    d = api.call("PUT", f"/api/gutachten/{g['id']}", {"name": g["name"], "fach": "Mathematik"}, erwartet=(200,))
+    api.call("DELETE", f"/api/gutachten/{g['id']}", erwartet=(204,))
+    if d["fach"] != "Mathematik":
+        raise AssertionError(f"Gutachten nicht gespeichert: {d}")
+    return "Gutachten anlegen, aendern, loeschen"
+
+
+def probe_abb(api, u):
+    z = api.call("POST", "/api/abb", {"name": f"{PRAEFIX} LAA"}, erwartet=(201,))
+    d = api.call("PUT", f"/api/abb/{z['id']}", {"name": z["name"], "faecher": ["Mathematik", "Informatik"]}, erwartet=(200,))
+    api.call("DELETE", f"/api/abb/{z['id']}", erwartet=(204,))
+    if d["faecher"] != ["Mathematik", "Informatik"]:
+        raise AssertionError(f"ABB nicht gespeichert: {d}")
+    return "LAA anlegen, Faecher setzen, loeschen"
+
+
 def probe_nta(api, u):
     # Verfahren anlegen, Beobachtung eintragen, Stand aendern, wiederlesen, loeschen.
     kind = api.call("POST", "/api/personen", {"name": f"{PRAEFIX} NTA-Kind"}, erwartet=(200, 201))
@@ -1491,6 +1509,8 @@ PROBEN = {
     "reihen": probe_reihen,
     "foerderplan": probe_foerderplan,
     "nta": probe_nta,
+    "abb": probe_abb,
+    "gutachten": probe_gutachten,
     "rennen": None,
 }
 

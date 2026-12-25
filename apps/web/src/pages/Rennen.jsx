@@ -353,7 +353,7 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
     setModus(m);
   };
 
-  // Breiter Schirm (16:9): die Felder wandern links und rechts NEBEN die Strecke, statt auf ihr zu liegen.
+  // „KI lernt" hat viele Felder: sie stehen NEBEN oder UNTER der Strecke, nie darauf (Wunsch des Nutzers).
   // Gemessen wird die Breite der Seite, nicht des Fensters — die Seite hat Ränder und ein Menü davor.
   const seite = useRef(null);
   const bahn = useRef(null);
@@ -369,12 +369,15 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
     return () => { ro?.disconnect(); window.removeEventListener("resize", mess); };
   }, []);
   const hoeheGrenze = Math.max(560, (fensterHoehe - 290) * (BREITE / HOEHE));
-  const kartenBreite = Math.min(hoeheGrenze, seitenBreite - 2 * (SPALTE + SPALTE_ABSTAND));
-  // Nur wenn wirklich Platz ist: die Strecke darf fuer die Spalten hoechstens ein Viertel schrumpfen,
-  // sonst bleiben die Felder auf der Karte.
-  const seitlich = modus === "ki" && kartenBreite >= Math.max(700, 0.75 * hoeheGrenze);
+  const breiteMit = (spalten) => Math.min(hoeheGrenze, seitenBreite - spalten * (SPALTE + SPALTE_ABSTAND));
+  // Zwei Spalten, wenn die Strecke dafuer hoechstens ein Viertel schrumpft; sonst eine rechts; sonst darunter.
+  const zwei = modus === "ki" && breiteMit(2) >= Math.max(700, 0.75 * hoeheGrenze);
+  const eine = modus === "ki" && !zwei && breiteMit(1) >= 440;
+  const aussen = modus === "ki";
+  const kartenBreite = zwei ? breiteMit(2) : breiteMit(1);
+  const spalte = { width: SPALTE, flex: "none", display: "grid", gap: 10, minWidth: 0 };
   // Auf der Karte positioniert `pos`, in der Spalte laufen die Felder untereinander.
-  const pl = (pos) => (seitlich ? { position: "static", width: "auto", maxWidth: "none", background: "rgba(28,32,28,0.94)" } : pos);
+  const pl = (pos) => (aussen ? { position: "static", width: "auto", maxWidth: "none", background: "rgba(28,32,28,0.94)" } : pos);
 
   const linksBloecke = (<>
         {/* Oben links: Zeiten bzw. Generation */}
@@ -522,19 +525,21 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
       </Werkzeugleiste>
 
       {modus === "experiment" && <RennenExperiment strecke={strecke} t={t} />}
-      <div ref={bahn} style={{ display: modus === "experiment" ? "none" : "flex", justifyContent: "center", alignItems: "flex-start", gap: SPALTE_ABSTAND }}>
-      {seitlich && <div style={{ width: SPALTE, flex: "none", display: "grid", gap: 10, minWidth: 0 }}>{linksBloecke}</div>}
+      <div ref={bahn} style={{ display: modus === "experiment" ? "none" : "flex", justifyContent: "center", alignItems: "flex-start", gap: SPALTE_ABSTAND, flexWrap: "wrap" }}>
+      {zwei && <div style={spalte}>{linksBloecke}</div>}
       <div style={{ ...cardStyle, padding: 0, overflow: "hidden", position: "relative", flex: "none",
         // Die Strecke muss ganz ins Fenster passen: auf breiten Schirmen bestimmt die HOEHE die
         // Breite. Nicht unter 560 px, sonst liegen die Felder auf der Karte uebereinander.
-        width: seitlich ? kartenBreite : `min(100%, max(560px, calc((100dvh - 290px) * ${BREITE / HOEHE})))`, margin: seitlich ? 0 : "0 auto" }}>
+        width: zwei || eine ? kartenBreite : `min(100%, max(560px, calc((100dvh - 290px) * ${BREITE / HOEHE})))`, margin: aussen ? 0 : "0 auto" }}>
         <canvas ref={canvas} width={BREITE} height={HOEHE} style={{ width: "100%", height: "auto", display: "block" }} />
 
         {/* Play/Pause mitten oben im Spielfeld — dort, wo man hinschaut. */}
+        {!hilfeOffen && (
         <button onClick={() => setLaeuft((x) => !x)} title={laeuft ? t("rennen.pause") : t("rennen.los")} aria-label={laeuft ? t("rennen.pause") : t("rennen.los")}
           style={{ ...toolbarBtnPrimary, position: "absolute", top: 10, left: "50%", transform: "translateX(-50%)", width: 44, height: 44, padding: 0, zIndex: 3, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
           <Icon d={laeuft ? ICONS.pause : ICONS.play} size={26} color="#fff" />
         </button>
+        )}
 
         {/* Startbild mit Erklaerung — beim Oeffnen und bei jeder Pause. Es liegt UNTER
             den Feldern auf der Karte: die Einstellungen sollen vor dem Start erreichbar sein. Wer
@@ -568,9 +573,11 @@ export default function Rennen({ ohneErklaerung = false, frei = false }) {
             {t("rennen.unfall")}
           </div>
         )}
-        {!seitlich && <>{linksBloecke}{rechtsBloecke}</>}
+        {!aussen && <>{linksBloecke}{rechtsBloecke}</>}
       </div>
-      {seitlich && <div style={{ width: SPALTE, flex: "none", display: "grid", gap: 10, minWidth: 0 }}>{rechtsBloecke}</div>}
+      {zwei && <div style={spalte}>{rechtsBloecke}</div>}
+      {eine && <div style={spalte}>{linksBloecke}{rechtsBloecke}</div>}
+      {aussen && !zwei && !eine && <div style={{ width: "100%", display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", alignItems: "start" }}>{linksBloecke}{rechtsBloecke}</div>}
       </div>
     </div>
   );

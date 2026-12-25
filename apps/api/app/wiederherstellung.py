@@ -56,6 +56,8 @@ MODULE: dict[str, tuple[str, ...]] = {
     "reihen": ("reihen", "reihen_stunden"),
     "foerderplan": ("foerderplaene", "foerder_vorlagen"),
     "nta": ("nta_verfahren",),
+    "abb": ("abb_laa",),
+    "gutachten": ("gutachten",),
 }
 
 # Gehören keiner Lehrkraft oder sind Zugangsdaten der Installation — nie Teil einer Wiederherstellung.

@@ -98,6 +98,8 @@ export const ZIELE = [
   { pfad: "/foerderplan", key: "foerder.title", modul: "foerderplan", worte: ["förderplan", "foerderplan", "förderung", "fördern", "förderziele", "individueller plan", "lrs", "dyskalkulie", "nachteilsausgleich", "mathe sicher können", "förderschwerpunkt"] },
   { pfad: "/foerderplan?tab=massnahmen", key: "foerder.tabMassnahmen", modul: "foerderplan", worte: ["maßnahmen", "massnahmen", "übersicht", "wer bekommt was", "förderung", "kurs"] },
   { pfad: "/foerderplan?tab=diagnose", key: "foerder.tabDiagnose", modul: "foerderplan", worte: ["diagnose", "alea", "online-check", "standortbestimmung", "mathe sicher können", "lernstand", "fähigkeiten testen", "check"] },
+  { pfad: "/gutachten", key: "gutachten.title", modul: "gutachten", worte: ["gutachten", "lia", "laa", "beurteilung", "referendar", "lehrkraft in ausbildung"] },
+  { pfad: "/abb", key: "abb.title", modul: "abb", worte: ["abb", "laa", "ausbildungsbeauftragte", "gutachten", "referendar", "mentor", "lehramtsanwärter", "seminar"] },
   { pfad: "/nta", key: "nta.title", modul: "nta", worte: ["nachteilsausgleich", "nta", "lrs", "lese-rechtschreib", "rechtschreibung", "zeitzuschlag", "klassenkonferenz", "antrag", "autismus", "hörbeeinträchtigung", "sehbeeinträchtigung", "beobachtung", "verfahren"] },
   { pfad: "/waage", key: "waage.tabUeben", modul: "waage", worte: ["waage", "gleichung", "äquivalenzumformung", "umformen", "balkenwaage", "variable", "algebra", "lösen"] },
   { pfad: "/waage?tab=aufgaben", key: "waage.tabAufgaben", modul: "waage", worte: ["waage aufgabe", "gleichungen aufgabe", "abgabe"] },

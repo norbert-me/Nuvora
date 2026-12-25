@@ -9,7 +9,7 @@
 // Kartendruck und Auswertung liegen NICHT hier, sondern im Modul unter
 // /cardvote/cards: der Kern kennt Klassen, nicht was ein Modul damit tut.
 import { dateiname } from "../core/dateiname.js";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { askConfirm, askPrompt, showAlert } from "../core/dialog.jsx";
 import { undoDelete } from "../core/undo.jsx";
 import { useSearchParams } from "react-router-dom";
@@ -295,6 +295,7 @@ export default function Classes() {
     setStudents(students.filter((_, i) => i !== idx));
   };
 
+  const liste = useRef(null);
   const addRow = () => {
     if (students.length >= MAX_CARDS) return;
     const naechste = students.reduce((m, s) => Math.max(m, Number(s.card_id) || 0), 0) + 1;
@@ -374,7 +375,17 @@ export default function Classes() {
         {cardvote && reihenfolgeGeaendert && (
           <p style={{ color: C.warning, marginBottom: 8, fontSize: 13 }}>{t("classes.renumberHint")}</p>
         )}
-        <div style={{ marginBottom: 12 }}>
+        {/* Oben, wie auf jeder Seite: hinzufuegen, ohne erst ans Ende zu scrollen. */}
+        <button onClick={() => {
+          addRow();
+          setTimeout(() => {
+            const felder = liste.current?.querySelectorAll("input[type=text], input:not([type])");
+            const letzte = liste.current?.lastElementChild?.querySelector("input[type=text], input:not([type])") || felder?.[felder.length - 1];
+            letzte?.scrollIntoView({ block: "center" }); letzte?.focus();
+          }, 50);
+        }} disabled={students.length >= MAX_CARDS}
+          style={{ ...toolbarBtn, marginBottom: 8, opacity: students.length >= MAX_CARDS ? 0.4 : 1 }}>{t("classes.addRow")}</button>
+        <div ref={liste} style={{ marginBottom: 12 }}>
           {reihenfolge().map((idx, platz) => { const s = students[idx]; return (
             <div key={s.card_id ?? idx}
               onDragOver={(e) => { e.preventDefault(); if (zieht != null && ueber !== platz) setUeber(platz); }}
@@ -552,8 +563,6 @@ export default function Classes() {
             { key: "loeschen", label: t("common.delete"), icon: ICONS.trash, gefahr: true,
               onClick: () => { remove(editing.id); schliessen({ fragen: false }); } },
           ] : []}>
-          <button onClick={addRow} disabled={students.length >= MAX_CARDS}
-            style={{ ...toolbarBtn, opacity: students.length >= MAX_CARDS ? 0.4 : 1 }}>{t("classes.addRow")}</button>
         </Werkzeugleiste>
         {/* Die Zahl der bedruckten Karten ist eine Grenze des Scanners, kein
             Wissen, das man beim Namentippen braucht — der Satz stand unter

@@ -224,6 +224,8 @@ def endpunkte(u):
         ],
         "foerderplan": [("GET", "/api/foerderplan")],
         "nta": [("GET", "/api/nta")],
+        "abb": [("GET", "/api/abb")],
+        "gutachten": [("GET", "/api/gutachten")],
         "rennen": [],
     }
 
@@ -261,6 +263,8 @@ def tore(u):
         "reihen": [("GET", "/api/reihen")],
         "foerderplan": [("GET", "/api/foerderplan")],
         "nta": [("GET", "/api/nta")],
+        "abb": [("GET", "/api/abb")],
+        "gutachten": [("GET", "/api/gutachten")],
         "rennen": [],
     }
 
@@ -1433,6 +1437,28 @@ def inhalt_waage(api, u, spuren):
     return "Blatt, Loesung ueber den Zugang, falscher Weg nicht als geloest gezaehlt"
 
 
+def inhalt_gutachten(api, u, spuren):
+    """Gutachten anlegen, fortschreiben, unabhaengig neu lesen."""
+    g = api.call("POST", "/api/gutachten", {"name": "ZZ-Selbsttest LiA"}, erwartet=(201,))
+    spuren.append(("Gutachten", lambda: api.call("DELETE", f"/api/gutachten/{g['id']}", erwartet=(204, 404))))
+    api.call("PUT", f"/api/gutachten/{g['id']}", {**g, "abschnitte": [{"titel": "Unterrichten", "text": "Probe"}]})
+    d = [x for x in api.call("GET", "/api/gutachten", erwartet=(200,)) if x["id"] == g["id"]]
+    if not d or d[0]["abschnitte"][0]["text"] != "Probe":
+        raise AssertionError(f"Gutachten nach dem Lesen anders: {d}")
+    return "Gutachten anlegen, Abschnitt schreiben, wiederlesen"
+
+
+def inhalt_abb(api, u, spuren):
+    """LAA anlegen, aendern, unabhaengig neu lesen."""
+    z = api.call("POST", "/api/abb", {"name": "ZZ-Selbsttest LAA", "faecher": ["Geschichte"]}, erwartet=(201,))
+    spuren.append(("ABB-LAA", lambda: api.call("DELETE", f"/api/abb/{z['id']}", erwartet=(204, 404))))
+    api.call("PUT", f"/api/abb/{z['id']}", {**z, "eintraege": [{"fach": 0, "mentor": "Probe", "von": "2026-01-01", "digital": True}]})
+    d = [x for x in api.call("GET", "/api/abb", erwartet=(200,)) if x["id"] == z["id"]]
+    if not d or d[0]["eintraege"][0]["mentor"] != "Probe":
+        raise AssertionError(f"ABB nach dem Lesen anders: {d}")
+    return "LAA anlegen, Zeitraum eintragen, wiederlesen"
+
+
 def inhalt_nta(api, u, spuren):
     """Verfahren schreiben, unabhaengig neu lesen; die Liste zeigt nur Zahlen."""
     kind = api.call("POST", "/api/personen", {"name": "ZZ-Selbsttest NTA-Kind"}, erwartet=(201,))
@@ -1503,6 +1529,8 @@ INHALT = {
     "reihen": inhalt_reihen,
     "foerderplan": inhalt_foerderplan,
     "nta": inhalt_nta,
+    "abb": inhalt_abb,
+    "gutachten": inhalt_gutachten,
     "rennen": None,
 }
 

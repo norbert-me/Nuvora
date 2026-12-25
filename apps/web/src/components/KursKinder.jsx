@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AddButton, Icon, ICONS, COLORS as C, CONTROL_R, badge, btnPrimary, btnSecondary, btnSmall,
-  dateiWaehlen, iconBtn, inputStyle, sectionLabel, toolbarIconBtn,
+  dateiWaehlen, iconBtn, inputStyle, NiveauToggle, sectionLabel, toolbarIconBtn,
 } from "./Icons.jsx";
 import Portrait from "./Portrait.jsx";
 import SchuelerAngaben from "./SchuelerAngaben.jsx";
@@ -10,6 +10,8 @@ import BildZuschnitt from "./BildZuschnitt.jsx";
 import { askConfirm } from "../core/dialog.jsx";
 import NamenFelder from "./NamenFelder.jsx";
 import { anzeigeName, nameAusEingabe, teileName } from "../core/namen.js";
+import { sende } from "../core/melden.js";
+import { alsJson } from "../core/melden.js";
 import { useLanguage } from "../i18n";
 
 // Die Kinder eines Kurses — dort gepflegt, wo man mit ihnen arbeitet.
@@ -21,7 +23,7 @@ import { useLanguage } from "../i18n";
 //
 // Sortiert wird per Ziehen, und zwar `position` — NICHT die Kartennummer: die
 // steht auf einer gedruckten Karte und wird von jedem Scan referenziert.
-export default function KursKinder({ kursId, t: tProp }) {
+export default function KursKinder({ kursId, niveauAktiv = false, t: tProp }) {
   const { t } = useLanguage();
   const text = tProp || t;
   const [liste, setListe] = useState([]);
@@ -37,6 +39,13 @@ export default function KursKinder({ kursId, t: tProp }) {
   const laden = () => fetch(`/api/kurse/${kursId}/kinder`)
     .then((r) => (r.ok ? r.json() : [])).then((d) => setListe(Array.isArray(d) ? d : [])).catch(() => {});
   useEffect(() => { laden(); /* eslint-disable-next-line */ }, [kursId]);
+
+  // E/G stand im Dialog des Kindes; seit der Name zur Person fuehrt, ging es im Kurs nirgends mehr.
+  const niveauSetzen = async (kind, niveau) => {
+    setListe((l) => l.map((x) => (x.student_id === kind.student_id ? { ...x, niveau } : x)));
+    const ok = await sende(`/api/classes/students/${kind.student_id}`, alsJson("PATCH", { niveau }), text("classes.editStudent"));
+    if (!ok) laden();
+  };
 
   const anlegen = async () => {
     const name = neu.trim();
@@ -176,9 +185,15 @@ export default function KursKinder({ kursId, t: tProp }) {
                 zwei Kürzel für dasselbe wären doppelt. */}
             {k.foerder && <span style={badge(C.warning)} title={text("kurse.foerderHint")}>{text("kurse.foerder")}</span>}
             {k.nta && !(k.sonder || []).includes("LRS") && <span style={badge(C.warning)} title={text("kurse.ntaHint")}>{text("kurse.nta")}</span>}
-            <span style={{ width: 28, display: "inline-flex", justifyContent: "flex-end", flexShrink: 0 }}>
-              {k.niveau && <span style={badge(k.niveau === "E" ? C.info : k.niveau === "F" ? C.warning : C.success)}>{k.niveau}</span>}
-            </span>
+            {niveauAktiv ? (
+              <span style={{ display: "inline-flex", flexShrink: 0 }}>
+                <NiveauToggle wert={k.niveau || ""} mitFoerder onChange={(v) => niveauSetzen(k, v)} size={24} title={text("noten.course")} />
+              </span>
+            ) : (
+              <span style={{ width: 28, display: "inline-flex", justifyContent: "flex-end", flexShrink: 0 }}>
+                {k.niveau && <span style={badge(k.niveau === "E" ? C.info : k.niveau === "F" ? C.warning : C.success)}>{k.niveau}</span>}
+              </span>
+            )}
             {/* Umbenennen stand hier und ist entfernt: der Name gehoert der
                 PERSON und wandert beim Aendern auf alle Kurse mit — im Kurs
                 sah er wie eine Angabe DIESES Kurses aus. Gepflegt wird er

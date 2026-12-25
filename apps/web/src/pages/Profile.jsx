@@ -11,7 +11,7 @@ import BonusRegel, { profilBonus } from "../components/BonusRegel.jsx";
 import { sichern as ansichtSichern } from "../core/ansichten.js";
 import { beobachteMelderKnopf, melderKnopfAus, setzeMelderKnopf } from "../core/melderKnopf.js";
 import { btnPrimary, btnSecondary, selectStyle, COLORS as C, pageApp, pageTitle, cardStyle, CONTROL_H, Toggle, InfoDot,
-  Tabs, th as thBasis, td as tdBasis, iconBtn, inputStyle as inputBasis, Icon, ICONS, CONTROL_R, MODULE_ICONS } from "../components/Icons.jsx";
+  Tabs, th as thBasis, td as tdBasis, iconBtn, inputStyle as inputBasis, Icon, ICONS, CONTROL_R } from "../components/Icons.jsx";
 import Speicherleiste, { useEntwurf } from "../components/Speichern.jsx";
 import { alsJson } from "../core/melden.js";
 import { raeumeBrowser } from "../core/abmelden.js";
@@ -49,7 +49,7 @@ const Zeile = ({ label, hint, erste = false, children }) => (
   </div>
 );
 
-// Ein Bereich der Einstellungen: immer nur der gewaehlte ist zu sehen (Liste links, schmal oben).
+// Ein Bereich der Einstellungen: immer nur der gewaehlte ist zu sehen (Reiter oben).
 // Die anderen bleiben eingehaengt, nur verborgen — sonst ginge eine begonnene Eingabe beim Wechsel verloren.
 const Bereich = createContext("konto");
 const Abschnitt = ({ id, titel, children }) => (
@@ -294,15 +294,15 @@ export default function Profile({ user, onLogout, onUserUpdate }) {
     setBereich(id);
     try { localStorage.setItem("nuvora_profil_bereich", id); } catch { /* nur Ansicht */ }
   };
-  // [Schluessel, Name, Symbol, ungespeichert?]
+  // [Schluessel, Name, ungespeichert?]
   const bereiche = [
-    ["konto", t("profile.account"), ["M10 4a3 3 0 100 6 3 3 0 000-6z", "M4 17c0-3.3 2.7-5 6-5s6 1.7 6 5"], markt.geaendert],
-    ["unterricht", t("profile.settings"), MODULE_ICONS.kalender, profil.geaendert],
-    ...(modulTeile.length ? [["modulteile", t("profile.modulTeile"), ["M3 3h6v6H3z", "M11 3h6v6h-6z", "M3 11h6v6H3z", "M11 11h6v6h-6z"], teile.geaendert]] : []),
-    ["sofort", t("profile.sofort"), ["M4 4h12v9H4z", "M7 16h6"]],
-    ["apps", t("profile.apps"), ["M10 3v10", "M6 9l4 4 4-4", "M4 17h12"]],
-    ["daten", t("profile.daten"), ["M4 5c0-3 12-3 12 0s-12 3-12 0z", "M4 5v10c0 3 12 3 12 0V5", "M4 10c0 3 12 3 12 0"]],
-    ...(isAdmin ? [["verwaltung", t("profile.admin"), ["M10 3l6 2v5c0 4-3 6-6 7-3-1-6-3-6-7V5z"]]] : []),
+    ["konto", t("profile.account"), markt.geaendert],
+    ["unterricht", t("profile.settings"), profil.geaendert],
+    ...(modulTeile.length ? [["modulteile", t("profile.modulTeile"), teile.geaendert]] : []),
+    ["sofort", t("profile.sofort")],
+    ["apps", t("profile.apps")],
+    ["daten", t("profile.daten")],
+    ...(isAdmin ? [["verwaltung", t("profile.admin")]] : []),
   ];
 
   return (
@@ -311,11 +311,10 @@ export default function Profile({ user, onLogout, onUserUpdate }) {
       {neuOffen && <LetzteAenderungen onClose={() => setNeuOffen(false)} />}
       <div className="einst">
         <nav className="einst-liste" aria-label={t("nav.profile")}>
-          {bereiche.map(([id, l, d, offen]) => (
+          {bereiche.map(([id, l, offen]) => (
             <button key={id} type="button" data-bereich={id} aria-current={bereich === id ? "page" : undefined}
-              className={`leiste-zeile${bereich === id ? " aktiv" : ""}`} style={{ borderRadius: CONTROL_R }}
-              onClick={() => setzeBereich(id)}>
-              <Icon d={d} size={18} color="currentColor" /><span>{l}{offen ? " •" : ""}</span>
+              className={bereich === id ? "aktiv" : ""} onClick={() => setzeBereich(id)}>
+              {l}{offen ? " •" : ""}
             </button>
           ))}
         </nav>
