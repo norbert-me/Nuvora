@@ -51,6 +51,12 @@ services:
   api:
     build: ./apps/api
     restart: unless-stopped
+    # Haertung: LibreOffice und OpenCV verarbeiten fremde Dateien.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 512
     logging: *logs
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nuvora}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-nuvora}
