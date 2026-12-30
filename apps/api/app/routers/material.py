@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # `eigenes` ersetzt hier den Dreizeiler „holen, owner_id vergleichen, sonst 404",
 # der in jedem Router noch einmal stand — die Regel steht jetzt in app/besitz.py.
 from ..besitz import eigenes, gehoert_optional
+from .. import wandler
 from ..database import get_db
 from ..models import Material, Topic, CalendarEntry, Method, ReiheStunde, TafelBoard, WorkAnalysis, User
 from sqlalchemy import func
@@ -309,90 +310,19 @@ VORSCHAU_AB = 1_500_000
 
 
 def _verkleinern(pdf: bytes) -> bytes:
-    """Leichtere PDF-Fassung fuer die Bildschirmansicht (Ghostscript).
-
-    Eine 5-MB-Arbeit mit eingescannten Bildern laedt spuerbar lange, obwohl
-    niemand sie am Bildschirm in Druckaufloesung braucht. `/ebook` rechnet Bilder
-    auf rund 150 dpi herunter — am Monitor nicht zu unterscheiden, oft ein
-    Viertel der Groesse. Der Download bleibt davon unberuehrt: dort geht immer
-    das Original raus.
-
-    Faellt Ghostscript aus (nicht installiert, kaputte Datei), bleibt es beim
-    Original — eine langsamere Vorschau ist besser als gar keine.
-    """
-    import shutil
-    import subprocess
-    import tempfile
-    from pathlib import Path
-
-    gs = shutil.which("gs")
-    if not gs:
-        return pdf
-    with tempfile.TemporaryDirectory() as tmp:
-        quelle = Path(tmp) / "gross.pdf"
-        ziel = Path(tmp) / "klein.pdf"
-        quelle.write_bytes(pdf)
-        try:
-            subprocess.run(
-                [gs, "-sDEVICE=pdfwrite", "-dCompatibilityLevel=1.5", "-dPDFSETTINGS=/ebook",
-                 "-dNOPAUSE", "-dBATCH", "-dQUIET", "-dSAFER",
-                 f"-sOutputFile={ziel}", str(quelle)],
-                check=True, timeout=60, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            )
-        except Exception:
-            return pdf
-        if not ziel.exists():
-            return pdf
-        klein = ziel.read_bytes()
-        # Nur nehmen, wenn es wirklich kleiner ist — bei reinen Textdateien
-        # kommt manchmal eine groessere Datei heraus.
-        return klein if 0 < len(klein) < len(pdf) else pdf
+    """Leichtere PDF-Fassung fuer die Bildschirmansicht; der Download bleibt das Original."""
+    return wandler.verkleinern(pdf)
 
 
 def _nach_pdf(daten: bytes, dateiname: str) -> bytes:
-    """Office-Datei nach PDF wandeln — mit LibreOffice, ohne Netz, im Tempordner.
+    """Office-Datei nach PDF — im Betrieb im abgeschotteten Wandler (app/wandler.py).
 
-    Laeuft im Threadpool (der Aufrufer sorgt dafuer): die Umwandlung dauert
-    Sekunden und wuerde sonst die ganze Ereignisschleife blockieren.
-
-    Bewusst ein eigenes Profilverzeichnis je Aufruf: zwei gleichzeitige
-    Umwandlungen mit demselben Profil blockieren einander (LibreOffice laesst nur
-    eine Instanz je Profil zu) — der zweite Aufruf haengt dann bis zum Timeout.
+    Laeuft im Threadpool (der Aufrufer sorgt dafuer): die Umwandlung dauert Sekunden.
     """
-    import shutil
-    import os
-    import subprocess
-    import tempfile
-    from pathlib import Path
-
-    soffice = shutil.which("soffice") or shutil.which("libreoffice")
-    if not soffice:
-        raise HTTPException(501, "Umwandlung nicht verfügbar: LibreOffice fehlt im Server-Image.")
-
-    endung = Path(dateiname or "datei").suffix or ".docx"
-    with tempfile.TemporaryDirectory() as tmp:
-        quelle = Path(tmp) / f"eingabe{endung}"
-        quelle.write_bytes(daten)
-        profil = Path(tmp) / "profil"
-        try:
-            subprocess.run(
-                [soffice, "--headless", "--norestore", "--nolockcheck", "--nodefault",
-                 f"-env:UserInstallation=file://{profil}",
-                 "--convert-to", "pdf", "--outdir", tmp, str(quelle)],
-                check=True, timeout=90, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                # Keine geerbte Umgebung: sonst saehe ein Makro in einer
-                # hochgeladenen Datei TOKEN_SECRET, DATABASE_URL und das
-                # SMTP-Passwort.
-                env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": tmp, "LANG": "C.UTF-8"},
-            )
-        except subprocess.TimeoutExpired:
-            raise HTTPException(504, "Die Umwandlung hat zu lange gedauert.")
-        except subprocess.CalledProcessError as e:
-            raise HTTPException(500, f"Die Datei liess sich nicht umwandeln: {(e.stderr or b'')[:200].decode(errors='replace')}")
-        ziel = Path(tmp) / "eingabe.pdf"
-        if not ziel.exists():
-            raise HTTPException(500, "Die Umwandlung hat kein PDF erzeugt.")
-        return ziel.read_bytes()
+    try:
+        return wandler.nach_pdf(daten, dateiname)
+    except wandler.WandlerFehler as e:
+        raise HTTPException(e.status, e.text)
 
 
 @router.get("/{material_id}/pdf")

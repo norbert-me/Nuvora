@@ -4,7 +4,7 @@
 #   /api/     Kern-API (api)
 #   /lp/      Statik der eingebetteten Lernpfad-App, ausgeliefert vom web-Container
 #
-# Vier Dienste: db, api, web, proxy. Es gibt KEINE Einzel-Composes in apps/* —
+# Fünf Dienste: db, api, wandler, web, proxy. Es gibt KEINE Einzel-Composes in apps/* —
 # alles wird hier konfiguriert (siehe CLAUDE.md, "Alles wird im Wurzelverzeichnis
 # konfiguriert").
 
@@ -50,6 +50,7 @@ services:
 
   api:
     build: ./apps/api
+    image: nuvora-api
     restart: unless-stopped
     # Haertung: LibreOffice und OpenCV verarbeiten fremde Dateien.
     security_opt:
@@ -81,6 +82,8 @@ services:
       SELFTEST_TOKEN: ${SELFTEST_TOKEN:-}
       # Ablage je Konto in MB; leer oder 0 = keine Grenze (siehe material.py).
       MATERIAL_QUOTA_MB: ${MATERIAL_QUOTA_MB:-0}
+      # Office- und PDF-Umwandlung laeuft im abgeschotteten Dienst `wandler`.
+      NUVORA_WANDLER: http://wandler:8000
     volumes:
       - uploads:/app/uploads
       # Sicherungen (Administration -> Sicherung). Eigenes Volume, NICHT unter
@@ -106,6 +109,34 @@ services:
           # apps/web/nginx.conf proxyt intern auf Host "backend".
           # Alias, damit die App-eigene Config unveraendert weiterlaeuft.
           - backend
+      wandler:
+
+  # LibreOffice und Ghostscript oeffnen fremde Dateien — deshalb in einem
+  # Container ohne Geheimnisse, ohne Volumes, ohne Weg nach draussen
+  # (apps/api/app/wandler.py). Gleiches Image wie api, anderer Befehl. Hier
+  # NIE `environment` mit Zugangsdaten oder `volumes` ergaenzen.
+  wandler:
+    image: nuvora-api
+    pull_policy: never
+    command: ["python", "-I", "/app/app/wandler.py"]
+    restart: unless-stopped
+    logging: *logs
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 512
+    mem_limit: 1g
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - wandler
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   web:
     build: ./apps/web
@@ -153,6 +184,11 @@ services:
     depends_on:
       web:
         condition: service_healthy
+
+networks:
+  default:
+  wandler:
+    internal: true   # kein Weg ins Internet, nicht zur Datenbank
 
 volumes:
   pgdata:

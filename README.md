@@ -485,7 +485,8 @@ An Themen, Stunden, Einstiegen und Klassenarbeiten hängt eine private
 Dateiablage (bis 50 MB je Datei; je Konto ohne Grenze, einstellbar mit `MATERIAL_QUOTA_MB` in der `.env`). Ein Klick zeigt die Datei im Fenster: PDF und
 Bilder direkt, Word/Excel/PowerPoint wandelt der Server beim ersten Ansehen
 einmalig nach PDF (LibreOffice) und behält das Ergebnis. Die Datei verlässt den
-Server dabei nicht.
+Server dabei nicht; gewandelt wird in einem eigenen Container ohne Zugangsdaten,
+Datenbestand und Internet.
 
 Große PDFs bekommen für die Ansicht eine leichtere Fassung (Ghostscript, rund
 150 dpi) — der Download liefert immer das Original. Jede Antwort trägt eine

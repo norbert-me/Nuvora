@@ -22,6 +22,7 @@ Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweima
 - **Sicherheit:** Beispielinhalt erst nach bestätigter E-Mail; unbestätigte Konten sind gedeckelt.
 - **Behoben:** Excel-Export eines Quiz; beim Fortsetzen erscheint wieder dieselbe Fragenreihenfolge.
 - **Datenschutz:** Namen beim Code-Detektiv und in der Ausleihe sowie überschriebene Noten liegen jetzt verschlüsselt.
+- **Sicherheit:** Office- und PDF-Dateien wandelt ein eigener Container ohne Zugangsdaten, Daten und Internet.
 
 ## 5.0.0 — 25.12.2026
 

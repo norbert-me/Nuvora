@@ -51,7 +51,7 @@ Verzeichnisse folgen der Architektur, nicht der Herkunft:
 Es gibt bewusst **kein** `apps/cardvote` — der Kern kann nicht in einem seiner
 Module liegen — und **kein** `apps/lernpfad` mehr.
 
-## Die vier Container
+## Die fünf Container
 
 `docker-compose.yml` und `nginx.conf` im Wurzelverzeichnis fahren alles
 zusammen. Es gibt keine Einzel-Composes in `apps/*`.
@@ -67,7 +67,8 @@ zusammen. Es gibt keine Einzel-Composes in `apps/*`.
    /ws/  │    │ /lp/
       ┌──▼─┐ ┌▼────┐
       │api │ │ web │  nginx mit der gebauten React-App + Lernpfad-Statik
-      └──┬─┘ └─────┘
+      └─┬┬─┘ └─────┘
+        │└────────► wandler  (internes Netz, ohne Geheimnisse und Volumes)
          │
       ┌──▼─┐
       │ db │  Postgres 16, Volume pgdata
@@ -77,6 +78,7 @@ zusammen. Es gibt keine Einzel-Composes in `apps/*`.
 | Dienst  | Was                                                          |
 | ------- | ------------------------------------------------------------ |
 | `db`    | Postgres 16, Daten im Volume `pgdata`                        |
+| `wandler` | LibreOffice und Ghostscript, abgeschottet (gleiches Image wie `api`) |
 | `api`   | FastAPI + SQLAlchemy 2 (async, asyncpg), Uploads im Volume `uploads` |
 | `web`   | die gebaute React-Shell inklusive Lernpfad-Statik unter `/lp/` |
 | `proxy` | nginx — eine Domain, alle Teile, Sicherheits-Header an einer Stelle |

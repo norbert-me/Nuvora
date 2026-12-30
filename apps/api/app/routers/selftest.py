@@ -213,6 +213,13 @@ def _check_werkzeuge(out: List[Check]) -> None:
         detail=(f"{gs} — grosse PDFs werden fuer die Ansicht leichter gemacht" if gs
                 else "fehlt — grosse PDFs werden in voller Groesse ausgeliefert (Ansicht laedt laenger)"),
     ))
+    from .. import wandler
+    da = wandler.erreichbar()
+    out.append(Check(
+        gruppe="Einrichtung", name="Abschottung der Umwandlung", ok=da, schwere="warnung",
+        detail=(f"Wandler-Dienst antwortet ({wandler.adresse()})" if da
+                else "Wandler-Dienst fehlt — Office- und PDF-Dateien koennen nicht abgeschottet gewandelt werden"),
+    ))
 
 
 def _check_config(out: List[Check]) -> None:
