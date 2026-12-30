@@ -27,6 +27,7 @@ Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweima
 - **Sicherheit:** Auf dem Server erreichen die Container weder Router, Heimnetz noch den Server selbst.
 - **Datenschutz:** Dateiablage, Termine, Sitzpläne, Tafeln und Notizen liegen jetzt verschlüsselt; Förderplan- und Nachteilsausgleich-Liste sind wieder nach Namen sortiert.
 - **Beim Aktualisieren ohne `deploy.sh`:** vorher einmal `docker compose down` (ohne `-v`), weil das Netz neu angelegt wird.
+- **Betrieb:** `NUVORA_REAL_IP_FROM=gateway` für Tunnel über `127.0.0.1`; Selbsttest mit `SELFTEST_URL=tunnel` durch SSH.
 
 ## 5.0.0 — 25.12.2026
 

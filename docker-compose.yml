@@ -164,13 +164,18 @@ services:
     logging: *logs
     environment:
       # Adressen (durch Leerzeichen getrennt), deren CF-Connecting-IP geglaubt
-      # wird — siehe nginx.conf. Nie ein ganzes Heimnetz.
+      # wird — siehe nginx.conf. Nie ein ganzes Heimnetz. `gateway` = das
+      # Gateway dieses Netzes: von dort kommt, was ueber 127.0.0.1 hereinkommt
+      # (nur zusammen mit NUVORA_BIND="127.0.0.1:").
       NUVORA_REAL_IP_FROM: ${NUVORA_REAL_IP_FROM:-}
     command:
       - /bin/sh
       - -c
       - |
-        for a in $$NUVORA_REAL_IP_FROM; do echo "set_real_ip_from $$a;"; done > /etc/nginx/conf.d/00-realip.conf
+        for a in $$NUVORA_REAL_IP_FROM; do
+          [ "$$a" = gateway ] && a=$$(ip route | awk '/^default/ {print $$3}')
+          echo "set_real_ip_from $$a;"
+        done > /etc/nginx/conf.d/00-realip.conf
         exec nginx -g 'daemon off;'
     ports:
       # NUVORA_BIND="127.0.0.1:" (MIT Doppelpunkt) bindet nur lokal — richtig,

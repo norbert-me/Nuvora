@@ -45,6 +45,7 @@
 #          ./selftest.sh --ohne-desktop alles ausser der Desktop-App
 #          ./selftest.sh --nur-system   ohne Login, ohne Schreiben
 #          ./selftest.sh --url https://… gegen eine andere Instanz
+#          ./selftest.sh --url tunnel    durch SSH zum Server (Port nur lokal)
 #          ./selftest.sh --browser=webkit  Engine der iPads (auch: chromium|beide)
 #
 # Die Desktop-Pruefung braucht macOS und ein installiertes Electron
@@ -160,6 +161,7 @@ echo "$$" > "$SPERRE/pid"
 # koennte ein zweiter Lauf starten, waehrend der erste noch aufraeumt.
 WEGWERF_EMAIL=""
 ENDE_AUFGERAEUMT=0
+TUNNEL_PID=""
 
 aufraeumen_danach() {
   # Nach JEDEM Lauf: alles mit Praefix "ZZ-" weg. Beim Wegwerf-Konto ist das
@@ -196,11 +198,35 @@ schluss() {
       [ "$rc" = "0" ] && rc=1
     fi
   fi
+  # Erst jetzt: das Aufraeumen oben brauchte den Tunnel noch.
+  [ -n "$TUNNEL_PID" ] && kill "$TUNNEL_PID" 2>/dev/null
   rm -rf "$SPERRE"
   exit "$rc"
 }
 trap schluss EXIT
 trap 'exit 130' INT TERM
+
+# ─── SELFTEST_URL="tunnel": durch SSH zum Server ───
+# Bindet Nuvora nur an 127.0.0.1 (NUVORA_BIND), ist der Port von hier nicht
+# erreichbar, und die oeffentliche Adresse weist Skripte ab (Cloudflare 403,
+# „error code: 1010"). Der Tunnel loest beides; http://localhost gilt dem Browser
+# als sicherer Kontext, die Offline-Pruefung laeuft also mit.
+if [ "$URL" = "tunnel" ]; then
+  [ -n "${SERVER:-}" ] || { echo "✗ SELFTEST_URL=tunnel braucht SERVER in .deploy.env."; exit 1; }
+  TUNNEL_PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+  ssh -N -o ExitOnForwardFailure=yes -o BatchMode=yes \
+      -L "127.0.0.1:$TUNNEL_PORT:127.0.0.1:${PORT:-8080}" "$SERVER" &
+  TUNNEL_PID=$!
+  URL="http://localhost:$TUNNEL_PORT"
+  export SELFTEST_URL="$URL"
+  for _ in $(seq 40); do
+    curl -s -o /dev/null -m 2 "$URL/api/health" && break
+    kill -0 "$TUNNEL_PID" 2>/dev/null || break
+    sleep 0.25
+  done
+  curl -s -o /dev/null -m 5 "$URL/api/health" || { echo "✗ SSH-Tunnel zu $SERVER steht nicht."; exit 1; }
+  echo "→ SSH-Tunnel: $URL zeigt auf $SERVER, Port ${PORT:-8080}."
+fi
 
 if [ -n "$SELFTEST_TOKEN" ]; then
   echo "→ Wegwerf-Konto fuer diesen Lauf anlegen..."
