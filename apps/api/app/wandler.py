@@ -16,7 +16,6 @@ geht an den eigenen Nachbardienst, deshalb nicht ueber `netz.py` (das private
 Adressen ablehnt).
 """
 import os
-import re
 import shutil
 import subprocess
 import tempfile
@@ -29,6 +28,8 @@ from urllib.parse import parse_qs, quote, urlsplit
 ENV = "NUVORA_WANDLER"
 PORT = 8000
 MAX_BYTES = 100 * 1024 * 1024
+# Die Endung wird Teil eines Dateinamens: nur aus dieser Liste, nie aus der Anfrage.
+ENDUNGEN = (".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".odt", ".ods", ".odp", ".rtf")
 
 
 class WandlerFehler(Exception):
@@ -80,9 +81,8 @@ def nach_pdf_hier(daten: bytes, dateiname: str) -> bytes:
     if not soffice:
         raise WandlerFehler(501, "Umwandlung nicht verfügbar: LibreOffice fehlt im Server-Image.")
 
-    endung = Path(dateiname or "datei").suffix.lower()
-    if not re.fullmatch(r"\.[a-z0-9]{1,8}", endung):
-        endung = ".docx"
+    gefragt = Path(dateiname or "datei").suffix.lower()
+    endung = next((e for e in ENDUNGEN if e == gefragt), ".docx")
     with tempfile.TemporaryDirectory() as tmp:
         quelle = Path(tmp) / f"eingabe{endung}"
         quelle.write_bytes(daten)
