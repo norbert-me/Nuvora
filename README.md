@@ -486,7 +486,11 @@ Dateiablage (bis 50 MB je Datei; je Konto ohne Grenze, einstellbar mit `MATERIAL
 Bilder direkt, Word/Excel/PowerPoint wandelt der Server beim ersten Ansehen
 einmalig nach PDF (LibreOffice) und behält das Ergebnis. Die Datei verlässt den
 Server dabei nicht; gewandelt wird in einem eigenen Container ohne Zugangsdaten,
-Datenbestand und Internet.
+Datenbestand und Netz.
+
+Auf dem Server sperrt `deploy.sh` den Containern zusätzlich den Weg ins eigene
+Netz (`scripts/netz-sperre.sh`): Router, andere Geräte und der Server selbst sind
+aus Nuvora heraus nicht erreichbar, Internet (Mail, Kalender) schon.
 
 Große PDFs bekommen für die Ansicht eine leichtere Fassung (Ghostscript, rund
 150 dpi) — der Download liefert immer das Original. Jede Antwort trägt eine

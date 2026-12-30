@@ -220,6 +220,36 @@ def _check_werkzeuge(out: List[Check]) -> None:
         detail=(f"Wandler-Dienst antwortet ({wandler.adresse()})" if da
                 else "Wandler-Dienst fehlt — Office- und PDF-Dateien koennen nicht abgeschottet gewandelt werden"),
     ))
+    if wandler.adresse():   # nur im Container sinnvoll
+        gesperrt = _server_unerreichbar()
+        out.append(Check(
+            gruppe="Einrichtung", name="Sperre zum Heimnetz", ok=gesperrt is not False, schwere="warnung",
+            detail=("Der Server selbst ist aus dem Container nicht erreichbar" if gesperrt
+                    else "nicht pruefbar (kein Standard-Gateway)" if gesperrt is None
+                    else "OFFEN: der Container erreicht den Server — scripts/netz-sperre.sh install"),
+        ))
+
+
+def _server_unerreichbar():
+    """Erreicht dieser Container den Server, auf dem er laeuft? None = unbekannt.
+
+    Die Netzsperre verwirft neue Verbindungen still (Zeitueberschreitung); ohne
+    sie antwortet der Server, und sei es mit „abgelehnt".
+    """
+    import socket
+    import struct
+    try:
+        with open("/proc/net/route") as f:
+            tor = next(z.split()[2] for z in f.readlines()[1:] if z.split()[1] == "00000000")
+        adresse = socket.inet_ntoa(struct.pack("<L", int(tor, 16)))
+        socket.create_connection((adresse, 22), 2).close()
+    except (TimeoutError, socket.timeout):
+        return True
+    except ConnectionRefusedError:
+        return False
+    except (OSError, StopIteration, ValueError):
+        return None
+    return False
 
 
 def _check_config(out: List[Check]) -> None:

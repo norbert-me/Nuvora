@@ -299,6 +299,7 @@ eine Zeile ins Verzeichnis — nie mehr als Absatz in diese Datei. CLAUDE.md mus
 - Jede Route wird mit zwei Konten durchgespielt (`test_zwei_konten.py`).
 - Registrierung ist gedeckelt, Beispielinhalt erst nach Bestätigung.
 - Fremde Dateien wandelt nur der Dienst `wandler`.
+- Die Container erreichen das Heimnetz nicht (`scripts/netz-sperre.sh`).
 
 ### Betrieb, Deploy, Release, Proxy — [`docs/claude/betrieb-und-release.md`](docs/claude/betrieb-und-release.md)
 

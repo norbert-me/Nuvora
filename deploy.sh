@@ -592,6 +592,17 @@ fi
 # shellcheck disable=SC2029
 ssh "$SERVER" "cd '$REMOTE_DIR' && docker compose up -d --remove-orphans && docker compose restart proxy"
 
+# ─── Sperre zum Heimnetz ───
+# Die Container erreichen weder Router noch LAN noch den Server selbst
+# (scripts/netz-sperre.sh, braucht root). Abschalten nur ausdruecklich mit
+# NUVORA_NETZSPERRE=0 in .deploy.env — etwa wenn der Mailserver im LAN steht.
+NETZSPERRE_OFFEN=0
+if [ "${NUVORA_NETZSPERRE:-1}" != "0" ]; then
+  # shellcheck disable=SC2029
+  ssh "$SERVER" "bash '$REMOTE_DIR/scripts/netz-sperre.sh' install" || NETZSPERRE_OFFEN=1
+  [ "$NETZSPERRE_OFFEN" = "0" ] || echo "  ⚠ NETZSPERRE NICHT AKTIV — die Container erreichen das Heimnetz."
+fi
+
 schritt "Status und Logs"
 sleep 6
 # shellcheck disable=SC2029

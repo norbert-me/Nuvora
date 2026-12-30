@@ -24,6 +24,7 @@ Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweima
 - **Datenschutz:** Namen beim Code-Detektiv und in der Ausleihe sowie überschriebene Noten liegen jetzt verschlüsselt.
 - **Sicherheit:** Office- und PDF-Dateien wandelt ein eigener Container ohne Zugangsdaten, Daten und Internet.
 - **Sicherheit:** Der Umwandlungs-Container hat gar kein Netz mehr und räumt nach jeder Datei auf.
+- **Sicherheit:** Auf dem Server erreichen die Container weder Router, Heimnetz noch den Server selbst.
 
 ## 5.0.0 — 25.12.2026
 
