@@ -589,6 +589,24 @@ if ! ssh "$SERVER" "cd '$REMOTE_DIR' && docker compose run --rm --no-deps -T --e
   exit 1
 fi
 
+# ─── Netz einmalig neu anlegen ───
+# Aendert sich die Netzbruecke (nuvora0), haengt Compose unveraenderte Container
+# OHNE ihren Dienstnamen wieder an: die API findet `db` nicht mehr und startet in
+# Dauerschleife. Deshalb dann erst alles abbauen — `down` ohne -v, die Volumes
+# mit den Daten bleiben.
+# shellcheck disable=SC2029
+ssh "$SERVER" "cd '$REMOTE_DIR' && $(cat <<'REMOTE'
+c=$(docker compose ps -aq db 2>/dev/null | head -n 1)
+if [ -n "$c" ]; then
+  n=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.NetworkID}} {{end}}' "$c" | awk '{print $1}')
+  if [ -n "$n" ] && [ "$(docker network inspect -f '{{index .Options "com.docker.network.bridge.name"}}' "$n" 2>/dev/null)" != "nuvora0" ]; then
+    echo "  Netz wird neu angelegt (Container kurz aus, Daten bleiben)."
+    docker compose down --remove-orphans
+  fi
+fi
+REMOTE
+)"
+
 # shellcheck disable=SC2029
 ssh "$SERVER" "cd '$REMOTE_DIR' && docker compose up -d --remove-orphans && docker compose restart proxy"
 

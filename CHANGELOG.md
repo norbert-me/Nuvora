@@ -26,6 +26,7 @@ Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweima
 - **Sicherheit:** Der Umwandlungs-Container hat gar kein Netz mehr und räumt nach jeder Datei auf.
 - **Sicherheit:** Auf dem Server erreichen die Container weder Router, Heimnetz noch den Server selbst.
 - **Datenschutz:** Dateiablage, Termine, Sitzpläne, Tafeln und Notizen liegen jetzt verschlüsselt; Förderplan- und Nachteilsausgleich-Liste sind wieder nach Namen sortiert.
+- **Beim Aktualisieren ohne `deploy.sh`:** vorher einmal `docker compose down` (ohne `-v`), weil das Netz neu angelegt wird.
 
 ## 5.0.0 — 25.12.2026
 
