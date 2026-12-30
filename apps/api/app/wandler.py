@@ -16,6 +16,7 @@ auf den API-Container zurueck, wenn der Dienst fehlt. Ohne die Variable
 Diese Datei importiert nichts aus `app`: der Wandler startet sie allein
 (`python -I app/wandler.py`), ohne Datenbank und ohne Schluessel.
 """
+import contextlib
 import ctypes
 import http.client
 import os
@@ -183,15 +184,11 @@ def aufraeumen(socket_pfad: str) -> None:
     """
     if os.getpid() != 1:
         return
-    try:
+    with contextlib.suppress(ProcessLookupError):   # es laeuft nichts mehr
         os.kill(-1, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
-    try:
+    with contextlib.suppress(ChildProcessError):    # alle Kinder eingesammelt
         while os.waitpid(-1, 0):
-            pass
-    except ChildProcessError:
-        pass
+            continue
     try:
         for ordner in (*SCHREIBBAR, os.path.dirname(socket_pfad)):
             for eintrag in os.scandir(ordner):
@@ -221,7 +218,8 @@ class Dienst(BaseHTTPRequestHandler):
         ziel = urlsplit(self.path)
         laenge = int(self.headers.get("Content-Length") or 0)
         if not 0 < laenge <= MAX_BYTES:
-            return self._antworte(413, "Datei zu gross.".encode())
+            self._antworte(413, "Datei zu gross.".encode())
+            return
         daten = self.rfile.read(laenge)
         status, rumpf = 404, b""
         try:
