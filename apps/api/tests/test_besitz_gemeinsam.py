@@ -4,9 +4,9 @@
 Router noch einmal stand. Dieser Test haelt genau die Unterschiede fest, die
 dabei **nicht** eingeebnet werden durften:
 
-* die nachsichtige Klassenpruefung antwortet auf eine fremde Klasse mit 403 und
-  laesst eine Klasse ohne owner_id durch,
-* die strenge antwortet auf beides mit 404,
+* die 403-Klassenpruefung antwortet auf eine fremde Klasse (auch eine ohne
+  owner_id) mit 403,
+* die 404-Fassung antwortet auf beides mit 404,
 * und beide Fassungen sind weiter im Router zu haben, unter ihrem alten Namen.
 """
 import pytest
@@ -29,7 +29,7 @@ async def _konten(s):
 # ─── Klassenpruefung: zwei Fassungen, zwei Antworten ───
 
 @pytest.mark.asyncio
-async def test_nachsichtige_fassung(s):
+async def test_403_fassung(s):
     a, b = await _konten(s)
     eigen = SchoolClass(name="7a", owner_id=a.id)
     fremd = SchoolClass(name="7b", owner_id=b.id)
@@ -38,8 +38,10 @@ async def test_nachsichtige_fassung(s):
     await s.commit()
 
     assert (await klasse_oder_403(s, a, eigen.id)).id == eigen.id
-    # Bestand ohne owner_id gehoert allen — das war der Grund fuer diese Fassung.
-    assert (await klasse_oder_403(s, a, herrenlos.id)).id == herrenlos.id
+    # Ohne owner_id gehoert sie niemandem — sonst waere sie fuer jedes Konto lesbar.
+    with pytest.raises(HTTPException) as e:
+        await klasse_oder_403(s, a, herrenlos.id)
+    assert e.value.status_code == 403
     with pytest.raises(HTTPException) as e:
         await klasse_oder_403(s, a, fremd.id)
     assert e.value.status_code == 403
@@ -223,17 +225,15 @@ async def test_oder_403_reicht_die_texte_durch(s):
 
 
 @pytest.mark.asyncio
-async def test_oder_403_laesst_bestand_ohne_owner_durch(s):
-    """Eine Sitzung aus der Zeit vor der Mandantentrennung gehoert allen.
-
-    Genau das ist der Unterschied zu `eigenes` — wer ihn einebnet, sperrt
-    Bestandskonten aus ihren eigenen alten Auswertungen aus.
-    """
+async def test_oder_403_gibt_besitzlose_zeilen_nicht_heraus(s):
+    """Sitzungsnummern sind fortlaufend: was „allen" gehoert, liest jedes Konto."""
     a, _ = await _konten(s)
     alt = Session(code="CCC", owner_id=None)
     s.add(alt)
     await s.commit()
-    assert (await oder_403(s, Session, alt.id, a)).id == alt.id
+    with pytest.raises(HTTPException) as e:
+        await oder_403(s, Session, alt.id, a)
+    assert e.value.status_code == 403
 
 
 @pytest.mark.asyncio

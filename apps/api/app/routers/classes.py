@@ -254,7 +254,7 @@ async def archive_class(class_id: int, user: User = Depends(get_current_user), d
     """Klasse ins Archiv (oder zurueck, wenn sie schon drin ist)."""
     from datetime import datetime, timezone
     cls = await db.get(SchoolClass, class_id, options=[selectinload(SchoolClass.students)])
-    if not cls or (cls.owner_id and cls.owner_id != user.id):
+    if not cls or cls.owner_id != user.id:
         raise HTTPException(404, "Klasse nicht gefunden")
     cls.archived_at = None if cls.archived_at else datetime.now(timezone.utc)
     await db.commit()
@@ -351,8 +351,6 @@ async def update_class(class_id: int, body: ClassCreate, user: User = Depends(ge
         raise HTTPException(403, "Keine Berechtigung")
     sc.name = body.name
     sc.color = body.color or sc.color or _auto_color(body.name)
-    if not sc.owner_id:
-        sc.owner_id = user.id
 
     # WICHTIG: Schueler NIE loeschen+neu anlegen. Das Loeschen kaskadiert
     # (ON DELETE CASCADE) auf Noten (grade_entries), Karten-Fortschritt
@@ -525,8 +523,6 @@ async def set_class_color(class_id: int, body: ColorIn, user: User = Depends(get
     if sc.owner_id != user.id:
         raise HTTPException(403, "Keine Berechtigung")
     sc.color = body.color or _auto_color(sc.name)
-    if not sc.owner_id:
-        sc.owner_id = user.id
     await db.commit()
     return await _load_class(db, class_id)
 

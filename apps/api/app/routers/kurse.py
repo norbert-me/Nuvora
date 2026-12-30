@@ -567,7 +567,7 @@ async def _own_student(db, user, student_id) -> Student:
     s = await db.get(Student, student_id)
     if s:
         c = await db.get(SchoolClass, s.class_id)
-        if c and (not c.owner_id or c.owner_id == user.id):
+        if c and c.owner_id == user.id:
             return s
     raise HTTPException(404, "Schüler nicht gefunden")
 

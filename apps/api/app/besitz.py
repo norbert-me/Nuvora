@@ -20,50 +20,28 @@ from .models import SchoolClass
 async def oder_403(db, model, obj_id, user, fehlt=None, verboten=None):
     """Datensatz holen; fremder ist 403, unbekannter 404.
 
-    Die **nachsichtige** Fassung: ein Datensatz ohne `owner_id` (Bestand aus der
-    Zeit vor der Mandantentrennung) gehoert allen und wird durchgelassen. Der
-    Gegensatz ist `eigenes` weiter unten — dort ist fremd 404, weil nach aussen
-    nicht erkennbar sein soll, ob es die ID ueberhaupt gibt.
+    Ein Datensatz ohne `owner_id` gehoert NIEMANDEM, auch nicht „allen": frueher
+    liess diese Funktion Bestand aus der Zeit vor der Mandantentrennung durch,
+    und der war damit fuer jedes Konto lesbar (IDs sind fortlaufend). Den
+    Besitzer traegt der Start nach (main.py).
 
-    `fehlt`/`verboten` sind die Meldungstexte. Ohne Angabe bleibt es bei den
-    nackten Statuscodes, die die Aufrufer bisher warfen — der Text ist Teil der
-    Antwort und darf sich beim Zusammenfuehren nicht aendern.
+    Der Gegensatz ist `eigenes` weiter unten — dort ist fremd 404, weil nach
+    aussen nicht erkennbar sein soll, ob es die ID ueberhaupt gibt.
 
-    Stand als Vierzeiler rund achtzehnmal da: elfmal in `sessions.py`
-    (Statuscode ohne Text), dreimal in `results.py` und viermal in
-    `export_import.py` (mit Text) — jedes Mal fuer dieselbe Sitzung, jedes Mal
-    von Hand. Eine Zugriffsregel, die achtzehnmal dasteht, ist achtzehnmal
-    eine Gelegenheit, sie beim naechsten Endpunkt zu vergessen.
-    """
-    obj = await db.get(model, obj_id)
-    if not obj:
-        raise HTTPException(404, fehlt)
-    if obj.owner_id and obj.owner_id != user.id:
-        raise HTTPException(403, verboten)
-    return obj
-
-
-async def nur_eigenes(db, model, obj_id, user, fehlt=None, verboten=None):
-    """Wie `oder_403` — aber OHNE Nachsicht fuer besitzlose Zeilen.
-
-    `oder_403` laesst eine Zeile ohne `owner_id` durch: Bestand aus der Zeit
-    vor der Mandantentrennung gehoert dort allen. Zum ANSEHEN ist das der
-    bewusste Kompromiss (sonst kaeme die Lehrkraft an ihre eigenen Altdaten
-    nicht mehr heran). Zum LOESCHEN ist es ein Loch: ein Ordner ohne Besitzer
-    liesse sich von jedem angemeldeten Konto samt Unterordnern und Quizzen
-    hart entfernen, und Ordner- wie Sitzungs-IDs sind fortlaufend — man muss
-    sie nicht raten, man zaehlt sie durch.
-
-    Deshalb gilt fuer alles, was WEGNIMMT: kein Besitzer, kein Zugriff. Die
-    Meldung sagt, was zu tun ist — `owner_backfill` in main.py traegt den
-    Besitzer nach, wo er sich herleiten laesst.
+    `fehlt`/`verboten` sind die Meldungstexte; ohne Angabe bleibt es bei den
+    nackten Statuscodes.
     """
     obj = await db.get(model, obj_id)
     if not obj:
         raise HTTPException(404, fehlt)
     if obj.owner_id != user.id:
-        raise HTTPException(403, verboten or "Keine Berechtigung")
+        raise HTTPException(403, verboten)
     return obj
+
+
+async def nur_eigenes(db, model, obj_id, user, fehlt=None, verboten=None):
+    """`oder_403` mit deutscher Vorgabe-Meldung — der Name steht an den Schreib- und Loeschwegen."""
+    return await oder_403(db, model, obj_id, user, fehlt, verboten or "Keine Berechtigung")
 
 
 async def klasse_oder_403(db, user, class_id) -> SchoolClass:

@@ -282,7 +282,7 @@ async def get_results(session_id: int, question_id: Optional[int] = None, user: 
 
 @router.get("/sessions-list")
 async def list_sessions(archived: Optional[bool] = None, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    query = select(Session).where((Session.owner_id == user.id) | (Session.owner_id.is_(None))).order_by(Session.created_at.desc())
+    query = select(Session).where(Session.owner_id == user.id).order_by(Session.created_at.desc())
     if archived is not None:
         query = query.where(Session.archived == archived)
     result = await db.execute(query)
@@ -722,15 +722,13 @@ async def get_question_stats(question_id: int, user: User = Depends(get_current_
     # Die Frage gehoert geprueft. Ohne das gab dieser Endpunkt zu JEDER fremden
     # Frage die Antwortverteilung, die Trefferquote und die Nutzungshaeufigkeit
     # heraus — durchzaehlbar ueber die ID.
-    # owner_id IS NULL zaehlt als eigen: Bestandsdaten aus der Zeit vor den
-    # Konten (siehe die Nachtragung beim Start in main.py).
-    if q.owner_id and q.owner_id != user.id:
+    if q.owner_id != user.id:
         raise HTTPException(404)
 
     # Und nur die eigenen Scans zaehlen: dieselbe Frage kann in fremden
     # Sitzungen benutzt worden sein.
     eigene_sitzungen = select(Session.id).where(
-        (Session.owner_id == user.id) | (Session.owner_id.is_(None)))
+        Session.owner_id == user.id)
     result = await db.execute(select(Scan).where(
         Scan.question_id == question_id, Scan.session_id.in_(eigene_sitzungen)))
     scans = result.scalars().all()
@@ -776,7 +774,7 @@ async def get_class_evaluation(class_id: int, user: User = Depends(get_current_u
     school_class = await db.get(SchoolClass, class_id)
     if not school_class:
         raise HTTPException(404)
-    if school_class.owner_id and school_class.owner_id != user.id:
+    if school_class.owner_id != user.id:
         raise HTTPException(403, "Kein Zugriff auf diese Klasse")
 
     # Reihenfolge ist (position, card_id, id) — nie der Name: Scan.student_id
@@ -917,8 +915,8 @@ async def _arbeiten_als_spalten(db, user, class_id: int, roster) -> list:
 @router.get("/stats/dashboard")
 async def stats_dashboard(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     # Nur eigene Daten (bzw. globale ohne Eigentuemer) auswerten
-    own_class = (SchoolClass.owner_id == user.id) | (SchoolClass.owner_id.is_(None))
-    own_session = (Session.owner_id == user.id) | (Session.owner_id.is_(None))
+    own_class = SchoolClass.owner_id == user.id
+    own_session = Session.owner_id == user.id
 
     classes_result = await db.execute(
         select(SchoolClass).options(selectinload(SchoolClass.students)).where(own_class).order_by(SchoolClass.name)
@@ -932,7 +930,7 @@ async def stats_dashboard(user: User = Depends(get_current_user), db: AsyncSessi
         select(func.count(Scan.id)).where(Scan.session_id.in_(select(Session.id).where(own_session)))
     )).scalar()
     question_count = (await db.execute(select(func.count(Question.id)).where(
-        (Question.owner_id == user.id) | (Question.owner_id.is_(None))))).scalar()
+        Question.owner_id == user.id))).scalar()
 
     class_stats = []
     for cls in classes:
@@ -1258,7 +1256,7 @@ async def fruehwarnung_klasse(class_id: int, empfindlich: bool = False, nur: str
     school_class = await db.get(SchoolClass, class_id)
     if not school_class:
         raise HTTPException(404)
-    if school_class.owner_id and school_class.owner_id != user.id:
+    if school_class.owner_id != user.id:
         raise HTTPException(403, "Kein Zugriff auf diese Klasse")
 
     tests, kinder = await _fruehwarn_daten(db, user, class_id, nur_quiz=(nur == "quiz"))
@@ -1324,7 +1322,7 @@ async def themenprofil(class_id: int, student_id: Optional[int] = None, kurs_id:
     school_class = await db.get(SchoolClass, class_id)
     if not school_class:
         raise HTTPException(404)
-    if school_class.owner_id and school_class.owner_id != user.id:
+    if school_class.owner_id != user.id:
         raise HTTPException(403, "Kein Zugriff auf diese Klasse")
 
     roster = await _kurs_roster(db, class_id)

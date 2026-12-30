@@ -1048,6 +1048,19 @@ async def startup():
                 FROM question_sets qs
                 WHERE s.owner_id IS NULL AND s.question_set_id = qs.id AND qs.owner_id IS NOT NULL
             """),
+            # Quiz ohne Ordner: ueber seine Fragen — nur wenn alle derselben Lehrkraft gehoeren.
+            ("Quiz (Fragen)", """
+                UPDATE question_sets SET owner_id = t.owner_id
+                FROM (
+                    SELECT qsi.question_set_id AS sid, MIN(q.owner_id) AS owner_id,
+                           COUNT(DISTINCT q.owner_id) AS wieviele
+                    FROM question_set_items qsi
+                    JOIN questions q ON q.id = qsi.question_id
+                    WHERE q.owner_id IS NOT NULL
+                    GROUP BY qsi.question_set_id
+                ) t
+                WHERE question_sets.owner_id IS NULL AND question_sets.id = t.sid AND t.wieviele = 1
+            """),
             ("Frage", """
                 UPDATE questions q SET owner_id = t.owner_id
                 FROM (
@@ -1148,16 +1161,14 @@ async def startup():
     # und dann wurde die zugesagte 30-Tage-Frist nie eingehalten.
     await _papierkorb_leeren(laut=True)
 
-    # Mandantentrennung: owner_id IS NULL galt historisch als „für alle sichtbar"
-    # (Einzelmandant nach der Datenübernahme). Bei öffentlichem Betrieb ist das ein
-    # Leck. Alle Alt-Zeilen ohne Owner gehören dem ersten Konto (Admin) — einmalig
-    # zuweisen; danach existiert kein NULL-Owner mehr und die alten IS-NULL-Regeln
-    # matchen nichts. Idempotent.
+    # Mandantentrennung: was sich oben nicht herleiten liess, gehoert dem ersten Konto
+    # (Einzelmandant nach der Datenübernahme). Eine Zeile ohne Besitzer sieht seit
+    # `besitz.oder_403` niemand mehr — auch nicht, wem sie gehoerte. Idempotent.
     async with async_session() as db:
         admin = (await db.execute(text("SELECT id FROM users ORDER BY id LIMIT 1"))).scalar()
         if admin:
             total = 0
-            for tbl in ("school_classes", "folders", "questions", "sessions", "topics",
+            for tbl in ("school_classes", "folders", "questions", "question_sets", "sessions", "topics",
                         "exercises", "learning_paths", "grade_sections", "grade_categories",
                         "grade_overrides", "card_decks", "quartal_dividers", "quartal_daten", "plan_weeks"):
                 try:

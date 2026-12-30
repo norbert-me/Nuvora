@@ -62,7 +62,7 @@ async def class_cards_pdf(class_id: int, user: User = Depends(get_current_user),
     cls = result.scalar_one_or_none()
     if not cls:
         raise HTTPException(404, "Klasse nicht gefunden")
-    if cls.owner_id and cls.owner_id != user.id:
+    if cls.owner_id != user.id:
         raise HTTPException(403, "Kein Zugriff auf diese Klasse")
 
     # Karten kursweit: eine Karte je Person (gleichnamige Fach-Klassen-SuS

@@ -322,7 +322,7 @@ async def publish_deck(body: PublishDeckBody, user: User = Depends(get_current_u
     deck = await db.get(CardDeck, body.deck_id)
     if not deck:
         raise HTTPException(404, "Stapel nicht gefunden")
-    if deck.owner_id and deck.owner_id != user.id:
+    if deck.owner_id != user.id:
         raise HTTPException(403, "Nur eigene Stapel koennen veroeffentlicht werden")
     cards = (await db.execute(select(Card).where(Card.deck_id == deck.id).order_by(Card.position))).scalars().all()
     if not cards:
@@ -424,10 +424,6 @@ async def copy_quiz(quiz_id: int, body: Optional[CopyBody] = None, user: User = 
     qs = QuestionSet(
         name=quiz.title,
         folder_id=folder_id,
-        # owner_id: sonst fuer jedes Konto lesbar (ensure_set_access laesst
-        # owner-lose Sets als Altbestand durch). Beide anderen Uebernahmewege
-        # setzen ihn mit genau dieser Begruendung — hier fehlte er, und jede
-        # Uebernahme legte einen neuen besitzerlosen Datensatz an.
         owner_id=user.id,
         shuffle_questions=data.get("shuffle_questions", False),
         shuffle_answers=data.get("shuffle_answers", False),
@@ -484,7 +480,7 @@ async def _copy_deck(quiz, data, body, user, db):
     if not class_id:
         raise HTTPException(400, "Zielklasse fehlt")
     cls = await db.get(SchoolClass, class_id)
-    if not cls or (cls.owner_id and cls.owner_id != user.id):
+    if not cls or cls.owner_id != user.id:
         raise HTTPException(403, "Klasse nicht gefunden")
     cards = data.get("cards", [])
     if len(cards) > 500:

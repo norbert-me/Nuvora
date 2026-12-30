@@ -99,7 +99,7 @@ async def create_session(body: SessionCreate, user: User = Depends(get_current_u
     if body.question_set_id is not None:
         eigen = (await db.execute(select(QuestionSet.id).where(
             QuestionSet.id == body.question_set_id,
-            or_(QuestionSet.owner_id == user.id, QuestionSet.owner_id.is_(None))))).scalar_one_or_none()
+            QuestionSet.owner_id == user.id))).scalar_one_or_none()
         if eigen is None:
             raise HTTPException(404, "Quiz nicht gefunden")
 
@@ -136,7 +136,7 @@ async def get_session_by_code(code: str, request: Request, user: User = Depends(
             Session.code == code,
             Session.status == "active",
             Session.archived == False,
-            (Session.owner_id == user.id) | (Session.owner_id.is_(None)),
+            Session.owner_id == user.id,
         ).order_by(Session.id.desc()).limit(1)
     )
     s = result.scalar_one_or_none()
@@ -228,7 +228,7 @@ async def next_question(session_id: int, user: User = Depends(get_current_user),
     s = await db.get(Session, session_id)
     if not s or not s.question_set_id:
         raise HTTPException(404)
-    if s.owner_id and s.owner_id != user.id:
+    if s.owner_id != user.id:
         raise HTTPException(403)
 
     items = await db.execute(

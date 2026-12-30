@@ -217,8 +217,7 @@ async def test_reihenfolge_laesst_fremde_quizze_unberuehrt(s):
 @pytest.mark.asyncio
 async def test_besitzlose_zeile_ist_nicht_loeschbar(s):
     """`owner_id IS NULL` heißt „Bestand aus der Zeit vor der
-    Mandantentrennung". Beim ANSEHEN gilt das als „gehört allen" — beim
-    LÖSCHEN nicht: ein Ordner ohne Besitzer ließe sich sonst von jedem
+    Mandantentrennung" — der Start trägt den Besitzer nach. Ein Ordner ohne Besitzer ließe sich sonst von jedem
     angemeldeten Konto samt Unterordnern und Quizzen entfernen, und Ordner-IDs
     sind fortlaufend. Man muss sie nicht raten, man zählt sie durch."""
     from fastapi import HTTPException
@@ -232,10 +231,10 @@ async def test_besitzlose_zeile_ist_nicht_loeschbar(s):
     s.add(herrenlos)
     await s.commit()
 
-    # Ansehen: geht weiter (sonst käme niemand mehr an seine Altdaten).
-    assert await oder_403(s, Folder, herrenlos.id, u) is herrenlos
+    with pytest.raises(HTTPException) as fehler:
+        await oder_403(s, Folder, herrenlos.id, u)
+    assert fehler.value.status_code == 403
 
-    # Wegnehmen: nicht mehr.
     with pytest.raises(HTTPException) as fehler:
         await nur_eigenes(s, Folder, herrenlos.id, u, "nicht gefunden")
     assert fehler.value.status_code == 403

@@ -119,7 +119,7 @@ async def list_folders(user: User = Depends(get_current_user), db: AsyncSession 
     result = await db.execute(
         select(Folder)
         .options(selectinload(Folder.question_sets).selectinload(QuestionSet.items).selectinload(QuestionSetItem.question))
-        .where((Folder.owner_id == user.id) | (Folder.owner_id.is_(None)))
+        .where(Folder.owner_id == user.id)
     )
     all_folders = result.scalars().all()
 
@@ -176,8 +176,6 @@ async def update_folder(folder_id: int, body: FolderCreate, user: User = Depends
         raise HTTPException(400, "Ein Ordner kann nicht in sich selbst liegen")
     f.name = body.name
     f.parent_id = body.parent_id
-    if not f.owner_id:
-        f.owner_id = user.id
     await db.commit()
     await db.refresh(f)
     return f
@@ -188,7 +186,7 @@ async def delete_folder(folder_id: int, user: User = Depends(get_current_user), 
     f = await db.get(Folder, folder_id)
     if not f:
         raise HTTPException(404)
-    if f.owner_id and f.owner_id != user.id:
+    if f.owner_id != user.id:
         raise HTTPException(403, "Keine Berechtigung")
     # Ganze Struktur löschen: Core-DELETE statt ORM-Objekt-Delete. Die DB kaskadiert
     # über parent_id (Unterordner, rekursiv) und folder_id (Fragensets) selbst —
@@ -208,8 +206,6 @@ async def _eigene_fragen(db: AsyncSession, user: User, ids) -> None:
     Eine unbekannte ID wurde ausserdem zum Fremdschluesselfehler und damit zu
     HTTP 500, statt zu einer verstaendlichen Absage.
 
-    `owner_id IS NULL` zaehlt als eigen: Bestandsdaten aus der Zeit vor den
-    Konten (siehe die Nachtragung in main.py).
     """
     ids = [i for i in (ids or [])]
     if not ids:
@@ -217,7 +213,7 @@ async def _eigene_fragen(db: AsyncSession, user: User, ids) -> None:
     treffer = (await db.execute(select(Question.id).where(
         Question.id.in_(ids),
         Question.deleted_at.is_(None),
-        or_(Question.owner_id == user.id, Question.owner_id.is_(None)),
+        Question.owner_id == user.id,
     ))).scalars().all()
     fehlend = set(ids) - set(treffer)
     if fehlend:
@@ -445,22 +441,21 @@ async def eigener_ordner(db: AsyncSession, user_id: int, folder_id):
     if folder_id is None:
         return None
     f = await db.get(Folder, folder_id)
-    # Wie beim Altbestand ueberall sonst: ein Ordner ohne Besitzer gehoert allen.
-    if not f or (f.owner_id and f.owner_id != user_id):
+    if not f or f.owner_id != user_id:
         raise HTTPException(404, "Ordner nicht gefunden")
     return f.id
 
 
 async def ensure_set_access(db: AsyncSession, qs: QuestionSet, user_id: int):
     """403, wenn das Frageset einem fremden Ordner ODER (ordnerlos) einem fremden
-    Besitzer gehoert. Ordnerlose Sets ohne owner_id (Altbestand) bleiben zugelassen."""
+    Besitzer gehoert — auch „ohne Besitzer" ist fremd."""
     if qs is None:
         return
     if qs.folder_id is not None:
         folder = await db.get(Folder, qs.folder_id)
-        if folder and folder.owner_id and folder.owner_id != user_id:
+        if folder and folder.owner_id != user_id:
             raise HTTPException(403, "Kein Zugriff auf dieses Frageset")
-    elif qs.owner_id is not None and qs.owner_id != user_id:
+    elif qs.owner_id != user_id:
         raise HTTPException(403, "Kein Zugriff auf dieses Frageset")
 
 

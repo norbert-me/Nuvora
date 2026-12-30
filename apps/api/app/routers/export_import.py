@@ -160,7 +160,7 @@ async def export_class(class_id: int, user: User = Depends(get_current_user), db
     cls = result.scalar_one_or_none()
     if not cls:
         raise HTTPException(404)
-    if cls.owner_id and cls.owner_id != user.id:
+    if cls.owner_id != user.id:
         raise HTTPException(403, "Kein Zugriff auf diese Klasse")
     return {
         "type": "cardvote_class",
@@ -676,7 +676,7 @@ async def export_folder(folder_id: int, user: User = Depends(get_current_user), 
     folder = await db.get(Folder, folder_id)
     if not folder:
         raise HTTPException(404)
-    if folder.owner_id and folder.owner_id != user.id:
+    if folder.owner_id != user.id:
         raise HTTPException(403, "Kein Zugriff auf diesen Ordner")
     data = await _export_folder_recursive(folder_id, db)
     return {"type": "cardvote_folder", "version": 1, **data}
@@ -787,7 +787,7 @@ async def import_folder(body: dict, folder_id: Optional[int] = None, in_folder: 
         # Ohne diese Pruefung landete der Import im Ordner eines fremden Kontos
         # — oder in keinem, und der Fremdschluessel warf einen HTTP 500.
         ziel = await db.get(Folder, folder_id)
-        if not ziel or (ziel.owner_id and ziel.owner_id != user.id):
+        if not ziel or (ziel.owner_id != user.id):
             raise HTTPException(404, "Ordner nicht gefunden")
 
     daten = geprueft(ImportFolderBody, body, "Ordnerdatei")
@@ -1226,7 +1226,7 @@ async def class_student_pdf(class_id: int, card_id: int, user: User = Depends(ge
     school_class = await db.get(SchoolClass, class_id)
     if not school_class:
         raise HTTPException(404)
-    if school_class.owner_id and school_class.owner_id != user.id:
+    if school_class.owner_id != user.id:
         raise HTTPException(403, "Kein Zugriff auf diese Klasse")
 
     result = await db.execute(select(Student).where(Student.class_id == class_id, Student.card_id == card_id))

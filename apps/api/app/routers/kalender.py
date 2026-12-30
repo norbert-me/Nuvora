@@ -552,7 +552,7 @@ async def _release_matching_decks(db: AsyncSession, user: User, e: CalendarEntry
 
 
 async def _class_maps(db, user):
-    rows = (await db.execute(select(SchoolClass).where((SchoolClass.owner_id == user.id) | (SchoolClass.owner_id.is_(None))))).scalars().all()
+    rows = (await db.execute(select(SchoolClass).where(SchoolClass.owner_id == user.id))).scalars().all()
     id2name = {c.id: c.name for c in rows}
     # Zuordnung ueber den Namen NUR auf eigene Klassen: der Import haengte Eintraege
     # sonst an kontenlose Alt-Klassen, die mehreren Konten gemeinsam sind.

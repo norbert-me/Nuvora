@@ -22,9 +22,9 @@ async def _konto(s, mail, *module):
     return u
 
 
-# ── Besitzlose Zeilen: lesen ja, schreiben nein ─────────────────────────────
+# ── Besitzlose Zeilen: niemand, auch nicht lesen ────────────────────────────
 @pytest.mark.asyncio
-async def test_besitzlose_sitzung_und_frage_sind_nur_lesbar(s):
+async def test_besitzlose_sitzung_und_frage_gehoeren_niemandem(s):
     from app.routers import questions as Q, sessions as S
 
     u = await _konto(s, "schreib@t.de", "cardvote")
@@ -33,7 +33,9 @@ async def test_besitzlose_sitzung_und_frage_sind_nur_lesbar(s):
     s.add_all([sess, frage])
     await s.commit()
 
-    assert (await S.get_session(sess.id, user=u, db=s))["id"] == sess.id
+    with pytest.raises(HTTPException) as e:
+        await S.get_session(sess.id, user=u, db=s)
+    assert e.value.status_code == 403
     with pytest.raises(HTTPException) as e:
         await S.finish_session(sess.id, user=u, db=s)
     assert e.value.status_code == 403
