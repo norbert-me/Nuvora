@@ -280,7 +280,7 @@ eine Zeile ins Verzeichnis — nie mehr als Absatz in diese Datei. CLAUDE.md mus
 - Neue Paketnamen kommen nicht unbemerkt herein (Slopsquatting).
 - Fehler melden geht von überall — und das Protokoll ist inhaltsfrei.
 - Der Anhang einer Fehlermeldung darf Inhalte tragen — das Protokoll nicht.
-- Löschen kennt keine Nachsicht.
+- Eine Zeile ohne `owner_id` gehört niemandem.
 - Wer viel auf einmal wegnimmt, braucht vier Riegel.
 - Ein Rumpf, der Zeilen ENTFERNT, indem sie fehlen, braucht einen Deckel.
 - Die schwerere Tat braucht die höhere Hürde.
