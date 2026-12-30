@@ -21,10 +21,6 @@ CARDVOTE = Depends(modul_pflicht("cardvote"))
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"], dependencies=[CARDVOTE])
 
-# Das QR-Bild haengt bewusst nicht an der Schranke: der Browser laedt es per
-# <img src> und schickt dabei keinen Token mit.
-offen_router = APIRouter(prefix="/api/sessions", tags=["sessions"])
-
 
 class SessionCreate(BaseModel):
     name: str = ""
@@ -449,21 +445,13 @@ async def delete_session(session_id: int, user: User = Depends(get_current_user)
     await db.commit()
 
 
-@offen_router.get("/{session_id}/qr")
-async def get_session_qr(session_id: int, request: Request, db: AsyncSession = Depends(get_db)):
-    # Ohne Besitzpruefung, und das ist die benannte Ausnahme in
-    # `tests/test_modul_schranke.py`: das QR-Bild ist der Weg IN die Sitzung
-    # und wird gezeigt, bevor jemand angemeldet ist (ein `<img>` traegt keinen
-    # Token). Es gibt nur ein Bild her, keine Inhalte.
-    s = await db.get(Session, session_id)
-    if not s:
-        raise HTTPException(404)
-    # Wie jeder ausgeteilte Weg: er verstummt mit dem Modul. Sitzungsnummern
-    # sind fortlaufend — ohne das bestaetigte ein Bild die Existenz einer
-    # fremden Sitzung und trug ihren Code nach draussen.
-    from .modules import is_active   # lokal, wie oben
-    if s.owner_id and not await is_active(db, s.owner_id, "cardvote"):
-        raise HTTPException(404)
+@router.get("/{session_id}/qr")
+async def get_session_qr(session_id: int, request: Request, user: User = Depends(get_current_user),
+                         db: AsyncSession = Depends(get_db)):
+    # Das Bild traegt den Sitzungscode, und Sitzungsnummern sind fortlaufend:
+    # ohne Anmeldung liessen sich alle Codes durchzaehlen. Die Seite laedt es
+    # deshalb per `AuthImage` (mit Token) statt per blossem <img src>.
+    s = await nur_eigenes(db, Session, session_id, user, "Sitzung nicht gefunden", "Keine Berechtigung")
     import qrcode
     forwarded_host = request.headers.get("x-forwarded-host") or request.headers.get("host")
     scheme = request.headers.get("x-forwarded-proto", "https")

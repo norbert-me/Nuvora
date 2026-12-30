@@ -5,6 +5,7 @@ import {
   btnPrimary as btnPrimaryKern, btnSecondary as btnSecondaryKern, btnSmall,
 } from "../components/Icons.jsx";
 import Werkzeugleiste from "../components/Werkzeugleiste.jsx";
+import AuthImage from "../components/AuthImage.jsx";
 import { askPrompt } from "../core/dialog.jsx";
 import { useParams, useNavigate } from "react-router-dom";
 import Latex from "../components/Latex.jsx";
@@ -665,9 +666,8 @@ export default function Session() {
           {t("session.codeHint")}
         </p>
         <div style={{ marginBottom: 16 }}>
-          <img src={`${API}/sessions/${sessionId}/qr`} alt="QR Code"
-            style={{ width: 160, height: 160, borderRadius: CONTROL_R, border: "1px solid var(--border3)" }}
-            onError={(e) => { e.target.style.display = "none"; e.target.nextSibling.style.display = "none"; }} />
+          <AuthImage src={`${API}/sessions/${sessionId}/qr`} alt="QR Code" zoomable={false}
+            style={{ width: 160, height: 160, borderRadius: CONTROL_R, border: "1px solid var(--border3)" }} />
         </div>
         <p style={{ color: "var(--text2)", marginBottom: 24, fontSize: 16 }}>
           {t("session.countsLine", { q: questions.length, s: studentList.length })}

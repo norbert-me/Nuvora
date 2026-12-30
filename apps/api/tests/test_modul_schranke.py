@@ -19,8 +19,6 @@ from app.routers.modules import modul_pflicht
 # Routen, die bewusst ohne Modulschranke laufen — mit dem Grund dafuer.
 # Wer hier etwas eintraegt, trifft eine Entscheidung und schreibt sie auf.
 OFFEN = {
-    "/api/sessions/{session_id}/qr":
-        "Das QR-Bild laedt der Browser per <img src> und schickt keinen Token mit.",
     "/api/weak-topics":
         "Kern-Sicht (Kalender): fasst schwache Themen aller Module zusammen.",
     "/api/karten/classes/{class_id}/zugaenge.pdf":

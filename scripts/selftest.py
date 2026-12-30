@@ -472,7 +472,8 @@ def teste_sicherheit(api, b):
         anonym = Api(api.basis, debug=api.debug)
         offen = []
         for pfad in ("/api/classes", "/api/kurse", "/api/topics", "/api/noten/code-sessions",
-                     "/api/karten/classes/1/decks", "/api/trash", "/api/me/export"):
+                     "/api/karten/classes/1/decks", "/api/trash", "/api/me/export",
+                     "/api/sessions/1/qr"):
             status, _ = anonym.call("GET", pfad, roh=True)
             if status == 200:
                 offen.append(pfad)

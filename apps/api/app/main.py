@@ -185,7 +185,6 @@ app.add_middleware(
 
 app.include_router(questions.router)
 app.include_router(sessions.router)
-app.include_router(sessions.offen_router)
 app.include_router(results.router)
 app.include_router(results.kern_router)
 app.include_router(scan_image.router)
