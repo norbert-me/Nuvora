@@ -97,7 +97,8 @@ Module werden pro Lehrkraft aktiviert. Unter `/modules` eins auswählen, danach
 erscheint es in der Navigation. Dann unter `/kurse` einen Kurs mit ein paar
 Kindern anlegen (einzeln oder als Namensliste) — fast jedes Modul arbeitet darauf.
 
-(Beispielinhalte legt nur die **Registrierung** über `/login` an, nicht das
+(Beispielinhalte legt nur die **Registrierung** über `/login` an — erst nach
+Bestätigung der E-Mail —, nicht das
 Admin-Konto aus der `.env`. Lokal startet man also leer. Fertiges Material zum
 Importieren liegt in `examples/`.)
 

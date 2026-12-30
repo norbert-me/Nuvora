@@ -297,6 +297,7 @@ eine Zeile ins Verzeichnis — nie mehr als Absatz in diese Datei. CLAUDE.md mus
 - Besonders schützenswerte Daten
 - Echte Client-Adresse hinter dem Tunnel: nur `NUVORA_REAL_IP_FROM`.
 - Jede Route wird mit zwei Konten durchgespielt (`test_zwei_konten.py`).
+- Registrierung ist gedeckelt, Beispielinhalt erst nach Bestätigung.
 
 ### Betrieb, Deploy, Release, Proxy — [`docs/claude/betrieb-und-release.md`](docs/claude/betrieb-und-release.md)
 

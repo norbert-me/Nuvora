@@ -7,6 +7,7 @@ import os
 import secrets
 import time
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -15,7 +16,7 @@ from argon2 import PasswordHasher
 from argon2.low_level import Type as Argon2Type
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, field_validator
-from sqlalchemy import String, cast, delete, or_, select, update as sa_update
+from sqlalchemy import String, cast, delete, func, or_, select, update as sa_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..netz import client_ip as _client_ip
@@ -713,11 +714,50 @@ async def login(body: LoginBody, request: Request, db: AsyncSession = Depends(ge
     return {"token": _make_token(user.id, user.token_version), "user": _user_dict(user)}
 
 
+# Unbestaetigte Konten: hoechstens so viele. Das Limit je Adresse allein haelt kein
+# Skript mit vielen Adressen auf.
+MAX_UNBESTAETIGT = 100
+_SCHONFRIST = timedelta(hours=1)
+
+
+async def _unbestaetigte_deckeln(db: AsyncSession):
+    """Ist der Deckel erreicht, weichen die aeltesten unbestaetigten Konten — sonst
+    sperrte ein Skript die Registrierung fuer die vollen 14 Tage bis zum Aufraeumen.
+    Wer sich eben erst angemeldet hat, bleibt (Zeit zum Bestaetigen); sind alle so
+    frisch, gibt es voruebergehend keine neuen Anmeldungen."""
+    offen = User.email_verified.is_(False)
+    zuviel = (await db.execute(select(func.count()).select_from(User).where(offen))).scalar() - MAX_UNBESTAETIGT + 1
+    if zuviel <= 0:
+        return
+    alt = (await db.execute(select(User.id).where(offen, User.created_at < datetime.now(timezone.utc) - _SCHONFRIST)
+                            .order_by(User.created_at, User.id).limit(zuviel))).scalars().all()
+    if len(alt) < zuviel:
+        raise HTTPException(429, "Zu viele Registrierungen. Bitte später erneut versuchen.")
+    await db.execute(delete(User).where(User.id.in_(alt)))
+    await db.commit()
+
+
+async def _beispiele_anlegen(db: AsyncSession, user_id: int):
+    """Beispielinhalt: ein leeres Konto zeigt nicht, was das Werkzeug kann. Best-effort —
+    scheitert das, ist das Konto trotzdem gueltig; eine Anmeldung darf nicht an einer
+    Demo haengen. Erst fuer bestaetigte Konten, und nie ueber Vorhandenes."""
+    if (await db.execute(select(SchoolClass.id).where(SchoolClass.owner_id == user_id).limit(1))).first():
+        return
+    try:
+        await seed_new_account(db, user_id)
+    except Exception as e:
+        logger.warning("Beispielinhalt für %s konnte nicht angelegt werden: %s", user_id, e)
+        await db.rollback()
+
+
 @router.post("/register")
 async def register(body: RegisterBody, request: Request, db: AsyncSession = Depends(get_db)):
     # Anti-Spam: max. 10 Registrierungen pro IP in 10 Minuten
     rate_limit("register", client_ip(request), 10, 600, "Zu viele Registrierungen. Bitte später erneut versuchen.")
     email = body.email.lower().strip()
+    # VOR der Suche nach der Adresse: die Antwort darf nicht verraten, ob es sie gibt.
+    if not LOKAL:
+        await _unbestaetigte_deckeln(db)
     result = await db.execute(select(User).where(User.email_idx == suchwert(email)))
     vorhanden = result.scalar_one_or_none()
     if vorhanden:
@@ -753,14 +793,9 @@ async def register(body: RegisterBody, request: Request, db: AsyncSession = Depe
     await db.commit()
     await db.refresh(user)
 
-    # Beispielinhalt anlegen: ein leeres Konto zeigt nicht, was das Werkzeug
-    # kann. Best-effort — scheitert das, ist das Konto trotzdem gueltig; eine
-    # Registrierung darf nicht an einer Demo haengen.
-    try:
-        await seed_new_account(db, user.id)
-    except Exception as e:
-        logger.warning("Beispielinhalt für %s konnte nicht angelegt werden: %s", user.id, e)
-        await db.rollback()
+    # Lokale Installation: keine Bestaetigung, also Beispiele sofort (sonst in verify_email).
+    if LOKAL:
+        await _beispiele_anlegen(db, user.id)
 
     # Bestätigungs-Mail (best-effort). Login erst nach Bestätigung möglich.
     # Lokale Installation: kein Mailserver, das Konto gilt sofort als bestaetigt.
@@ -905,6 +940,7 @@ async def verify_email(body: VerifyEmailBody, request: Request, db: AsyncSession
     if not user.email_verified:
         user.email_verified = True
         await db.commit()
+        await _beispiele_anlegen(db, user.id)
     return {"ok": True}
 
 
