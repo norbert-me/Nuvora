@@ -164,7 +164,8 @@ async def test_ausspielen_legt_eintraege_auf_die_unterrichtsstunden(s):
     # Ein zweites Mal: die belegten Stunden zaehlen nicht als frei.
     erg2 = await R.ausspielen(r.id, R.AusspielenIn(kurs_id=k.id, ab=ab, stunden=[
         (await R.lesen(r.id, user=u, db=s)).stunden[0].id]), user=u, db=s)
-    spaeter = (await s.execute(select(CalendarEntry).where(CalendarEntry.title == "Kuerzen"))).scalars().all()
+    # Titel liegt verschluesselt — gefiltert wird nach dem Lesen.
+    spaeter = [e for e in (await s.execute(select(CalendarEntry))).scalars() if e.title == "Kuerzen"]
     assert erg2["angelegt"] == 1 and len({(e.date, e.period) for e in spaeter}) == 2
 
 

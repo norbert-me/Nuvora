@@ -189,7 +189,8 @@ async def liste(person_id: Optional[int] = None, user: User = Depends(require_mo
          .where(Foerderplan.owner_id == user.id, Person.deleted_at.is_(None)))
     if person_id:
         q = q.where(Foerderplan.person_id == person_id)
-    zeilen = (await db.execute(q.order_by(Person.name, Foerderplan.id))).all()
+    # Der Name liegt verschluesselt: sortiert wird erst nach dem Lesen.
+    zeilen = sorted((await db.execute(q)).all(), key=lambda z: (z[1].casefold(), z[0].id))
     return [_out(pl, name, False) for pl, name in zeilen]
 
 
@@ -227,10 +228,9 @@ async def hinweise(kurs_id: int, user: User = Depends(require_module), db: Async
     if not pids:
         return []
     q = (select(Foerderplan, Person.name).join(Person, Person.id == Foerderplan.person_id)
-         .where(Foerderplan.owner_id == user.id, Foerderplan.person_id.in_(pids), Person.deleted_at.is_(None))
-         .order_by(Person.name, Foerderplan.id))
+         .where(Foerderplan.owner_id == user.id, Foerderplan.person_id.in_(pids), Person.deleted_at.is_(None)))
     juengste = {}
-    for pl, name in (await db.execute(q)).all():
+    for pl, name in sorted((await db.execute(q)).all(), key=lambda z: (z[1].casefold(), z[0].id)):
         juengste[(pl.person_id, pl.art, pl.fach or "")] = (pl, name)
     out = []
     for pl, name in juengste.values():

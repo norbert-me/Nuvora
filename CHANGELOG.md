@@ -25,6 +25,7 @@ Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweima
 - **Sicherheit:** Office- und PDF-Dateien wandelt ein eigener Container ohne Zugangsdaten, Daten und Internet.
 - **Sicherheit:** Der Umwandlungs-Container hat gar kein Netz mehr und räumt nach jeder Datei auf.
 - **Sicherheit:** Auf dem Server erreichen die Container weder Router, Heimnetz noch den Server selbst.
+- **Datenschutz:** Dateiablage, Termine, Sitzpläne, Tafeln und Notizen liegen jetzt verschlüsselt; Förderplan- und Nachteilsausgleich-Liste sind wieder nach Namen sortiert.
 
 ## 5.0.0 — 25.12.2026
 

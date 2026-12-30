@@ -236,7 +236,8 @@ async def liste(person_id: Optional[int] = None, user: User = Depends(require_mo
          .where(NtaVerfahren.owner_id == user.id, Person.deleted_at.is_(None)))
     if person_id:
         q = q.where(NtaVerfahren.person_id == person_id)
-    zeilen = (await db.execute(q.order_by(Person.name, NtaVerfahren.id))).all()
+    # Der Name liegt verschluesselt: sortiert wird erst nach dem Lesen.
+    zeilen = sorted((await db.execute(q)).all(), key=lambda z: (z[1].casefold(), z[0].id))
     # Die Geltung endet von selbst: ein gewaehrter NTA, dessen „bis“ verstrichen ist, steht sonst
     # weiter als Massnahme am Kind und am Klassenarbeitstermin, bis jemand ihn von Hand beendet.
     heute = schul_datum(jetzt())

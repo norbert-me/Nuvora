@@ -787,7 +787,7 @@ class LearningLadder(Base):
         ForeignKey("topics.id", ondelete="SET NULL"), nullable=True, index=True
     )
     position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    notizen: Mapped[str] = mapped_column(Text, default="", server_default="")
+    notizen: Mapped[str] = mapped_column(EncStr("learning_ladders.notizen"), default="", server_default="")
     # Aufgaben je Schueler: [{"student_id": 12, "exercise_ids": [3, 7, 9]}, ...]
     # Bewusst JSON statt eigener Tabelle: die Liste wird immer als Ganzes
     # gelesen und geschrieben, nie einzeln abgefragt.
@@ -970,8 +970,8 @@ class CalendarEntry(Versioniert, Base):
     # INKLUSIV und leer bei allem Eintaegigen. Ein mehrtaegiger Termin ist
     # immer ganztaegig: eine Uhrzeit gilt fuer einen Tag, nicht fuer fuenf.
     end_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
-    title: Mapped[str] = mapped_column(String(200), default="", server_default="")
-    notes: Mapped[str] = mapped_column(Text, default="", server_default="")
+    title: Mapped[str] = mapped_column(EncStr("calendar_entries.title"), default="", server_default="")
+    notes: Mapped[str] = mapped_column(EncStr("calendar_entries.notes"), default="", server_default="")
     topic_id: Mapped[Optional[int]] = mapped_column(ForeignKey("topics.id", ondelete="SET NULL"), nullable=True, index=True)
     # Optionaler Unterrichtseinstieg/Methode aus dem Modul Methoden (Regel 3:
     # ON DELETE SET NULL, der Eintrag bleibt ohne die Methode nutzbar).
@@ -1119,8 +1119,8 @@ class SeatingPlan(Base):
     # in Info. kurs_id NULL = Klasse ohne Kurs (Fallback auf class_id).
     kurs_id: Mapped[Optional[int]] = mapped_column(ForeignKey("kurse.id", ondelete="CASCADE"), nullable=True, index=True)
     # Mehrere Plaene je Kurs (Klassenraum, Computerraum …): der Name unterscheidet sie. Leer = der erste/alte Plan.
-    name: Mapped[str] = mapped_column(String(80), default="", server_default="")
-    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    name: Mapped[str] = mapped_column(EncStr("seating_plans.name"), default="", server_default="")
+    data: Mapped[dict] = mapped_column(EncJSON("seating_plans.data"), default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -1185,13 +1185,13 @@ class ExamDate(Base):
     class_id: Mapped[Optional[int]] = mapped_column(ForeignKey("school_classes.id", ondelete="CASCADE"), nullable=True, index=True)
     kurs_id: Mapped[Optional[int]] = mapped_column(ForeignKey("kurse.id", ondelete="SET NULL"), nullable=True, index=True)
     date: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
-    title: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    title: Mapped[str] = mapped_column(EncStr("exam_dates.title"), default="", server_default="")
     # Optional an eine Stunde des Tages gebunden (Stundennummer). NULL = ganztägig.
     period: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     # Freie Notiz zum Termin ("Zweitkorrektur bis Freitag", "Ersatztermin für
     # Lena"). Der Titel ist die Bezeichnung der Arbeit und bleibt kurz; alles,
     # was man sich zum Termin merkt, hat sonst keinen Ort.
-    notiz: Mapped[str] = mapped_column(Text, default="", server_default="")
+    notiz: Mapped[str] = mapped_column(EncStr("exam_dates.notiz"), default="", server_default="")
     # Findet die Arbeit STATT des Unterrichts statt? Der Ausfall selbst ist und
     # bleibt ein `SlotCancellation` (eine Bauform fuer „entfaellt"); hier steht
     # nur die ENTSCHEIDUNG, damit die Maske sie beim naechsten Oeffnen zeigt.
@@ -1305,7 +1305,7 @@ class TimetableSlot(Base):
     # den Inhalt (eine Fach-Klasse), kurs_id haelt fest, WELCHER Kurs gemeint war
     # (eine Klasse kann in mehreren Kursen liegen — sonst raet die Anzeige).
     kurs_id: Mapped[Optional[int]] = mapped_column(ForeignKey("kurse.id", ondelete="SET NULL"), nullable=True, index=True)
-    title: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    title: Mapped[str] = mapped_column(EncStr("timetable_slots.title"), default="", server_default="")
     topic_id: Mapped[Optional[int]] = mapped_column(ForeignKey("topics.id", ondelete="SET NULL"), nullable=True, index=True)
     # Raum NUR fuer diese eine Stunde. Leer heisst „der Raum des Kurses"
     # (kurse.raum) — der Normalfall ist ein Stammraum, die Ausnahme die eine
@@ -1361,9 +1361,9 @@ class ExternalEventArchive(Base):
     end_date: Mapped[Optional[PyDate]] = mapped_column(Date, nullable=True)
     time: Mapped[str] = mapped_column(String(5), default="", server_default="")
     endtime: Mapped[str] = mapped_column(String(5), default="", server_default="")
-    title: Mapped[str] = mapped_column(String(200), default="", server_default="")
-    location: Mapped[str] = mapped_column(String(200), default="", server_default="")
-    description: Mapped[str] = mapped_column(Text, default="", server_default="")
+    title: Mapped[str] = mapped_column(EncStr("external_event_archive.title"), default="", server_default="")
+    location: Mapped[str] = mapped_column(EncStr("external_event_archive.location"), default="", server_default="")
+    description: Mapped[str] = mapped_column(EncStr("external_event_archive.description"), default="", server_default="")
     # Fingerabdruck des Inhalts: nur Geaendertes wird neu geschrieben.
     sig: Mapped[str] = mapped_column(String(32), default="", server_default="")
     archived_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -1414,7 +1414,7 @@ class PlanWeek(Base):
     # Freie Beschriftung, z.B. "Woche 12" oder "17.–21. März".
     label: Mapped[str] = mapped_column(String(120), default="", server_default="")
     position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    notiz: Mapped[str] = mapped_column(Text, default="", server_default="")
+    notiz: Mapped[str] = mapped_column(EncStr("plan_weeks.notiz"), default="", server_default="")
     # Test am Ende der Woche geschrieben? Spaeter kann CardVote das fuellen.
     test_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -1801,8 +1801,8 @@ class ReiheStunde(Base):
     dauer: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     topic_id: Mapped[Optional[int]] = mapped_column(ForeignKey("topics.id", ondelete="SET NULL"), nullable=True, index=True)
     topic_ids: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
-    notizen: Mapped[str] = mapped_column(Text, default="", server_default="")
-    naechstes_mal: Mapped[str] = mapped_column(Text, default="", server_default="")
+    notizen: Mapped[str] = mapped_column(EncStr("reihen_stunden.notizen"), default="", server_default="")
+    naechstes_mal: Mapped[str] = mapped_column(EncStr("reihen_stunden.naechstes_mal"), default="", server_default="")
     verlaufsplan: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
     cardvote_set_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     karten_deck_ids: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
@@ -1838,7 +1838,7 @@ class Material(Base):
     # sucht niemand, welche der vier PDFs der Erwartungshorizont war. Mehrere je
     # Rolle bleiben moeglich (A- und B-Gruppe).
     rolle: Mapped[str] = mapped_column(String(20), default="", server_default="")
-    filename: Mapped[str] = mapped_column(String(255))
+    filename: Mapped[str] = mapped_column(EncStr("materials.filename"))
     mime: Mapped[str] = mapped_column(String(120), default="", server_default="")
     size: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Inhaltsadresse: gleiche Bytes werden nicht zweimal abgelegt. Wird beim
@@ -1851,13 +1851,13 @@ class Material(Base):
     # Rueckfall. Die Bytes selbst faellt kein Datenbank-Trigger an.
     quelle_id: Mapped[Optional[int]] = mapped_column(ForeignKey("materials.id", ondelete="SET NULL"), nullable=True, index=True)
     # Nullable, weil Zeiger-Zeilen keine eigenen Bytes tragen.
-    data: Mapped[Optional[bytes]] = mapped_column(LargeBinary, nullable=True)
+    data: Mapped[Optional[bytes]] = mapped_column(EncBytes("materials.data"), nullable=True)
     # Abgeleitete PDF-Fassung von Office-Dateien (docx/xlsx/pptx/odt …). Der
     # Browser kann Office nicht anzeigen; ohne diese Umwandlung bliebe nur der
     # Download. Wird beim ersten Ansehen einmalig erzeugt und dann behalten —
     # die Umwandlung kostet Sekunden, das Nachschlagen soll sie nicht kosten.
     # deferred: Listen-Abfragen sollen den Blob nicht mitschleppen.
-    pdf_data: Mapped[Optional[bytes]] = mapped_column(LargeBinary, nullable=True, deferred=True)
+    pdf_data: Mapped[Optional[bytes]] = mapped_column(EncBytes("materials.pdf_data"), nullable=True, deferred=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -2037,7 +2037,7 @@ class TafelBoard(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(120), default="", server_default="")
-    items: Mapped[Optional[dict]] = mapped_column(JSON, default=None)
+    items: Mapped[Optional[dict]] = mapped_column(EncJSON("tafel_boards.items"), default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -2072,9 +2072,9 @@ class BugReport(Base):
     # Beides nur, wenn der Melder es freigegeben hat (Haekchen im Dialog).
     umgebung: Mapped[str] = mapped_column(Text, default="", server_default="")
     log: Mapped[str] = mapped_column(Text, default="", server_default="")
-    anhang_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    anhang_name: Mapped[str] = mapped_column(EncStr("bug_reports.anhang_name"), default="", server_default="")
     anhang_typ: Mapped[str] = mapped_column(String(100), default="", server_default="")
-    anhang: Mapped[Optional[bytes]] = mapped_column(LargeBinary, nullable=True, deferred=True)
+    anhang: Mapped[Optional[bytes]] = mapped_column(EncBytes("bug_reports.anhang"), nullable=True, deferred=True)
     erledigt: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
 
@@ -2093,6 +2093,6 @@ class BugReportAnhang(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     report_id: Mapped[int] = mapped_column(ForeignKey("bug_reports.id", ondelete="CASCADE"), index=True)
     position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    name: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    name: Mapped[str] = mapped_column(EncStr("bug_report_anhaenge.name"), default="", server_default="")
     typ: Mapped[str] = mapped_column(String(100), default="", server_default="")
-    daten: Mapped[Optional[bytes]] = mapped_column(LargeBinary, nullable=True, deferred=True)
+    daten: Mapped[Optional[bytes]] = mapped_column(EncBytes("bug_report_anhaenge.daten"), nullable=True, deferred=True)
