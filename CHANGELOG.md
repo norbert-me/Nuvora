@@ -14,21 +14,17 @@ dünner ausfällt als die der Zwischenschritte. Das war falsch: „Neu in 4.3.0"
 muss aufzählen, was in 4.3.0 neu ist. Wer 4.1.x übersprungen hat, findet die
 Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweimal.
 
-## Noch nicht veröffentlicht
+## 5.0.1 — 30.12.2026
 
-- **Sicherheit:** Rate-Limits gelten auch hinter Cloudflare Tunnel je Besucher (`NUVORA_REAL_IP_FROM`); Port-Bindung mit `NUVORA_BIND`.
-- **Sicherheit:** QR-Bild einer Sitzung nur noch angemeldet; fremde Kurse in Notenbuch-Abschnitten, Quartalsstrichen und Import werden abgewiesen.
-- **Sicherheit:** Datensätze ohne Besitzer sieht niemand mehr; der Start ordnet sie zu.
-- **Sicherheit:** Beispielinhalt erst nach bestätigter E-Mail; unbestätigte Konten sind gedeckelt.
-- **Behoben:** Excel-Export eines Quiz; beim Fortsetzen erscheint wieder dieselbe Fragenreihenfolge.
 - **Gutachten:** Textbausteine zum Zusammenklicken, je Punkt in fünf Notenstufen; Hinweis, wenn das Gesamturteil nicht zu den Einzelpunkten passt.
-- **Datenschutz:** Namen beim Code-Detektiv und in der Ausleihe sowie überschriebene Noten liegen jetzt verschlüsselt.
-- **Sicherheit:** Office- und PDF-Dateien wandelt ein eigener Container ohne Zugangsdaten, Daten und Internet.
-- **Sicherheit:** Der Umwandlungs-Container hat gar kein Netz mehr und räumt nach jeder Datei auf.
+- **Datenschutz:** Dateiablage, Termine, Sitzpläne, Tafeln, Notizen, Namen beim Code-Detektiv und in der Ausleihe sowie überschriebene Noten liegen jetzt verschlüsselt.
+- **Sicherheit:** Office- und PDF-Dateien wandelt ein eigener Container ohne Netz, Zugangsdaten und Daten.
 - **Sicherheit:** Auf dem Server erreichen die Container weder Router, Heimnetz noch den Server selbst.
-- **Datenschutz:** Dateiablage, Termine, Sitzpläne, Tafeln und Notizen liegen jetzt verschlüsselt; Förderplan- und Nachteilsausgleich-Liste sind wieder nach Namen sortiert.
+- **Sicherheit:** Anmeldebremsen gelten auch hinter Cloudflare Tunnel je Besucher; der Port lässt sich an eine Adresse binden.
+- **Sicherheit:** QR-Bild einer Sitzung nur noch angemeldet; fremde Kurse in Notenbuch-Abschnitten, Quartalsstrichen und Import werden abgewiesen.
+- **Sicherheit:** Datensätze ohne Besitzer sieht niemand mehr; Beispielinhalt erst nach bestätigter E-Mail, unbestätigte Konten sind gedeckelt.
+- **Behoben:** Excel-Export eines Quiz; beim Fortsetzen erscheint wieder dieselbe Fragenreihenfolge; Förderplan- und Nachteilsausgleich-Liste sind nach Namen sortiert.
 - **Beim Aktualisieren ohne `deploy.sh`:** vorher einmal `docker compose down` (ohne `-v`), weil das Netz neu angelegt wird.
-- **Betrieb:** `NUVORA_REAL_IP_FROM=gateway` für Tunnel über `127.0.0.1`; Selbsttest mit `SELFTEST_URL=tunnel` durch SSH.
 
 ## 5.0.0 — 25.12.2026
 
