@@ -950,7 +950,7 @@ class GradeOverride(Base):
     )
     # Halbjahr der Endnote (nur relevant, wenn section_id NULL ist).
     term: Mapped[str] = mapped_column(String(8), default="1", server_default="1")
-    value: Mapped[float] = mapped_column(nullable=False)
+    value: Mapped[float] = mapped_column(EncFloat("grade_overrides.value"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -1072,8 +1072,8 @@ class CodeSession(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     code: Mapped[str] = mapped_column(String(8), unique=True, index=True)
     puzzles: Mapped[list] = mapped_column(JSON, default=list)   # Schnappschuss der Raetselobjekte
-    players: Mapped[list] = mapped_column(JSON, default=list)   # [{name, joinedAt}]
-    results: Mapped[list] = mapped_column(JSON, default=list)   # [{playerName,puzzleId,solved,attempts,time}]
+    players: Mapped[list] = mapped_column(EncJSON("code_sessions.players"), default=list)   # [{name, joinedAt}]
+    results: Mapped[list] = mapped_column(EncJSON("code_sessions.results"), default=list)   # [{playerName,puzzleId,solved,attempts,time}]
     started: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     ended: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # WANN beendet: die Aufraeumung loescht eine beendete Sitzung nach einem Tag.
@@ -1167,7 +1167,7 @@ class MaterialLoan(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     item_id: Mapped[int] = mapped_column(ForeignKey("material_items.id", ondelete="CASCADE"), index=True)
     student_id: Mapped[Optional[int]] = mapped_column(ForeignKey("students.id", ondelete="SET NULL"), nullable=True)
-    borrower: Mapped[str] = mapped_column(String(160), default="", server_default="")  # Anzeigename
+    borrower: Mapped[str] = mapped_column(EncStr("material_loans.borrower"), default="", server_default="")  # Anzeigename
     out_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     returned_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 

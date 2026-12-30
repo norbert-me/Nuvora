@@ -21,6 +21,7 @@ Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweima
 - **Sicherheit:** Datensätze ohne Besitzer sieht niemand mehr; der Start ordnet sie zu.
 - **Sicherheit:** Beispielinhalt erst nach bestätigter E-Mail; unbestätigte Konten sind gedeckelt.
 - **Behoben:** Excel-Export eines Quiz; beim Fortsetzen erscheint wieder dieselbe Fragenreihenfolge.
+- **Datenschutz:** Namen beim Code-Detektiv und in der Ausleihe sowie überschriebene Noten liegen jetzt verschlüsselt.
 
 ## 5.0.0 — 25.12.2026
 
