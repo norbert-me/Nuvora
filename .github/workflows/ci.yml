@@ -103,3 +103,4 @@ jobs:
           docker run --rm --add-host api:127.0.0.1 --add-host web:127.0.0.1 \
             -v "$PWD/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
             "$(docker compose config --images | grep nginx)" nginx -t
+          ./scripts/test-realip.sh

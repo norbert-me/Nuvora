@@ -105,6 +105,11 @@ set_always SITE_URL "$site"
 [ -n "${dsk_wechsel:-}" ] && set_always NUVORA_DATENSCHLUESSEL "$dsk_wechsel"
 [ -n "${dsk_alt:-}" ] && set_always NUVORA_DATENSCHLUESSEL_ALT "$dsk_alt"
 
+# Netz hinter Cloudflare Tunnel: nur schreiben, wenn .deploy.env etwas nennt —
+# sonst bliebe ein von Hand auf dem Server gesetzter Wert nicht stehen.
+[ -n "${realip:-}" ] && set_always NUVORA_REAL_IP_FROM "$realip"
+[ -n "${bind:-}" ] && set_always NUVORA_BIND "$bind"
+
 # Marker: ab jetzt gilt diese Installation als eingerichtet (siehe oben).
 [ -f .env-eingerichtet ] || : > .env-eingerichtet
 

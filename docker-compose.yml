@@ -129,6 +129,16 @@ services:
     image: nginx:alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
     restart: unless-stopped
     logging: *logs
+    environment:
+      # Adressen (durch Leerzeichen getrennt), deren CF-Connecting-IP geglaubt
+      # wird — siehe nginx.conf. Nie ein ganzes Heimnetz.
+      NUVORA_REAL_IP_FROM: ${NUVORA_REAL_IP_FROM:-}
+    command:
+      - /bin/sh
+      - -c
+      - |
+        for a in $$NUVORA_REAL_IP_FROM; do echo "set_real_ip_from $$a;"; done > /etc/nginx/conf.d/00-realip.conf
+        exec nginx -g 'daemon off;'
     ports:
       # NUVORA_BIND="127.0.0.1:" (MIT Doppelpunkt) bindet nur lokal — richtig,
       # wenn ein Proxy auf demselben Rechner davorsteht. Leer (Vorgabe) heisst

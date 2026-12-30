@@ -295,6 +295,7 @@ eine Zeile ins Verzeichnis — nie mehr als Absatz in diese Datei. CLAUDE.md mus
 - Fehlermeldungen verfallen nach 180 Tagen
 - Ein Verschlüsselungsverfahren, und der Schlüssel lässt sich wechseln
 - Besonders schützenswerte Daten
+- Echte Client-Adresse hinter dem Tunnel: nur `NUVORA_REAL_IP_FROM`.
 
 ### Betrieb, Deploy, Release, Proxy — [`docs/claude/betrieb-und-release.md`](docs/claude/betrieb-und-release.md)
 

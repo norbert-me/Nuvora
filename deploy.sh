@@ -381,6 +381,8 @@ selftest='$SELFTEST_TOKEN'
 dsk='$DATENSCHLUESSEL'
 dsk_wechsel='$DSK_WECHSEL'
 dsk_alt='$DSK_ALT'
+realip='${NUVORA_REAL_IP_FROM:-}'
+bind='${NUVORA_BIND:-}'
 $(cat "$DIR/scripts/ensure-env.sh")
 REMOTE
 )
