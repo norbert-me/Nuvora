@@ -599,9 +599,15 @@ ssh "$SERVER" "cd '$REMOTE_DIR' && docker compose ps; echo '--- api log (letzte 
 
 PORT="${PORT:-8080}"
 schritt "Health-Checks (Port $PORT)"
-CV=$(ssh "$SERVER" "curl -s -o /dev/null -w '%{http_code}' http://localhost:$PORT/api/health" || echo "000")
+# Gefragt wird dort, wo der Proxy wirklich lauscht: mit NUVORA_BIND haengt er an
+# EINER Adresse, und localhost antwortet dann nicht (000 bei gesundem Server).
+# Compose nennt die Adresse selbst; ohne Antwort bleibt es bei localhost.
+ADRESSE=$(ssh "$SERVER" "cd '$REMOTE_DIR' && docker compose port proxy 80" 2>/dev/null | head -n 1 || true)
+ADRESSE="${ADRESSE:-localhost:$PORT}"
+ADRESSE="${ADRESSE/#0.0.0.0:/localhost:}"
+CV=$(ssh "$SERVER" "curl -s -o /dev/null -w '%{http_code}' 'http://$ADRESSE/api/health'" || echo "000")
 # Lernpfad ist ins Web eingebaut: seine Statik kommt vom web-Container (/lp/).
-LP=$(ssh "$SERVER" "curl -s -o /dev/null -w '%{http_code}' http://localhost:$PORT/lp/index.html" || echo "000")
+LP=$(ssh "$SERVER" "curl -s -o /dev/null -w '%{http_code}' 'http://$ADRESSE/lp/index.html'" || echo "000")
 echo "  /api/health  -> $CV   (Nuvora-Kern)"
 echo "  /lp/         -> $LP   (Lernpfad-Statik im web)"
 
