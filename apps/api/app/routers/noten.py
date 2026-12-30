@@ -34,7 +34,7 @@ from ..schueler import roster_klasse, roster_kurs as _kanon_kurs
 from ..kurslabel import kurs_label
 from ..importe import geprueft
 from ..models import (
-    GradeCategory, GradeEntry, GradeSection, GradeOverride, QuartalDatum,
+    Kurs, GradeCategory, GradeEntry, GradeSection, GradeOverride, QuartalDatum,
     Session as TestSession, SchoolClass, Student, User, CodeSession, WorkAnalysis, QuestionSet,
 )
 from .auth import rate_limit
@@ -199,6 +199,12 @@ async def kurs_students(class_id: int, user: User = Depends(require_module), db:
     return [_person(s) for s in await _kurs_roster(db, user, class_id)]
 
 
+async def _eigener_kurs(db, user, kurs_id):
+    """Eine `kurs_id` aus der Anfrage ist eine fremde ID wie jede andere — ungeprueft
+    geschrieben haengte sie eine eigene Zeile an den Kurs eines anderen Kontos."""
+    await gehoert_optional(db, Kurs, kurs_id, user.id, pflicht=True, name="Kurs nicht gefunden")
+
+
 def _sec_kurs_where(user, class_id, kurs_id):
     """Abschnitte haengen am Kurs (Fach); Fallback Klasse ohne Kurs.
 
@@ -230,6 +236,7 @@ async def list_sections(class_id: int, term: str = "1", kurs_id: Optional[int] =
 async def create_section(class_id: int, body: SectionIn, term: str = "1", kurs_id: Optional[int] = None, user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
     rate_limit("noten_sec", f"u{user.id}", 100, 60, "Zu viele Abschnitte in kurzer Zeit. Bitte kurz warten.")
     await _owned_class(db, user, class_id)
+    await _eigener_kurs(db, user, kurs_id)
     sec = GradeSection(**body.model_dump(), term=term, class_id=class_id, kurs_id=kurs_id, owner_id=user.id)
     db.add(sec)
     await db.commit()
@@ -293,6 +300,7 @@ async def set_quartalsstrich(class_id: int, body: StrichIn, term: str = "1", kur
                              user: User = Depends(require_module), db: AsyncSession = Depends(get_db)):
     """Einen Strich an einem Datum setzen (gleicher Tag zweimal = einmal). Gibt die neue Liste zurück."""
     await _owned_class(db, user, class_id)
+    await _eigener_kurs(db, user, kurs_id)
     tag = _tag(body.datum)
     schon = (await db.execute(select(QuartalDatum).where(
         *_strich_filter(class_id, term, kurs_id, user), QuartalDatum.datum == tag))).first()
@@ -1737,6 +1745,7 @@ async def import_noten(class_id: int, body: dict, term: str = "1", kurs_id: Opti
         raise HTTPException(400, "Falsches Dateiformat")
     daten = geprueft(NotenImport, body, "Notendatei")
     await _owned_class(db, user, class_id)
+    await _eigener_kurs(db, user, kurs_id)
     students = await _kurs_roster(db, user, class_id, kurs_id)
     card2sid = {s.card_id: s.id for s in students}
     # Abschnitte + Spalten neu anlegen, Index -> neue ID merken.

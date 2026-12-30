@@ -174,24 +174,6 @@ async def export_class(class_id: int, user: User = Depends(get_current_user), db
     }
 
 
-@router.get("/export/question-set/{set_id}", dependencies=[CARDVOTE])
-async def export_question_set(set_id: int, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    qs = await db.get(QuestionSet, set_id)
-    if not qs:
-        raise HTTPException(404)
-    await ensure_set_access(db, qs, user.id)
-    result = await db.execute(
-        select(QuestionSetItem)
-        .options(selectinload(QuestionSetItem.question))
-        .where(QuestionSetItem.question_set_id == set_id)
-        .order_by(QuestionSetItem.position)
-    )
-    items = result.scalars().all()
-    return quiz_schnappschuss(qs, items)
-
-
-# --- Excel template for class import ---
-
 @router.get("/import/class-template.xlsx")
 async def class_xlsx_template():
     from openpyxl.styles import Alignment
@@ -413,6 +395,27 @@ async def export_question_set_xlsx(set_id: int, user: User = Depends(get_current
 
 
 # --- Excel template for question set import ---
+
+
+# Steht bewusst NACH der .xlsx-Route: {set_id} passt sonst auch auf „5.xlsx“ (422).
+@router.get("/export/question-set/{set_id}", dependencies=[CARDVOTE])
+async def export_question_set(set_id: int, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    qs = await db.get(QuestionSet, set_id)
+    if not qs:
+        raise HTTPException(404)
+    await ensure_set_access(db, qs, user.id)
+    result = await db.execute(
+        select(QuestionSetItem)
+        .options(selectinload(QuestionSetItem.question))
+        .where(QuestionSetItem.question_set_id == set_id)
+        .order_by(QuestionSetItem.position)
+    )
+    items = result.scalars().all()
+    return quiz_schnappschuss(qs, items)
+
+
+# --- Excel template for class import ---
+
 
 @router.get("/import/questions-template.xlsx", dependencies=[CARDVOTE])
 async def questions_xlsx_template():

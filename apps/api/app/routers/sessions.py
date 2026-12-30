@@ -1,7 +1,7 @@
 import io
 from typing import Literal, Dict, List, Optional, Union
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, RootModel, field_validator
 from sqlalchemy import select, or_, func as sa_func
@@ -189,7 +189,7 @@ class QuestionLayoutIn(RootModel[List[dict]]):
 
 
 @router.put("/{session_id}/question-layout")
-async def save_question_layout(session_id: int, body: list, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def save_question_layout(session_id: int, body: list = Body(), user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     """Merkt die gezeigte Reihenfolge, damit „Fortsetzen“ dieselbe zeigt."""
     s = await nur_eigenes(db, Session, session_id, user)
     s.question_layout = geprueft(QuestionLayoutIn, body, "Reihenfolge").model_dump()
