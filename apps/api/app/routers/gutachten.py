@@ -46,7 +46,7 @@ def _daten(roh: dict) -> dict:
         raise HTTPException(400, f"Höchstens {MAX_ABSCHNITTE} Abschnitte")
     return {
         "name": name, "fach": _t(roh.get("fach"), 80), "verfasser": _t(roh.get("verfasser")),
-        "schule": _t(roh.get("schule")),
+        "schule": _t(roh.get("schule")), "anrede": _t(roh.get("anrede")),
         "von": _datum(roh.get("von")), "bis": _datum(roh.get("bis")),
         "abschnitte": [{"titel": _t(a.get("titel")), "text": _t(a.get("text"), 8000)}
                        for a in abschnitte if isinstance(a, dict)],
@@ -58,6 +58,7 @@ class GutachtenIn(BaseModel):
     fach: str = ""
     verfasser: str = ""
     schule: str = ""
+    anrede: str = ""
     von: str = ""
     bis: str = ""
     abschnitte: List[dict] = []

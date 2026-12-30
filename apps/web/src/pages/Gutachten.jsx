@@ -5,11 +5,12 @@ import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   AddButton, COLORS as C, DialogKopf, Icon, ICONS, Modal, btnSecondary, btnSmall, cardStyle, iconBtn,
-  inputStyle, pageApp, pageTitle, toolbarBtnPrimary,
+  Segment, inputStyle, pageApp, pageTitle, segmentBtn, toolbarBtnPrimary,
 } from "../components/Icons.jsx";
 import AutoTextarea from "../components/AutoTextarea.jsx";
 import Speicherleiste, { useEntwurf } from "../components/Speichern.jsx";
 import { askConfirm } from "../core/dialog.jsx";
+import { BEREICHE, STUFEN, bild, setze, stufeIm } from "../core/gutachtenBausteine.js";
 import { alsJson, hol, pruefeAntwort, sende } from "../core/melden.js";
 import { useLanguage } from "../i18n/index.jsx";
 
@@ -83,6 +84,9 @@ function Editor({ gutachten, zurueck, t }) {
   const w = e.wert;
   const setz = (teil) => e.setz({ ...w, ...teil });
   const teil = (i, x) => setz({ abschnitte: w.abschnitte.map((a, k) => (k === i ? { ...a, ...x } : a)) });
+  const [baukasten, setBaukasten] = useState(null); // Index des Abschnitts, in den eingefuegt wird
+  const name = w.anrede?.trim() || w.name;
+  const urteil = bild(w.abschnitte, name);
   useEffect(() => {
     if (!druck) return undefined;
     const h = setTimeout(() => { window.print(); setDruck(false); }, 80);
@@ -95,7 +99,7 @@ function Editor({ gutachten, zurueck, t }) {
   const kopf = (k, typ = "text") => (
     <label key={k} style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13, color: "var(--text2)", minWidth: 0 }}>
       {t(`gutachten.${k}`)}
-      <input type={typ} value={w[k]} onChange={(ev) => setz({ [k]: ev.target.value })} style={feld} />
+      <input type={typ} value={w[k] || ""} onChange={(ev) => setz({ [k]: ev.target.value })} style={feld} />
     </label>
   );
 
@@ -109,12 +113,20 @@ function Editor({ gutachten, zurueck, t }) {
       </div>
       <Speicherleiste entwurf={e} immer />
       <div style={{ ...cardStyle, margin: "12px 0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-        {kopf("name")}{kopf("fach")}{kopf("schule")}{kopf("verfasser")}{kopf("von", "date")}{kopf("bis", "date")}
+        {kopf("name")}{kopf("anrede")}{kopf("fach")}{kopf("schule")}{kopf("verfasser")}{kopf("von", "date")}{kopf("bis", "date")}
       </div>
+      {urteil.schnitt > 0 && (
+        <p role="status" style={{ fontSize: 13, color: urteil.passt ? "var(--text3)" : C.danger, margin: "0 0 12px" }}>
+          {t("gutachten.schnitt", { note: urteil.schnitt.toFixed(1).replace(".", ",") })}
+          {urteil.gesamt > 0 && ` · ${t("gutachten.gesamturteil", { note: urteil.gesamt })}`}
+          {!urteil.passt && ` — ${t("gutachten.passtNicht")}`}
+        </p>
+      )}
       {w.abschnitte.map((a, i) => (
         <div key={i} style={{ ...cardStyle, marginBottom: 12 }}>
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
             <input value={a.titel} onChange={(ev) => teil(i, { titel: ev.target.value })} aria-label={t("gutachten.abschnitt")} style={{ ...feld, fontWeight: 600 }} />
+            <button onClick={() => setBaukasten(i)} style={{ ...btnSecondary, ...btnSmall, flexShrink: 0 }}>{t("gutachten.bausteine")}</button>
             <button onClick={() => setz({ abschnitte: w.abschnitte.filter((_, k) => k !== i) })} className="icon-btn" style={iconBtn}
               title={t("common.delete")} aria-label={t("common.delete")}><Icon d={ICONS.trash} color={C.danger} /></button>
           </div>
@@ -122,6 +134,10 @@ function Editor({ gutachten, zurueck, t }) {
         </div>
       ))}
       <button onClick={() => setz({ abschnitte: [...w.abschnitte, { titel: "", text: "" }] })} style={{ ...btnSecondary, ...btnSmall }}>+ {t("gutachten.abschnitt")}</button>
+      {baukasten !== null && w.abschnitte[baukasten] && (
+        <Baukasten abschnitte={w.abschnitte} ziel={baukasten} name={name} t={t} onClose={() => setBaukasten(null)}
+          onSetze={(abschnitte) => setz({ abschnitte })} />
+      )}
       {druck && createPortal(
         <div className="druck-huelle" style={{ background: "#fff", color: "#111" }}>
           <div style={{ padding: "20px 24px", fontSize: 14, lineHeight: 1.5 }}>
@@ -137,5 +153,39 @@ function Editor({ gutachten, zurueck, t }) {
           </div>
         </div>, document.body)}
     </>
+  );
+}
+
+// Bausteine zum Zusammenklicken. Die Zahl am Knopf ist die Note, die der Satz ausspricht; der Satz
+// selbst steht darunter, sobald gewaehlt — und als Hinweis am Knopf, bevor man klickt.
+function Baukasten({ abschnitte, ziel, name, t, onClose, onSetze }) {
+  const titel = abschnitte[ziel].titel.trim().toLowerCase();
+  const [bereich, setBereich] = useState(() => BEREICHE.find((b) => b.label.toLowerCase() === titel)?.key || BEREICHE[0].key);
+  const text = abschnitte.map((a) => a.text).join("\n");
+  return (
+    <Modal onClose={onClose} width={640} label={t("gutachten.bausteine")}>
+      <DialogKopf titel={t("gutachten.bausteine")} onClose={onClose} schliessenLabel={t("common.close")} />
+      <select value={bereich} onChange={(e) => setBereich(e.target.value)} aria-label={t("gutachten.abschnitt")} style={{ ...feld, marginBottom: 12 }}>
+        {BEREICHE.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
+      </select>
+      {BEREICHE.find((b) => b.key === bereich).bausteine.map((p) => {
+        const an = stufeIm(text, p, name);
+        return (
+          <div key={p.key} style={{ marginBottom: 16 }}>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+              <strong style={{ fontSize: 14 }}>{p.label}</strong>
+              <Segment>
+                {STUFEN.map((stufe, i) => (
+                  <button key={stufe} onClick={() => onSetze(setze(abschnitte, ziel, p, i + 1, name))} aria-pressed={an === i + 1}
+                    title={`${stufe}: ${p.saetze[i].replaceAll("{name}", name)}`} aria-label={`${p.label}: ${stufe}`}
+                    style={an === i + 1 ? { ...segmentBtn, background: "var(--accent)", color: C.aufAkzent, fontWeight: 700 } : segmentBtn}>{i + 1}</button>
+                ))}
+              </Segment>
+            </div>
+            {an > 0 && <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--text2)" }}>{p.saetze[an - 1].replaceAll("{name}", name)}</p>}
+          </div>
+        );
+      })}
+    </Modal>
   );
 }

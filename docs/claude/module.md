@@ -78,7 +78,7 @@ Das **Verfahren** zum Nachteilsausgleich je Kind (Wunsch des Nutzers, 08.12.2026
 
 ### Gutachten — `apps/api/app/routers/gutachten.py` + `apps/web/src/pages/Gutachten.jsx`
 
-Gutachten über Lehrkräfte in Ausbildung (LiA), Wunsch des Nutzers, 25.12.2026. Kein Bezug zu `abb` (Regel 3). Alles verschlüsselt in `gutachten.daten`, Überschriften frei (Vorgabe: KMK-Kompetenzbereiche), Druck über die `druck-huelle`, Löschen hart nach Rückfrage.
+Gutachten über Lehrkräfte in Ausbildung (LiA), Wunsch des Nutzers, 25.12.2026. Kein Bezug zu `abb` (Regel 3). Alles verschlüsselt in `gutachten.daten`, Überschriften frei (Vorgabe: KMK-Kompetenzbereiche), Druck über die `druck-huelle`, Löschen hart nach Rückfrage. **Textbausteine** (`core/gutachtenBausteine.js`): jede Formulierung ist eine Bewertung — je Punkt fünf Sätze (Note 1–5), gleich gestuft, ohne Pronomen und ohne versteckte Zeugnis-Codes. Ein Punkt steht höchstens einmal im Gutachten; weicht das Gesamturteil um eine Note oder mehr vom Schnitt der Punkte ab, sagt die Seite es. Erkannt wird nur der unveränderte Satz — von Hand Geschriebenes zählt nicht mit.
 
 ### Ausbildungsbeauftragte — `apps/api/app/routers/abb.py` + `apps/web/src/pages/Abb.jsx`
 
