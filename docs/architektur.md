@@ -68,7 +68,7 @@ zusammen. Es gibt keine Einzel-Composes in `apps/*`.
       ┌──▼─┐ ┌▼────┐
       │api │ │ web │  nginx mit der gebauten React-App + Lernpfad-Statik
       └─┬┬─┘ └─────┘
-        │└────────► wandler  (internes Netz, ohne Geheimnisse und Volumes)
+        │└────────► wandler  (nur Unix-Socket: kein Netz, keine Daten)
          │
       ┌──▼─┐
       │ db │  Postgres 16, Volume pgdata

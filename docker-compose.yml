@@ -83,7 +83,7 @@ services:
       # Ablage je Konto in MB; leer oder 0 = keine Grenze (siehe material.py).
       MATERIAL_QUOTA_MB: ${MATERIAL_QUOTA_MB:-0}
       # Office- und PDF-Umwandlung laeuft im abgeschotteten Dienst `wandler`.
-      NUVORA_WANDLER: http://wandler:8000
+      NUVORA_WANDLER: /app/socket/wandler.sock
     volumes:
       - uploads:/app/uploads
       # Sicherungen (Administration -> Sicherung). Eigenes Volume, NICHT unter
@@ -91,6 +91,8 @@ services:
       # lesbar — eine Sicherung enthaelt Art.-9-Daten aller Schueler. Ohne
       # dieses Volume waeren alle Sicherungen beim naechsten Bauen weg.
       - backups:/app/backups
+      # Nur der Socket zum Wandler.
+      - wandler-socket:/app/socket
       # Betreiberdaten: der Setup-Check im Admin-Profil prueft
       # /app/config/site.json. Ohne diesen Mount galt das Impressum immer als
       # fehlend, obwohl nginx dieselbe Datei unter /site.json ausliefert.
@@ -109,12 +111,11 @@ services:
           # apps/web/nginx.conf proxyt intern auf Host "backend".
           # Alias, damit die App-eigene Config unveraendert weiterlaeuft.
           - backend
-      wandler:
 
   # LibreOffice und Ghostscript oeffnen fremde Dateien — deshalb in einem
-  # Container ohne Geheimnisse, ohne Volumes, ohne Weg nach draussen
-  # (apps/api/app/wandler.py). Gleiches Image wie api, anderer Befehl. Hier
-  # NIE `environment` mit Zugangsdaten oder `volumes` ergaenzen.
+  # Container ohne Geheimnisse, ohne Daten, ohne Netz (apps/api/app/wandler.py).
+  # Gleiches Image wie api, anderer Befehl. Hier NIE `environment` mit
+  # Zugangsdaten und nie ein Volume ausser dem Socket ergaenzen.
   wandler:
     image: nuvora-api
     pull_policy: never
@@ -130,13 +131,14 @@ services:
     read_only: true
     tmpfs:
       - /tmp
-    networks:
-      - wandler
+    network_mode: none
+    volumes:
+      - wandler-socket:/app/socket
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
+      test: ["CMD", "python", "-I", "/app/app/wandler.py", "--pruefen"]
+      interval: 60s
+      timeout: 10s
+      retries: 5
 
   web:
     build: ./apps/web
@@ -187,10 +189,13 @@ services:
 
 networks:
   default:
-  wandler:
-    internal: true   # kein Weg ins Internet, nicht zur Datenbank
+    # Fester Name der Netzbruecke: daran haengt die Sperre zum Heimnetz
+    # (scripts/netz-sperre.sh).
+    driver_opts:
+      com.docker.network.bridge.name: nuvora0
 
 volumes:
   pgdata:
   uploads:
   backups:
+  wandler-socket:

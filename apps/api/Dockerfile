@@ -33,7 +33,7 @@ COPY . .
 # als root:root an, und der Dienst bekommt beim Schreiben ein
 # "PermissionError: [Errno 13] Permission denied".
 RUN useradd --system --uid 10001 --create-home nuvora \
-    && mkdir -p /app/uploads /app/backups \
+    && mkdir -p /app/uploads /app/backups /app/socket \
     && chown -R nuvora:nuvora /app
 USER nuvora
 
