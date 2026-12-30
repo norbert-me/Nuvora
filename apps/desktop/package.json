@@ -32,11 +32,11 @@
   },
   "overrides": {
     "@xmldom/xmldom": "^0.8.15",
-    "tar": "^8.1.5",
+    "tar": "^8.2.1",
     "app-builder-lib": {
       "semver": "^7.8.6"
     },
-    "minimatch@^9": "^11.0.8",
-    "minimatch@^10": "^11.0.8"
+    "minimatch@^9": "^11.0.25",
+    "minimatch@^10": "^11.0.25"
   }
 }
