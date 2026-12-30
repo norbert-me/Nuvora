@@ -97,10 +97,6 @@ Parallelität 1 — die Parameter stehen als Konstanten in
 Login still auf Argon2id gehoben; dabei bleibt `token_version` bewusst
 unverändert, damit die Umstellung niemanden auf anderen Geräten abmeldet.
 
-> Hinweis: [SECURITY.md](../SECURITY.md) führt PBKDF2 noch als bekannte Grenze
-> und Argon2id als „vorgemerkt". Das ist überholt — im Code ist die Umstellung
-> erfolgt.
-
 ## Wo die Daten liegen
 
 | Was | Wo |

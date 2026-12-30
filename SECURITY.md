@@ -49,6 +49,15 @@ Proxy-Konfiguration, Deploy-Skripte.
   Passwörter, fehlende Backups)
 - Angriffe, die einen bereits übernommenen Server oder Zugang voraussetzen
 
+## Anmeldung und Passwörter
+
+Passwörter werden mit **Argon2id** gehasht (19 MiB, 2 Durchgänge, Parallelität 1).
+Ältere PBKDF2-Hashes bleiben prüfbar und werden beim nächsten Login angehoben.
+Anmeldeversuche sind je Adresse und je Konto gebremst.
+
+Hinter einem Cloudflare-Tunnel gehört die Adresse, unter der `cloudflared`
+ankommt, in `NUVORA_REAL_IP_FROM` — sonst teilen sich alle Besucher ein Limit.
+
 ## Bekannte Grenzen
 
 Das ist kein Geständnis, sondern der ehrliche Stand — damit niemand Zeit mit
@@ -63,16 +72,14 @@ Bekanntem verliert:
   CSS-Framework), die eingebettete Lernpfad-App ebenso. Ohne die Erlaubnis
   stünde Nuvora ohne Layout da. `script-src` kommt seit 4.1.7 ohne
   `unsafe-inline` aus, und ein Test hält das fest.
-- **Passwörter mit PBKDF2-HMAC-SHA256, 100 000 Iterationen.** Unter der aktuellen
-  OWASP-Empfehlung; die Umstellung auf Argon2id mit Migration beim nächsten
-  Login ist vorgemerkt.
 - **Rate-Limits leben im Prozessspeicher.** Bei mehreren Arbeitsprozessen oder
   Repliken vervielfachen sie sich entsprechend. Für eine Ein-Container-Installation
   — der vorgesehene Betrieb — ist das dicht genug.
 - **Schüler-Zugänge tragen ihren Token in der Adresse** (`/lernen/<token>`,
   `/cd/<code>`). Wer den Link weitergibt, gibt den Zugang weiter; die Lehrkraft
   kann ihn unter Karten → QR-Codes neu vergeben.
-- **Administration ist Konto 1.** Kein Rollenmodell.
+- **Nur zwei Rollen.** Weitere Konten lassen sich zur Administration ernennen; Sicherungen
+  (Daten aller Konten) bleiben dem ersten Konto vorbehalten.
 
 ## Releases prüfen
 
