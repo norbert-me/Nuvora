@@ -14,6 +14,14 @@ dünner ausfällt als die der Zwischenschritte. Das war falsch: „Neu in 4.3.0"
 muss aufzählen, was in 4.3.0 neu ist. Wer 4.1.x übersprungen hat, findet die
 Notizen dieser Fassungen weiter unten — jede an ihrer Stelle, und keine zweimal.
 
+## Noch nicht veröffentlicht
+
+- **Sicherheit:** Rate-Limits gelten auch hinter Cloudflare Tunnel je Besucher (`NUVORA_REAL_IP_FROM`); Port-Bindung mit `NUVORA_BIND`.
+- **Sicherheit:** QR-Bild einer Sitzung nur noch angemeldet; fremde Kurse in Notenbuch-Abschnitten, Quartalsstrichen und Import werden abgewiesen.
+- **Sicherheit:** Datensätze ohne Besitzer sieht niemand mehr; der Start ordnet sie zu.
+- **Sicherheit:** Beispielinhalt erst nach bestätigter E-Mail; unbestätigte Konten sind gedeckelt.
+- **Behoben:** Excel-Export eines Quiz; beim Fortsetzen erscheint wieder dieselbe Fragenreihenfolge.
+
 ## 5.0.0 — 25.12.2026
 
 - **KI-Rennen:** Felder stehen neben oder unter der Strecke statt darauf; der Start-Knopf verschwindet während der Erklärung.
