@@ -17,7 +17,6 @@ Rumpf und Query entstehen aus dem OpenAPI-Schema: jedes Feld, das auf `_id` /
 `_ids` endet, bekommt die passende ID von A.
 """
 import json
-import re
 
 import pytest
 import pytest_asyncio
